@@ -129,6 +129,11 @@ export function buildAuthOptions({
               // Clients that don't say what they are (the Inspector) are
               // treated as native apps, which may use http://localhost redirects.
               clientRegistrationDefaultApplicationType: "infer" as const,
+            }
+          : {}),
+
+        // Ties each consent, and so each token, to the company that was active
+        // when the user approved. With personal companies only, that is always
         // the user's own company, so no company picker is shown.
         postLogin: {
           page: "/select-company",
