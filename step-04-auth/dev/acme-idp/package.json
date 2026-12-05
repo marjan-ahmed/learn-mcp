@@ -1,0 +1,23 @@
+{
+  "name": "learn-mcp-step-04-acme-idp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Acme ID: a pretend company identity provider (OpenID Connect, built with Better Auth) for testing step 04's single sign-on. Test use only.",
+  "scripts": {
+    "dev": "wrangler dev --port 8795",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types && tsc"
+  },
+  "dependencies": {
+    "@better-auth/oauth-provider": "1.7.29",
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "auth": "1.7.29",
+    "typescript": "7.0.2",
+    "wrangler": "4.171.0"
+  }
+}

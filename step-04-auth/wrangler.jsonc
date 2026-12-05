@@ -1,0 +1,58 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-12-05",
+  // fetch() goes out over the public internet even to a Worker on this same
+  // account. Without it, our SSO plugin could not reach Acme ID (the test
+  // company sign-in in dev/acme-idp, also on workers.dev): Cloudflare answers
+  // same-account workers.dev requests from a Worker with a 404.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true
+  },
+  // Fixes "ZodLazy is not a constructor" at startup. The MCP SDK imports
+  // "zod/v4" and builds some schemas the moment it loads. Better Auth loads
+  // parts of itself lazily, so the bundler (esbuild) also loads Zod lazily, and
+  // the MCP SDK ran before Zod was ready. This alias sends "zod/v4" to "zod",
+  // which Wrangler resolves to Zod's CommonJS build, and that is always loaded
+  // in full before it is used. Same Zod version, so the schemas behave the same.
+  "alias": {
+    "zod/v4": "zod"
+  },
+  // Where this Worker is served. Better Auth uses it as its base URL and token
+  // issuer, and ${BETTER_AUTH_URL}/mcp is the token audience. Not a secret.
+  // `npm run dev` overrides it with http://localhost:8787 from .dev.vars.
+  // BETTER_AUTH_SECRET is a secret: .dev.vars locally, `wrangler secret put` when deployed.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.marjanahmed-dev.workers.dev",
+    // Company identity providers Stockroom has approved for single sign-on
+    // (OIDC discovery), comma-separated https origins. For now only Acme ID,
+    // the pretend company IdP in dev/acme-idp, used to test SSO.
+    "SSO_IDP_ORIGINS": "https://learn-mcp-step-04-acme-idp.marjanahmed-dev.workers.dev"
+  },
+  // The notes live in Workers KV, not in the Worker's memory, so every copy of
+  // the Worker sees the same notes. Local dev and tests use a local KV store.
+  // The deployed Worker uses its own namespace, learn-mcp-step-04-notes, never
+  // an earlier step's, so steps 02 and 03 keep their notes while being graded.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "96c01dae0b2b44668069e6748683982c"
+    }
+  ],
+  // Better Auth's database: users, sessions, companies (organizations), members
+  // and OAuth data. Auth data only; notes stay in KV and, from step 5, business
+  // data lives in Neon. Each step gets its own database (learn-mcp-step-NN-auth).
+  // Migrations live in ./migrations and are applied with
+  // `wrangler d1 migrations apply learn-mcp-step-04-auth` (--local or --remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-04-auth",
+      "database_id": "24f6f84d-c588-446d-8593-1b80b0452a9a",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

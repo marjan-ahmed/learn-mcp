@@ -1,0 +1,10 @@
+# Copy to .dev.vars (git ignores it) and fill in real values there, never here.
+
+# Signs Acme ID's cookies and tokens. Generate a long random value:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
+
+# Protects POST /setup/stockroom-client, which creates step 04's client at Acme ID.
+SETUP_TOKEN=replace-with-another-long-random-value
+
+BETTER_AUTH_URL=http://localhost:8795

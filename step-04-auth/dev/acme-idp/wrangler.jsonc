@@ -1,0 +1,30 @@
+// Acme ID: a pretend company identity provider, only for testing step 04's
+// "Sign in with your company (SSO)". It is NOT part of the MCP server.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-04-acme-idp",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-12-05",
+  "observability": { "enabled": true },
+  // The same Zod fix as step 04 (see its wrangler.jsonc).
+  "alias": { "zod/v4": "zod" },
+  "vars": {
+    // Where Acme ID runs. `npm run dev` overrides it in .dev.vars.
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04-acme-idp.marjanahmed-dev.workers.dev",
+    // Only people with an email at this domain can have an Acme account,
+    // as at a real company whose IT team manages its staff's accounts.
+    "ACME_EMAIL_DOMAIN": "acme.test",
+    // Where Acme ID sends people back after they sign in: step 04's SSO
+    // callback for the provider ID "acme".
+    "STOCKROOM_REDIRECT_URI": "https://learn-mcp-step-04.marjanahmed-dev.workers.dev/api/auth/sso/callback/acme"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-04-acme-idp",
+      "database_id": "c03b9ed9-9a9e-45f5-b539-ef7dbe217359",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
