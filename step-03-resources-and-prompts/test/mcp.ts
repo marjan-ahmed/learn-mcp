@@ -1,0 +1,98 @@
+import { exports } from "cloudflare:workers";
+
+// Small helpers that send real MCP requests to the Worker, the way a client would.
+
+const baseHeaders = {
+  "content-type": "application/json",
+  accept: "application/json, text/event-stream",
+};
+
+export type Args = Record<string, unknown>;
+
+// A 2026-07-28 request: no handshake and no session. The protocol version and
+// the client's details travel in `_meta` on every request.
+export function modernCall(tool: string, args: Args, id: number): Request {
+  return new Request("https://example.com/mcp", {
+    method: "POST",
+    headers: { ...baseHeaders, "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": tool },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params: {
+        name: tool,
+        arguments: args,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "1" },
+        },
+      },
+    }),
+  });
+}
+
+// A 2025-era request, which some clients still send.
+export function legacyCall(tool: string, args: Args, id: number): Request {
+  return new Request("https://example.com/mcp", {
+    method: "POST",
+    headers: { ...baseHeaders, "mcp-protocol-version": "2025-06-18" },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: tool, arguments: args } }),
+  });
+}
+
+export type ToolResult = {
+  isError?: boolean;
+  content: { type: string; text: string }[];
+  // `any` on purpose: each test reads the fields of the tool it called, and a
+  // type per tool would add more code than these tests are worth.
+  structuredContent?: any;
+};
+export type Reply = { id: number; result?: ToolResult; error?: unknown };
+
+// Legacy replies come back as one server-sent event, so read the `data:` line.
+export async function readReply(res: Response): Promise<Reply> {
+  const text = await res.text();
+  const data = text.startsWith("event:") ? text.split("\n").find((l) => l.startsWith("data:"))!.slice(5) : text;
+  return JSON.parse(data) as Reply;
+}
+
+let nextId = 1000;
+
+// Calls one tool with a 2026-07-28 request and returns its result.
+export async function callTool(tool: string, args: Args): Promise<ToolResult> {
+  const reply = await readReply(await exports.default.fetch(modernCall(tool, args, nextId++)));
+  if (reply.error || !reply.result) throw new Error(`${tool} returned a JSON-RPC error: ${JSON.stringify(reply.error)}`);
+  return reply.result;
+}
+
+// Sends any 2026-07-28 request (resources/list, prompts/get, ...) and returns
+// the whole JSON-RPC reply, so tests can check both results and errors.
+// `name` fills the Mcp-Name header, which the spec asks for on resources/read
+// (the URI) and prompts/get (the prompt name).
+export function modernRequest(method: string, params: Args, name?: string): Request {
+  const headers: Record<string, string> = { ...baseHeaders, "mcp-protocol-version": "2026-07-28", "mcp-method": method };
+  if (name) headers["mcp-name"] = name;
+  return new Request("https://example.com/mcp", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: nextId++,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "1" },
+        },
+      },
+    }),
+  });
+}
+
+// `any` on purpose, as in ToolResult: each test reads the fields it expects.
+export async function rpc(method: string, params: Args, name?: string): Promise<{ result?: any; error?: any }> {
+  return readReply(await exports.default.fetch(modernRequest(method, params, name))) as Promise<{ result?: any; error?: any }>;
+}
