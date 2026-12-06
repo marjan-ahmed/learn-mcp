@@ -1,10 +1,10 @@
 # Step 05 notes
 
-**Live MCP URL:** (added at deploy, prompt 7)
+**Live MCP URL:** https://learn-mcp-step-05.marjanahmed-dev.workers.dev/mcp
 
 ## Neon for this step
 
-Neon project `learn-mcp` (aws-us-east-1, Postgres 17, database `stockroom`). Branches: `main` (empty start) → `step-05` (the deployed Worker, graded) → `dev` (local runs and experiments). Sign-in data stays in D1; business data is in Neon. Two migration folders: `db/d1-auth/` (sign-in tables, `npx wrangler d1 migrations apply learn-mcp-step-05-auth`) and `db/neon/` (business tables, `npm run db:migrate`).
+Neon project `learn-mcp` (aws-us-east-1, Postgres 17, database `stockroom`). Branches: `main` (empty start) → `step-05` (the deployed Worker, graded; migrations 0001 to 0005 applied on 2026-12-06) → `dev` (local runs, experiments and the tests). Sign-in data stays in D1; business data is in Neon. Two migration folders: `db/d1-auth/` (sign-in tables, `npx wrangler d1 migrations apply learn-mcp-step-05-auth`) and `db/neon/` (business tables, `npm run db:migrate`).
 
 ## Normalization walkthrough
 
@@ -40,6 +40,15 @@ The spreadsheet arrives as `staging.flat_sales` (migration `0001`): 805 rows, on
   - Changing Amna Traders' city is one `UPDATE` of one row, and all 41 of their orders see the new city.
   - The Price Gun can be added to `products` with no order.
   - Deleting order 405 leaves Zara Bakers in `customers`.
+
+### A conflicting row on purpose (`0005_conflicting_city_row.sql`)
+
+The sheet from `0001` had no customer with two cities, so the question "why could the old spreadsheet give a customer two different cities?" had nothing real to point at. Migration `0005` adds exactly one row to `staging.flat_sales`: order 406 for Amna Traders (same name and email), typed with the city **Islamabad** instead of Lahore, for one ream of Copy Paper A4 at 6.20. Nothing in a flat sheet stops this, because the city is retyped on every row.
+
+- The sheet is now 806 rows and 116,264.85. Amna Traders has 75 rows in Lahore and 1 in Islamabad.
+- The normalized tables are not touched (still 810 order lines and 116,258.65 for a seeded company), because they were loaded by `0004` before this row existed. `compare_designs` → `revenue_total` reports the 6.20 difference and names order 406 as the line that never reached the tables.
+- `compare_designs` → `customer_copies` now names the customer, both cities and the rows, and says the `customers` table keeps one city (Lahore).
+- Had this row been in the sheet before `0003`, the 2NF split would have stopped with a primary key error instead of quietly keeping two cities: the normalized design refuses the conflict.
 
 ### The copy on purpose: `order_items.unit_price`
 
@@ -115,16 +124,22 @@ Tested on dev with a throwaway company `org_seed_test_01`: the first run copied 
 
 ## Practice
 
-- 1 C
-- 2 A
-- 3 B
-- 4 B
-- 5 D
-- 6 C
-- 7 B
-- 8 D
-- 9 C
-- 10 B
+Practice: 1 C, 2 A, 3 B, 4 B, 5 D, 6 C, 7 B, 8 D, 9 C, 10 B
+
+| Q | My answer | Right answer | ✅/❌ | Domain/objective | If wrong: lesson I will read |
+|---|---|---|---|---|---|
+| Q1 | C | C | ✅ | Domain 6, Prompt and Context Engineering (6.3) | - |
+| Q2 | A | A | ✅ | Domain 6, Prompt and Context Engineering (6.3) | - |
+| Q3 | B | D | ❌ | Domain 3, Claude Code (3.1) | [12.6 Many sessions at once: a coordinator, threads and side chats](https://agentfactory.panaversity.org/building-ai-workers/agentic-coding/many-sessions/) |
+| Q4 | B | B | ✅ | Domain 7, Security and Safety (7.2) | - |
+| Q5 | D | A | ❌ | Domain 7, Security and Safety (7.1) | [19.3 How do you read SQL an agent wrote?](https://agentfactory.panaversity.org/building-ai-workers/business-data-and-retrieval/reading-sql/) |
+| Q6 | C | C | ✅ | Domain 2, Applications and Integration (2.3) | - |
+| Q7 | B | B | ✅ | Domain 7, Security and Safety (7.3) | - |
+| Q8 | D | D | ✅ | Domain 3, Claude Code (3.2) | - |
+| Q9 | C | A | ❌ | Domain 8, Tools and MCP (8.1) | [17.2 How does the model pick the right tool?](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/a-tool-is-its-description/) |
+| Q10 | B | C | ❌ | Domain 4, Eval, Testing, and Debugging (4.1) | [19.3 How do you read SQL an agent wrote?](https://agentfactory.panaversity.org/building-ai-workers/business-data-and-retrieval/reading-sql/) |
+
+**Score: 6/10**
 
 ## Reflection
 
