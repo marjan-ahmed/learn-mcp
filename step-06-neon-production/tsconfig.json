@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    // Type-check only: Wrangler (esbuild) bundles the code, so tsc emits nothing.
+    "noEmit": true,
+    "strict": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // Each file must compile on its own, because esbuild bundles file by file.
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    // Worker runtime types come from `wrangler types`, plus Node.js types.
+    "types": ["./worker-configuration.d.ts", "node", "@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "auth.cli.ts", "vitest.config.ts", "worker-configuration.d.ts"]
+}
