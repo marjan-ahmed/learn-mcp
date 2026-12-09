@@ -1,0 +1,132 @@
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { authHeader, readReply } from "./mcp";
+
+// Hosts decide when to ask the user before a call from these hints, so a
+// wrong or missing hint is a safety bug, not a style issue. This test reads
+// them the way a client does, from tools/list.
+async function listTools() {
+  const res = await exports.default.fetch(
+    new Request("https://example.com/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tools/list",
+        ...authHeader(),
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+        params: {
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "1" },
+          },
+        },
+      }),
+    }),
+  );
+  const reply = (await readReply(res)) as unknown as {
+    result: { tools: { name: string; title?: string; description?: string; inputSchema?: { properties?: object }; outputSchema?: unknown; annotations?: Record<string, boolean> }[] };
+  };
+  return new Map(reply.result.tools.map((t) => [t.name, t]));
+}
+
+describe("tool annotations", () => {
+  // Tools that change no state. Everything not listed here is a write and is
+  // checked below.
+  const READS = new Set([
+    "answer_business_question",
+    "compare_designs",
+    "describe_schema",
+    "get_company_settings",
+    "get_sales_summary",
+    "list_company_members",
+    "list_my_companies",
+    "list_orders",
+  ]);
+
+  it("marks every read tool read-only, non-destructive and closed-world", async () => {
+    const tools = await listTools();
+    expect([...tools.keys()].sort()).toEqual([
+      "answer_business_question",
+      "compare_designs",
+      "create_order",
+      "describe_schema",
+      "get_company_settings",
+      "get_sales_summary",
+      "invite_member",
+      "list_company_members",
+      "list_my_companies",
+      "list_orders",
+      "remove_member",
+      "update_company_settings",
+    ]);
+
+    for (const tool of tools.values()) {
+      // Every tool has a title and an output schema, so its structured content can be checked.
+      expect(tool.title, `${tool.name} has a title`).toBeTruthy();
+      expect(tool.outputSchema, `${tool.name} has an output schema`).toBeTruthy();
+      if (!READS.has(tool.name)) continue;
+      // None of these changes anything, so hosts can run them without asking.
+      expect(tool.annotations, `${tool.name} annotations`).toMatchObject({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
+    }
+  });
+
+  it("marks create_order as a write that only adds and is not safe to repeat", async () => {
+    const tool = (await listTools()).get("create_order");
+    // It writes, but only adds a new order, and a second identical call adds a second order.
+    expect(tool?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    });
+  });
+
+  it("marks the settings and invitation writes as repeatable and non-destructive", async () => {
+    const tools = await listTools();
+    for (const name of ["update_company_settings", "invite_member"]) {
+      expect(tools.get(name)?.annotations, name).toMatchObject({
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
+    }
+    // Removing a member takes away access: destructive, though repeating it
+    // ends in the same state.
+    expect(tools.get("remove_member")?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    });
+  });
+
+  it("tells the model the old spreadsheet is on the server and which question answers two cities", async () => {
+    const description = (await listTools()).get("compare_designs")?.description ?? "";
+    expect(description).toContain("spreadsheet");
+    expect(description).toContain("stored on this server");
+    expect(description).toContain("instead of asking the user for the sheet");
+    expect(description).toContain("two cities");
+    expect(description).toContain("customer_copies");
+  });
+
+  it("offers no input field that could carry SQL", async () => {
+    const tools = await listTools();
+    for (const tool of tools.values()) {
+      const props = Object.keys(tool.inputSchema?.properties ?? {});
+      for (const name of props) expect(name, `${tool.name}.${name}`).not.toMatch(/sql|query|statement/i);
+    }
+  });
+});

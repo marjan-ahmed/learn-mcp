@@ -1,0 +1,111 @@
+import type { Client } from "pg";
+
+// Saves one order and its lines in ONE transaction: either the order and every
+// line are stored, or nothing is (book lesson 19.6). Since prompt 6 the
+// transaction is forTenant's (src/db/tenant.ts): the tool calls
+// forTenant(getTenant(), (client) => saveOrder(client, orgId, input)), which
+// runs BEGIN, sets the company for row-level security, runs this, and COMMITs,
+// or ROLLBACKs if anything here throws. The tool validates the
+// input shape first (src/tools/create-order.ts); this checks what only the
+// database knows (does this customer, do these products, exist in THIS company?)
+// and writes.
+//
+// The price: each line's unit_price is copied from products.price by the
+// INSERT itself, in the same statement that reads it. That is the step 5
+// design: order_items.unit_price is the price CHARGED on this sale, so a later
+// price change never rewrites what an old order cost.
+//
+// The order number: orders.order_id is the company's own invoice number, so a
+// new order gets the company's highest number + 1. Two orders saved at the same
+// moment must not both take the same number, so the transaction first takes a
+// lock for this company only (pg_advisory_xact_lock). Other companies never wait
+// on it, and it is released at COMMIT or ROLLBACK (it is transaction-scoped, so
+// it works the same inside forTenant's transaction).
+
+export type NewOrder = {
+  customerId: number;
+  orderDate: string; // YYYY-MM-DD
+  items: { productId: number; quantity: number }[];
+};
+
+export type SavedOrder = {
+  order_id: number;
+  order_date: string;
+  customer_id: number;
+  customer: string;
+  city: string;
+  lines: { product_id: number; product: string; quantity: number; unit_price: number; line_total: number }[];
+  total: number;
+};
+
+export type SaveResult =
+  | { ok: true; order: SavedOrder }
+  | { ok: false; problem: "customer_not_found" }
+  | { ok: false; problem: "products_not_found"; productIds: number[] };
+
+// The statements, exported so test/query-scope.test.ts can run each one for
+// one company with another company's rows present and prove it stays inside
+// its own company even without row-level security. Every one names the
+// company ($1) itself.
+export const ORDER_SQL = {
+  lock: "SELECT pg_advisory_xact_lock(hashtext('stockroom:orders:' || $1))",
+  customer: "SELECT name, city FROM customers WHERE org_id = $1 AND customer_id = $2",
+  products: "SELECT product_id FROM products WHERE org_id = $1 AND product_id = ANY($2::int[])",
+  nextId: "SELECT coalesce(max(order_id), 0)::int + 1 AS order_id FROM orders WHERE org_id = $1",
+  insertOrder: "INSERT INTO orders (org_id, order_id, customer_id, order_date) VALUES ($1, $2, $3, $4)",
+  // All lines in one statement; the price comes from products, not from input.
+  insertLines: `INSERT INTO order_items (org_id, order_id, product_id, quantity, unit_price)
+       SELECT $1, $2, x.product_id, x.quantity, pr.price
+       FROM unnest($3::int[], $4::int[]) AS x(product_id, quantity)
+       JOIN products pr ON pr.org_id = $1 AND pr.product_id = x.product_id
+       RETURNING product_id, quantity, unit_price::float8 AS unit_price,
+                 round(quantity * unit_price, 2)::float8 AS line_total,
+                 (SELECT name FROM products p2 WHERE p2.org_id = $1 AND p2.product_id = order_items.product_id) AS product`,
+} as const;
+
+// Runs inside the caller's transaction (forTenant). A "not found" returns
+// before anything is written, so the COMMIT that follows commits nothing; any
+// error throws, and forTenant rolls the whole order back.
+export async function saveOrder(client: Client, orgId: string, input: NewOrder): Promise<SaveResult> {
+  const productIds = input.items.map((i) => i.productId);
+  const quantities = input.items.map((i) => i.quantity);
+
+  // One writer per company at a time for the next order number.
+  await client.query(ORDER_SQL.lock, [orgId]);
+
+  // Both lookups name the company, and row-level security hides other
+  // companies' rows anyway, so a customer or product of ANOTHER company is
+  // simply "not found", with the same words as one that doesn't exist.
+  const customer = await client.query<{ name: string; city: string }>(ORDER_SQL.customer, [orgId, input.customerId]);
+  if (customer.rows.length === 0) return { ok: false, problem: "customer_not_found" };
+
+  const found = await client.query<{ product_id: number }>(ORDER_SQL.products, [orgId, productIds]);
+  const foundIds = new Set(found.rows.map((r) => r.product_id));
+  const missing = productIds.filter((id) => !foundIds.has(id));
+  if (missing.length > 0) return { ok: false, problem: "products_not_found", productIds: missing };
+
+  const next = await client.query<{ order_id: number }>(ORDER_SQL.nextId, [orgId]);
+  const orderId = next.rows[0]!.order_id;
+
+  await client.query(ORDER_SQL.insertOrder, [orgId, orderId, input.customerId, input.orderDate]);
+
+  const lines = await client.query<SavedOrder["lines"][number]>(ORDER_SQL.insertLines, [orgId, orderId, productIds, quantities]);
+  if (lines.rows.length !== input.items.length) {
+    // Can't happen after the checks above; if it ever does, store nothing.
+    throw new Error("order line count mismatch");
+  }
+
+  const total = Math.round(lines.rows.reduce((s, l) => s + l.line_total, 0) * 100) / 100;
+  return {
+    ok: true,
+    order: {
+      order_id: orderId,
+      order_date: input.orderDate,
+      customer_id: input.customerId,
+      customer: customer.rows[0]!.name,
+      city: customer.rows[0]!.city,
+      lines: lines.rows,
+      total,
+    },
+  };
+}

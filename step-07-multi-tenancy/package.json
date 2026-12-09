@@ -1,0 +1,42 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Step 07 of the CCDV-F Bootcamp Part I: the step 06 sales server made multi-tenant (tenant context per request, shared and dedicated tenant databases, cross-tenant tests)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types && tsc",
+    "db:migrate": "node --env-file=.env.migrations scripts/migrate.ts",
+    "db:migrate:all": "node --env-file=.env.migrations scripts/migrate-all.ts",
+    "db:seed": "node --env-file=.env.migrations scripts/seed-my-company.ts",
+    "tenant:set-tier": "node --env-file=.env.migrations scripts/set-tenant-tier.ts",
+    "sso:register": "node --env-file=.env scripts/register-sso-provider.ts"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@better-auth/sso": "1.7.29",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "jose": "6.2.19",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.29",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}
