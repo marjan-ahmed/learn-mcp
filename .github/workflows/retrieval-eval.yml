@@ -75,6 +75,10 @@ jobs:
         run: |
           echo "DATABASE_URL=$OWNER_URL" > .env.migrations
           echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$APP_URL" > .env
+          # wrangler.jsonc has a second Hyperdrive binding for the enterprise tier, and the
+          # Vitest plugin needs a local address for every binding. The retrieval eval never
+          # opens the enterprise database, so it points at the same container.
+          echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=$APP_URL" >> .env
 
       - name: Apply the Postgres migrations
         run: npm run db:migrate
