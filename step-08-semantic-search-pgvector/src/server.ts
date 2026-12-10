@@ -1,0 +1,55 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { registerAddPolicyDocument } from "./tools/add-policy-document";
+import { registerAnswerBusinessQuestion } from "./tools/answer-business-question";
+import { registerCompareDesigns } from "./tools/compare-designs";
+import { registerCreateOrder } from "./tools/create-order";
+import { registerDescribeSchema } from "./tools/describe-schema";
+import { registerFindProducts } from "./tools/find-products";
+import { registerGetCompanySettings } from "./tools/get-company-settings";
+import { registerGetSalesSummary } from "./tools/get-sales-summary";
+import { registerInviteMember } from "./tools/invite-member";
+import { registerListCompanyMembers } from "./tools/list-company-members";
+import { registerListMyCompanies } from "./tools/list-my-companies";
+import { registerListOrders } from "./tools/list-orders";
+import { registerRemoveMember } from "./tools/remove-member";
+import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerUpdateCompanySettings } from "./tools/update-company-settings";
+
+// The factory the handler calls on every request. It builds a brand-new
+// McpServer each time, so nothing from one request can leak into another.
+// The sales data lives in Neon Postgres (src/db/client.ts); every query is a
+// fixed statement that takes the signed-in user's company as a parameter.
+export function createServer(): McpServer {
+  const server = new McpServer({
+    name: "learn-mcp-step-08",
+    version: "0.1.0",
+  });
+
+  // Read-only sales tools, scoped to the caller's company. None accepts SQL.
+  registerDescribeSchema(server);
+  registerAnswerBusinessQuestion(server);
+  registerCompareDesigns(server);
+  // Step 6: page through orders, and totals by month, product or customer.
+  registerListOrders(server);
+  registerGetSalesSummary(server);
+  // Step 8: search by meaning (the question and the products' descriptions are
+  // embedded, then compared with pgvector). Both are read-only and scoped to
+  // the caller's company, like every other read here.
+  registerSearchSalesPolicy(server);
+  registerFindProducts(server);
+  // Admin-only: add or replace a policy document (split into passages, embedded, transactional).
+  registerAddPolicyDocument(server);
+  // The one write tool: records an order and its lines in one transaction.
+  registerCreateOrder(server);
+  // Admins only: the handler checks the caller's role on every call.
+  registerListCompanyMembers(server);
+  // A company's life: which companies you belong to, its settings, and its
+  // people. list_my_companies cannot switch; reconnecting changes the token.
+  registerListMyCompanies(server);
+  registerGetCompanySettings(server);
+  registerUpdateCompanySettings(server);
+  registerInviteMember(server);
+  registerRemoveMember(server);
+
+  return server;
+}

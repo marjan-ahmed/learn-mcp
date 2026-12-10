@@ -1,0 +1,112 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-12-08",
+  // fetch() goes out over the public internet even to a Worker on this same
+  // account. Without it, our SSO plugin could not reach Acme ID (the test
+  // company sign-in in step-04-auth/dev/acme-idp, also on workers.dev): Cloudflare answers
+  // same-account workers.dev requests from a Worker with a 404.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true
+  },
+  // Fixes "ZodLazy is not a constructor" at startup. The MCP SDK imports
+  // "zod/v4" and builds some schemas the moment it loads. Better Auth loads
+  // parts of itself lazily, so the bundler (esbuild) also loads Zod lazily, and
+  // the MCP SDK ran before Zod was ready. This alias sends "zod/v4" to "zod",
+  // which Wrangler resolves to Zod's CommonJS build, and that is always loaded
+  // in full before it is used. Same Zod version, so the schemas behave the same.
+  "alias": {
+    "zod/v4": "zod"
+  },
+  // Where this Worker is served. Better Auth uses it as its base URL and token
+  // issuer, and ${BETTER_AUTH_URL}/mcp is the token audience. Not a secret.
+  // `npm run dev` overrides it with http://localhost:8787 from .dev.vars.
+  // BETTER_AUTH_SECRET is a secret: .dev.vars locally, `wrangler secret put` when deployed.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.marjanahmed-dev.workers.dev",
+    // Company identity providers Stockroom has approved for single sign-on
+    // (OIDC discovery), comma-separated https origins:
+    //   - Acme ID, the pretend company IdP in step-04-auth/dev/acme-idp (step 4's
+    //     test IdP, not a step 8 resource: step 8 reuses it).
+    //   - Auth0, standing in for the enterprise company's real IdP (step 7,
+    //     prompt 6). Registered as provider "auth0-acme"; see
+    //     scripts/register-sso-provider.ts.
+    "SSO_IDP_ORIGINS": "https://learn-mcp-step-04-acme-idp.marjanahmed-dev.workers.dev,https://dev-hylq74bzm8olb6i.us.auth0.com",
+    // Which embedder turns text into vectors (src/embed.ts). "workers-ai" is
+    // bge-m3 through the AI binding below; "test" is the deterministic stand-in
+    // that needs no network and no login. The tests set it to "test" (see
+    // vitest.config.ts), so a test run never measures the model, only this
+    // server's own plumbing.
+    "EMBEDDER": "workers-ai"
+  },
+  // Better Auth's database: users, sessions, companies (organizations), members
+  // and OAuth data. Auth data only; business data (sales) is in
+  // Neon. Each step gets its own database (learn-mcp-step-NN-auth).
+  // Two migration folders, never mixed up:
+  //   db/d1-auth = sign-in tables (SQLite), applied with the command below;
+  //   db/neon    = business tables (Postgres), applied with `npm run db:migrate`.
+  // This database's migrations are applied with
+  // `wrangler d1 migrations apply learn-mcp-step-08-auth` (--local or --remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "9f2cc7e6-28f2-4dd4-a825-6578741fb150",
+      "migrations_dir": "db/d1-auth"
+    }
+  ],
+  // Per-company settings cache. The key is always built by tenantKey()
+  // (src/tenant/names.ts), e.g. org:<orgId>:settings, so one company's entry
+  // can never be read as another's. The Neon row is the source of truth; this
+  // cache is cleared whenever a company admin updates the settings.
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "dfb7d0d9ec674f989969e6da725eaf92"
+    }
+  ],
+  // The sales database (Neon, branch step-08) through Hyperdrive, which keeps a
+  // pool of warm connections next to Neon so each request doesn't pay for a
+  // new TCP + TLS + auth handshake. The Hyperdrive config logs in as
+  // stockroom_app (no BYPASSRLS, can't change the schema; db/neon/0006) and has
+  // query caching OFF: its cache keys on SQL text and parameters only, so it
+  // can't see which company a transaction set (book lesson 19.9).
+  // No connection string here: the Worker holds none. Locally, `npm run dev`
+  // and the tests use CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+  // from the git-ignored .env file (the step-08-dev branch, as stockroom_app).
+  //
+  // The second config belongs to an enterprise company: its own Neon project
+  // (own compute, own restore), the same migrations and row-level security,
+  // logged in as stockroom_app. The tenants table names the binding a company
+  // uses; no tool ever chooses one. Locally the matching variable is
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "548a0885da954242ab6e0349598d22a7"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "893027149ce34f879447769be9149c3c"
+    }
+  ],
+  // Search by meaning (book lessons 19.13 to 19.16): bge-m3 turns a passage or
+  // a question into 1,024 numbers, and pgvector compares them by direction.
+  // This binding is the Worker's only way to the model; `npm run embed` (for
+  // the documents you load in bulk) calls the same model over the REST API
+  // from your machine instead, with WORKERS_AI_API_TOKEN from the git-ignored
+  // .env.embeddings file.
+  //
+  // There is no local simulator for Workers AI, so this binding always reaches
+  // the deployed model: `remote: true` says so out loud (Wrangler warns about
+  // charges otherwise), and it is why the tests turn remote bindings off
+  // (vitest.config.ts) and use the test embedder instead - a test run then
+  // needs neither network nor login, and never spends a neuron.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  }
+}

@@ -1,0 +1,83 @@
+# The step 08 retrieval gate.
+#
+# Runs the same `npm run eval:retrieval` a learner runs locally: the twelve
+# questions in step-08-semantic-search-pgvector/evals/retrieval.json, through
+# the deployed search SQL, with the deterministic test embedder. It fails if
+# found-in-the-top-three or correct abstentions drops, so a change that quietly
+# breaks retrieval is caught before it is merged.
+#
+# Why a service container and not a real Neon branch: the gate must need no
+# network and no Cloudflare login (the rule from step 08's prompt 4), and the
+# schema is plain Postgres plus pgvector. Row-level security, the connector
+# role and every migration run here exactly as they do on the dev branch.
+name: retrieval eval
+
+on:
+  push:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/retrieval-eval.yml"
+  pull_request:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/retrieval-eval.yml"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+
+    services:
+      postgres:
+        # pgvector, because migration 0010 runs CREATE EXTENSION vector.
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: stockroom
+          # Passwordless on purpose: 0006 creates the connector role with no
+          # password (a migration is committed to a public repo), so the
+          # container authenticates with trust and the role still has no
+          # BYPASSRLS - the property row-level security depends on.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # The OWNER runs the migrations, the role Neon's console made locally.
+      OWNER_URL: postgresql://postgres@localhost:5432/stockroom
+      # The CONNECTOR role the Worker's queries run as, and the one row-level
+      # security is written for. 0006 creates it.
+      APP_URL: postgresql://stockroom_app@localhost:5432/stockroom
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # The same two files a learner fills in by hand (.env.example), written
+      # from the variables above. A variable set in the shell wins over the
+      # file, but the migration script reads .env.migrations directly, so the
+      # file has to exist.
+      - name: Point the step at the service container
+        run: |
+          echo "DATABASE_URL=$OWNER_URL" > .env.migrations
+          echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$APP_URL" > .env
+
+      - name: Apply the Postgres migrations
+        run: npm run db:migrate
+
+      - name: Run the retrieval eval
+        run: npm run eval:retrieval
