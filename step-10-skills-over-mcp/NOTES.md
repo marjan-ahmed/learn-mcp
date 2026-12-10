@@ -135,4 +135,4 @@ TODO (me), only if I sit it: overall score, score per domain, and the book lesso
 
 - **What I learned**: I have learned that adding skills for the tools add customize actions and methods used by the client according to user, it is best if multiple companies have different kind of procedures they follow, so tools can act exactly just like they execute normally
 - **What was hard and how I got past it**: Neon db has 10 branches available per project, so from step 6 to 10, I had already 10 there, so I had to delete the development branch because they were already running in the production
-- **What I will learn next on my own**: I will learn more on detail regarding the skill communication architecture.
+- **What I will learn next on my own**: I will learn more on detail regarding the skill communication architecture. Moving to Cloudflare CLI (cf) from wrangler, as it releases on 8 December 2026. 
