@@ -52,8 +52,10 @@ jobs:
       # The OWNER runs the migrations, the role Neon's console made locally.
       OWNER_URL: postgresql://postgres@localhost:5432/stockroom
       # The CONNECTOR role the Worker's queries run as, and the one row-level
-      # security is written for. 0006 creates it.
-      APP_URL: postgresql://stockroom_app@localhost:5432/stockroom
+      # security is written for. 0006 creates it. Miniflare refuses a Hyperdrive
+      # address with no password, so this one carries a placeholder: the
+      # container uses trust auth (above) and never checks it. Not a secret.
+      APP_URL: postgresql://stockroom_app:trust-auth-not-checked@localhost:5432/stockroom
 
     steps:
       - uses: actions/checkout@v4
