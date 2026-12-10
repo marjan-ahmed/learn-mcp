@@ -1,0 +1,163 @@
+/* OrdersTable: a ledger, not a dashboard. Quiet rules, numbers that line up,
+   and one thing that stands out: the bar under each total. */
+
+.ot {
+  padding: 12px 14px 10px;
+}
+
+.ot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-block-end: 8px;
+}
+
+.ot-title {
+  margin: 0;
+  font-size: var(--sr-size-lg);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.ot-scope {
+  margin: 0;
+  color: var(--sr-muted);
+}
+
+/* A narrow chat column: the table scrolls sideways instead of squashing. */
+.ot-scroll {
+  overflow-x: auto;
+}
+
+.ot-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ot-table th {
+  padding: 6px 8px;
+  text-align: start;
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--sr-muted);
+  border-block-end: 1px solid var(--sr-rule-strong);
+  white-space: nowrap;
+}
+
+.ot-table td {
+  padding: 7px 8px;
+  vertical-align: top;
+  border-block-end: 1px solid var(--sr-rule);
+}
+
+.ot-table tbody tr:last-child td {
+  border-block-end: none;
+}
+
+.ot-table th:first-child,
+.ot-table td:first-child {
+  padding-inline-start: 0;
+}
+
+.ot-table th:last-child,
+.ot-table td:last-child {
+  padding-inline-end: 0;
+}
+
+.ot-table .ot-num {
+  text-align: end;
+}
+
+.ot-date,
+.ot-id {
+  white-space: nowrap;
+}
+
+.ot-id {
+  color: var(--sr-muted);
+}
+
+.ot-customer {
+  display: block;
+}
+
+.ot-city {
+  display: block;
+  color: var(--sr-muted);
+}
+
+.ot-total {
+  display: block;
+  font-weight: var(--font-weight-medium, 500);
+  white-space: nowrap;
+}
+
+/* The bar: its length is this order's total against the largest on screen.
+   It sits right-aligned under the number, so the eye runs down one edge. */
+.ot-weight {
+  display: flex;
+  justify-content: flex-end;
+  inline-size: 7.5rem;
+  max-inline-size: 100%;
+  margin-block-start: 4px;
+  margin-inline-start: auto;
+  block-size: 3px;
+}
+
+.ot-weight > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: var(--sr-accent);
+}
+
+.ot-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-block-start: 10px;
+  color: var(--sr-muted);
+}
+
+.ot-more {
+  padding: 6px 12px;
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-raised);
+  cursor: pointer;
+}
+
+.ot-more:hover:not(:disabled) {
+  border-color: var(--sr-accent);
+}
+
+.ot-more:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.ot-fail {
+  color: var(--sr-danger);
+}
+
+.ot-note {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--sr-muted);
+}
+
+.ot-note--error {
+  color: var(--sr-danger);
+}
+
+/* Phones and narrow side panels: drop the two least-needed columns. */
+@media (max-width: 480px) {
+  .ot-wide {
+    display: none;
+  }
+  .ot-weight {
+    inline-size: 4.5rem;
+  }
+}
