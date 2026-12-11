@@ -1,0 +1,16 @@
+# Copy this file to .dev.vars (which git ignores) and fill in real values there, never here.
+
+# Signs and encrypts Better Auth's cookies and tokens. Generate a long random value, for example:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+# The deployed Worker gets its own, different value with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
+
+# No BETTER_AUTH_URL here: cloudflare.config.ts sets http://localhost:8787 for `npm run dev`.
+
+# Optional, local only: set to true so the MCP Inspector can sign in during `npm run dev`
+# (it registers itself with Dynamic Client Registration, which the deployed server keeps off).
+# The server ignores it unless BETTER_AUTH_URL is localhost.
+# ALLOW_DCR=true
+
+# No database address here. The Worker reaches Neon only through its HYPERDRIVE
+# binding. For local runs see .env.example (two more git-ignored files).
