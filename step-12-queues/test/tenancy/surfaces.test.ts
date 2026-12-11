@@ -36,17 +36,22 @@ function both(): Companies {
   return companies;
 }
 
-// The 16 tools this step serves. If a tool is added, the "every tool" test
+// The 22 tools this step serves (16 from step 10, the 4 draft tools of step
+// 11, and bulk_import_orders and get_import_status of step 12). If a tool is added, the "every tool" test
 // below fails until it is listed here with valid arguments, so no new tool
 // escapes the cross-tenant check.
 const EXPECTED_TOOLS = [
   "add_policy_document",
+  "add_to_draft",
   "answer_business_question",
+  "bulk_import_orders",
+  "clear_draft",
   "compare_designs",
   "create_order",
   "describe_schema",
   "find_products",
   "get_company_settings",
+  "get_import_status",
   "get_sales_summary",
   "invite_member",
   "list_company_members",
@@ -54,8 +59,10 @@ const EXPECTED_TOOLS = [
   "list_orders",
   "remove_member",
   "search_sales_policy",
+  "submit_draft",
   "update_company_playbook",
   "update_company_settings",
+  "view_draft",
 ];
 
 // Valid arguments for each tool, acting as the caller in its OWN company.
@@ -86,6 +93,17 @@ function validArgs(tool: string): Record<string, unknown> {
       return { sales_targets: ["Reach 10 orders a week"] };
     case "update_company_settings":
       return { sales_threshold: 5 };
+    // Step 11: the caller's own customer and product, so the draft is real.
+    case "add_to_draft":
+      return { customer_id: A_ID, items: [{ product_id: A_ID, quantity: 1 }] };
+    // Step 12: a real one-row import of the caller's own customer and product.
+    // The rows can only ever be queued for the token's company.
+    case "bulk_import_orders":
+      return { csv: `order_ref,order_date,customer_id,product_id,quantity
+T-1,2026-11-02,${A_ID},${A_ID},1` };
+    // A made-up import: the attack can only add a company or user to it.
+    case "get_import_status":
+      return { import_id: "00000000-0000-4000-8000-000000000000" };
     default:
       return {};
   }
@@ -164,7 +182,13 @@ describe("guessed resource URIs and prompt names", { timeout: 180_000 }, () => {
     ];
   }
 
-  it("lists the same widget pages, and no templates or prompts, to both companies", async () => {
+  // Step 10's Skills over MCP extension registers exactly one resource
+  // template, skill://{+path}, the same for every company: it names a skill's
+  // path, never a company, and what a read returns is checked per company by
+  // test/skills.test.ts. Any other template, or any prompt, fails this test.
+  const SKILLS_TEMPLATE = { name: "io.modelcontextprotocol/skills", uriTemplate: "skill://{+path}" };
+
+  it("lists the same widget pages, only the skills template, and no prompts, to both companies", async () => {
     const { a, b } = both();
     const seen: string[][] = [];
     for (const company of [a, b]) {
@@ -176,7 +200,11 @@ describe("guessed resource URIs and prompt names", { timeout: 180_000 }, () => {
       for (const method of ["resources/templates/list", "prompts/list"]) {
         const reply = await rpc(method, {});
         const items = reply.result ? Object.values(reply.result).find(Array.isArray) ?? [] : [];
-        expect(items, `${method} as ${company.tier}`).toEqual([]);
+        const expected = method === "resources/templates/list" ? [SKILLS_TEMPLATE] : [];
+        expect(
+          (items as Record<string, unknown>[]).map((i) => (method === "resources/templates/list" ? { name: i.name, uriTemplate: i.uriTemplate } : i)),
+          `${method} as ${company.tier}`,
+        ).toEqual(expected);
       }
     }
     expect(seen[0]).toEqual(seen[1]);

@@ -40,6 +40,8 @@ describe("19.10 a: another company's row is answered exactly like a missing one"
     "add_to_draft.items[].product_id",
     "create_order.customer_id",
     "create_order.items[].product_id",
+    // Step 12: an import, named by its uuid. Tested below.
+    "get_import_status.import_id",
     "list_orders.customer_id",
     "list_orders.product_id",
   ];
@@ -83,6 +85,49 @@ describe("19.10 a: another company's row is answered exactly like a missing one"
       expect(theirs.structuredContent.orders, field).toEqual([]);
       same(theirs.content[0]!.text, nobody.content[0]!.text, "5", "999");
       expect({ ...theirs.structuredContent, filters: null }).toEqual({ ...nobody.structuredContent, filters: null });
+    }
+  });
+
+  it("get_import_status: another company's import, and a colleague's, read exactly like a made-up one", async () => {
+    // An import of A's, started by A, with a failed row whose reason only A may see.
+    const importId = crypto.randomUUID();
+    const SECRET_REASON = "Customer 5 isn't a customer of this company. (A-only import marker)";
+    await forTenant(A, async (c) => {
+      await c.query(
+        `INSERT INTO imports (org_id, import_id, started_by, request_id, status, total_rows, total_orders, total_batches)
+         VALUES ($1, $2, $3, 'rls-gaps', 'running', 2, 1, 1)`,
+        [A.orgId, importId, A.userId],
+      );
+      await c.query("INSERT INTO import_rows (org_id, import_id, row_no, ok, order_id, reason) VALUES ($1, $2, 2, false, NULL, $3)", [
+        A.orgId,
+        importId,
+        SECRET_REASON,
+      ]);
+    });
+
+    // A sees its own import, so the checks below can't pass because nothing is there.
+    useToken(A.token);
+    const own = await callTool("get_import_status", { import_id: importId });
+    expect(own.isError).toBeFalsy();
+    expect(own.structuredContent).toMatchObject({ status: "running", rows_failed: 1, rows_waiting: 1 });
+    expect(JSON.stringify(own)).toContain(SECRET_REASON);
+
+    const madeUp = crypto.randomUUID();
+    // Another company (B), and another user in A's OWN company: both get the
+    // same answer as an import_id that doesn't exist, and none of A's rows.
+    const colleague = await createTestUser("member", A.orgId);
+    for (const [who, token] of [
+      ["B", B.token],
+      ["A's colleague", colleague.token],
+    ] as const) {
+      useToken(token);
+      const theirs = await callTool("get_import_status", { import_id: importId });
+      const nobody = await callTool("get_import_status", { import_id: madeUp });
+      expect(theirs.isError, who).toBe(true);
+      expect(theirs.structuredContent, who).toBeUndefined();
+      same(theirs.content[0]!.text, nobody.content[0]!.text, importId, madeUp);
+      expect(JSON.stringify(theirs), who).not.toContain(SECRET_REASON);
+      expect(JSON.stringify(theirs), who).not.toContain(A.orgId);
     }
   });
 
