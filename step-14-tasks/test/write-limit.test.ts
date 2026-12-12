@@ -29,6 +29,7 @@ const WRITES: Record<string, Record<string, unknown>> = {
   invite_member: { email: "new@example.com", role: "member" },
   remove_member: { email: "old@example.com" },
   start_sales_report: { year: 2026 },
+  generate_sales_report: { year: 2026 },
   approve_report: { run_id: "00000000-0000-4000-8000-000000000000" },
 };
 

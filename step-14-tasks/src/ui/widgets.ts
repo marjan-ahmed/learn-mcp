@@ -7,6 +7,7 @@ import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/e
 import orderFormHtml from "../../dist/widgets/order-form.html";
 import ordersTableHtml from "../../dist/widgets/orders-table.html";
 import salesChartHtml from "../../dist/widgets/sales-chart.html";
+import taskStatusHtml from "../../dist/widgets/task-status.html";
 
 // The ui:// address a tool names in _meta.ui.resourceUri. The host reads it,
 // fetches the page with resources/read and shows it in a sandboxed iframe.
@@ -15,6 +16,7 @@ import salesChartHtml from "../../dist/widgets/sales-chart.html";
 export const ORDERS_TABLE_URI = "ui://stockroom/orders-table-v1.html";
 export const SALES_CHART_URI = "ui://stockroom/sales-chart-v1.html";
 export const ORDER_FORM_URI = "ui://stockroom/order-form-v1.html";
+export const TASK_STATUS_URI = "ui://stockroom/task-status-v1.html";
 
 // Every widget page is the same static file for every company: it holds no
 // data at all. Data reaches it only through tool results, and every tool call
@@ -50,6 +52,12 @@ const WIDGETS: Widget[] = [
     description: "A receipt for a saved order, and a form to record another one. Shown with create_order results: use it when the user is recording orders.",
     uri: ORDER_FORM_URI,
     html: orderFormHtml,
+  },
+  {
+    name: "Report progress",
+    description: "The steps of a yearly sales report as they happen, then the finished report with its totals, top products and top customers. Shown with generate_sales_report: use it when the user asks for a yearly report.",
+    uri: TASK_STATUS_URI,
+    html: taskStatusHtml,
   },
 ];
 

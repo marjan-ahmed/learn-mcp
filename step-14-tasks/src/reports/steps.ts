@@ -55,14 +55,17 @@ export async function startRun({ envelope, reportId, year }: SalesReportParams):
           SET status = 'running',
               current_step = 'start-run',
               max_order_id = COALESCE(max_order_id, (SELECT COALESCE(max(order_id), 0) FROM orders WHERE org_id = $1))
-        WHERE org_id = $1 AND report_id = $2
+        WHERE org_id = $1 AND report_id = $2 AND status IN ('queued', 'running')
         RETURNING max_order_id`,
       [orgId, reportId],
     );
-    return { maxOrderId: updated.rows[0]!.max_order_id };
+    // No row updated: the run was cancelled (tasks/cancel, step 14) before it began.
+    if (!updated.rows[0]) return "cancelled" as const;
+    return { maxOrderId: updated.rows[0].max_order_id };
   });
 
   if (result === null) throw new StopRun("failed", "There is no report with this ID for this user and company.");
+  if (result === "cancelled") throw new StopRun("refused", "This report was cancelled.");
   if (result === "refused") throw new StopRun("refused", "The user who started this report is no longer a member of the company.");
   return result;
 }

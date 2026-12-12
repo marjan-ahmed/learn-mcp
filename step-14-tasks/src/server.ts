@@ -18,10 +18,12 @@ import { registerListMyCompanies } from "./tools/list-my-companies";
 import { registerListOrders } from "./tools/list-orders";
 import { registerRemoveMember } from "./tools/remove-member";
 import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerGenerateSalesReport } from "./tools/generate-sales-report";
 import { registerStartSalesReport } from "./tools/start-sales-report";
 import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
 import { registerUpdateCompanySettings } from "./tools/update-company-settings";
 import { skills } from "./skills";
+import { attachTasks } from "./tasks";
 import { registerWidgetResources } from "./ui/widgets";
 
 // The factory the handler calls on every request. It builds a brand-new
@@ -61,6 +63,11 @@ export function createServer(): McpServer {
   // Step 13: a year of sales as a durable background job, and how it is going.
   registerStartSalesReport(server);
   registerGetReportStatus(server);
+  // Step 14: the same run as an MCP task (tasks/get, tasks/update, tasks/cancel).
+  // start_sales_report and get_report_status above stay as the fallback for
+  // clients that don't support Tasks.
+  registerGenerateSalesReport(server);
+  attachTasks(server);
   // Admins only: the approval the report's last step waits for.
   registerApproveReport(server);
   // Admins only: the handler checks the caller's role on every call.

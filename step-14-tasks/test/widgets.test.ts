@@ -1,6 +1,6 @@
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
-import { ORDER_FORM_URI, ORDERS_TABLE_URI, SALES_CHART_URI } from "../src/ui/widgets";
+import { ORDER_FORM_URI, ORDERS_TABLE_URI, SALES_CHART_URI, TASK_STATUS_URI } from "../src/ui/widgets";
 import { rpc } from "./mcp";
 
 // The MCP Apps wiring, read the way a host reads it: each tool names a ui://
@@ -17,6 +17,7 @@ const WIDGETS = [
   { tool: "list_orders", uri: ORDERS_TABLE_URI },
   { tool: "get_sales_summary", uri: SALES_CHART_URI },
   { tool: "create_order", uri: ORDER_FORM_URI },
+  { tool: "generate_sales_report", uri: TASK_STATUS_URI },
 ] as const;
 
 describe("MCP Apps widgets", () => {

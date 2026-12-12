@@ -114,3 +114,32 @@ export function modernRequest(method: string, params: Args, name?: string): Requ
 export async function rpc(method: string, params: Args, name?: string): Promise<{ result?: any; error?: any }> {
   return readReply(await exports.default.fetch(modernRequest(method, params, name))) as Promise<{ result?: any; error?: any }>;
 }
+
+// Like modernRequest, but the client declares the Tasks extension
+// (io.modelcontextprotocol/tasks), so a server may answer with a task.
+export function taskRequest(method: string, params: Args, name?: string, withTasks = true): Request {
+  const headers: Record<string, string> = { ...baseHeaders, "mcp-protocol-version": "2026-07-28", "mcp-method": method };
+  if (name) headers["mcp-name"] = name;
+  return new Request("https://example.com/mcp", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: nextId++,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": withTasks ? { extensions: { "io.modelcontextprotocol/tasks": {} } } : {},
+          "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "1" },
+        },
+      },
+    }),
+  });
+}
+
+// `any` on purpose, as in rpc().
+export async function taskRpc(method: string, params: Args, name?: string, withTasks = true): Promise<{ result?: any; error?: any }> {
+  return readReply(await exports.default.fetch(taskRequest(method, params, name, withTasks))) as Promise<{ result?: any; error?: any }>;
+}

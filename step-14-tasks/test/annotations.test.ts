@@ -68,6 +68,7 @@ describe("tool annotations", () => {
       "create_order",
       "describe_schema",
       "find_products",
+      "generate_sales_report",
       "get_company_settings",
       "get_import_status",
       "get_report_status",
@@ -123,6 +124,15 @@ describe("tool annotations", () => {
 
   it("marks start_sales_report as a write that only adds and starts a new run each time", async () => {
     expect((await listTools()).get("start_sales_report")?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    });
+  });
+
+  it("marks generate_sales_report (the task) like start_sales_report", async () => {
+    expect((await listTools()).get("generate_sales_report")?.annotations).toMatchObject({
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,

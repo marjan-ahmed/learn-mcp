@@ -52,6 +52,8 @@ const NEON_TOOLS = [
   "get_import_status",
   // Step 13: saves a reports row and starts the Workflow, or reads it.
   "start_sales_report",
+  // Step 14: the same run, offered as a task.
+  "generate_sales_report",
   "get_report_status",
   "approve_report",
   // Step 11: these read names and prices, or save the order.

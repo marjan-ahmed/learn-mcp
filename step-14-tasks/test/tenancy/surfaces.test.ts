@@ -51,6 +51,7 @@ const EXPECTED_TOOLS = [
   "create_order",
   "describe_schema",
   "find_products",
+  "generate_sales_report",
   "get_company_settings",
   "get_import_status",
   "get_report_status",
@@ -109,6 +110,7 @@ T-1,2026-11-02,${A_ID},${A_ID},1` };
       return { import_id: "00000000-0000-4000-8000-000000000000" };
     // Step 13: a real run for the caller's own company, and a made-up run ID.
     case "start_sales_report":
+    case "generate_sales_report":
       return { year: 2026 };
     case "get_report_status":
     case "approve_report":

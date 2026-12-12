@@ -27,7 +27,7 @@ const money = z.object({ orders: z.number().int(), units: z.number().int(), reve
 const outputSchema = z.object({
   run_id: z.string(),
   year: z.number().int(),
-  status: z.enum(["queued", "running", "ready", "awaiting_approval", "published", "refused", "failed"]),
+  status: z.enum(["queued", "running", "ready", "awaiting_approval", "published", "refused", "failed", "cancelled"]),
   finished: z.boolean().describe("False while the report is still being built."),
   current_step: z.string().nullable().describe("The step the job is on, e.g. read-page-2."),
   error: z.string().nullable().describe("Why the run was refused or failed; null otherwise."),
@@ -44,7 +44,7 @@ const outputSchema = z.object({
 
 type Row = { year: number; status: z.infer<typeof outputSchema>["status"]; current_step: string | null; error: string | null; report: SalesReport | null };
 
-function summarize(report: SalesReport) {
+export function summarize(report: SalesReport) {
   const best = [...report.months].sort((a, b) => b.revenue - a.revenue)[0];
   return {
     totals: report.totals,
@@ -55,7 +55,7 @@ function summarize(report: SalesReport) {
 }
 
 // For a run the row says is unfinished: did the instance die without writing why?
-async function diedSilently(runId: string): Promise<boolean> {
+export async function diedSilently(runId: string): Promise<boolean> {
   try {
     const { status } = await (await env.SALES_REPORT.get(runId)).status();
     return status === "errored" || status === "terminated";
@@ -107,7 +107,7 @@ export function registerGetReportStatus(server: McpServer): void {
       const text = summary
         ? `The ${row.year} report is ${status.replace("_", " ")}: ${summary.totals.orders} orders, revenue ${summary.totals.revenue}.`
         : finished
-          ? `The ${row.year} report ${status === "refused" ? "was refused" : "failed"}. ${error ?? ""}`.trim()
+          ? `The ${row.year} report ${status === "refused" ? "was refused" : status === "cancelled" ? "was cancelled" : "failed"}. ${error ?? ""}`.trim()
           : `The ${row.year} report is ${status}${row.current_step ? `, on step ${row.current_step}` : ""}.`;
       return {
         content: [{ type: "text", text }],

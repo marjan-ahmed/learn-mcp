@@ -1,11 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { forTenant } from "../db/tenant";
-import type { SalesReportParams } from "../reports/params";
+import { startReport } from "../reports/start";
 import { getTenant } from "../tenant";
-import { tenantEnvelope } from "../tenant/envelope";
-import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { writeLimit } from "./write-limit";
 
 // Starts a generate_sales_report run (src/reports/workflow.ts) and answers at
@@ -49,54 +45,9 @@ export function registerStartSalesReport(server: McpServer): void {
       const limited = await writeLimit("start_sales_report");
       if (limited) return limited;
       const tenant = getTenant();
-      const newId = crypto.randomUUID();
-
-      let reportId: string;
-      try {
-        reportId = await forTenant(tenant, async (client) => {
-          // Two calls at the same moment take turns here, so they can't both start a run.
-          await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`report:${tenant.orgId}:${tenant.userId}:${year}`]);
-          // Only a recent run counts as "still running", so one that died without
-          // saying so can't block this year for ever.
-          const running = await client.query<{ report_id: string }>(
-            `SELECT report_id FROM reports
-              WHERE org_id = $1 AND started_by = $2 AND year = $3 AND status IN ('queued', 'running')
-                AND created_at > now() - interval '1 hour'
-              ORDER BY created_at DESC LIMIT 1`,
-            [tenant.orgId, tenant.userId, year],
-          );
-          if (running.rows[0]) return running.rows[0].report_id;
-          await client.query("INSERT INTO reports (org_id, report_id, started_by, request_id, year) VALUES ($1, $2, $3, $4, $5)", [
-            tenant.orgId,
-            newId,
-            tenant.userId,
-            tenant.requestId,
-            year,
-          ]);
-          return newId;
-        });
-      } catch (err) {
-        return salesDbUnavailable("start_sales_report", err);
-      }
-
-      const alreadyRunning = reportId !== newId;
-      if (!alreadyRunning) {
-        // The envelope comes from the verified token, never from tool input.
-        const params: SalesReportParams = { envelope: tenantEnvelope(tenant), reportId, year };
-        try {
-          await env.SALES_REPORT.create({ id: reportId, params });
-        } catch (err) {
-          console.error(JSON.stringify({ event: "report_start_failed", reportId, ...safeDbErrorFields(err) }));
-          await forTenant(tenant, (client) =>
-            client.query("UPDATE reports SET status = 'failed', error = $3, finished_at = now() WHERE org_id = $1 AND report_id = $2", [
-              tenant.orgId,
-              reportId,
-              "The background job could not be started.",
-            ]),
-          ).catch(() => {});
-          return toolError("No report was started: the background job could not be created. Try start_sales_report again in a moment.");
-        }
-      }
+      const started = await startReport(tenant, year);
+      if (!started.ok) return started.error;
+      const { reportId, alreadyRunning } = started;
 
       return {
         content: [

@@ -1,0 +1,39 @@
+/* TaskStatus: same ledger voice as the other widgets. One filled button (Approve). */
+
+.ts { padding: 12px 14px 14px; }
+
+.ts-title {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  margin: 0 0 8px; font-size: var(--sr-size-lg); font-weight: var(--font-weight-semibold, 600);
+}
+
+.ts-badge { font-size: var(--sr-size); font-weight: var(--font-weight-medium, 500); color: var(--sr-accent); }
+.ts-badge--ok { color: var(--sr-ink); }
+.ts-badge--bad { color: var(--sr-danger); }
+
+.ts-note { margin: 6px 0; color: var(--sr-muted); }
+.ts-note--error { color: var(--sr-danger); }
+
+.ts-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 10px; padding: 0; list-style: none; color: var(--sr-muted); }
+.ts-steps li::before { content: "○ "; }
+.ts-steps li.done { color: var(--sr-ink); }
+.ts-steps li.done::before { content: "✓ "; }
+.ts-steps li.now { color: var(--sr-accent); font-weight: var(--font-weight-medium, 500); }
+.ts-steps li.now::before { content: "● "; }
+
+.ts-totals { display: flex; flex-wrap: wrap; gap: 2px 24px; margin: 8px 0 12px; padding-block-end: 10px; border-block-end: 1px solid var(--sr-rule); }
+.ts-totals div { display: flex; gap: 6px; align-items: baseline; }
+.ts-totals dt { color: var(--sr-muted); }
+.ts-totals dd { margin: 0; font-weight: var(--font-weight-semibold, 600); font-variant-numeric: tabular-nums; }
+
+.ts-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.ts-lists h3 { margin: 0 0 4px; font-size: var(--sr-size); color: var(--sr-muted); font-weight: var(--font-weight-medium, 500); }
+.ts-lists ol { margin: 0; padding: 0; list-style: none; }
+.ts-lists li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-block-end: 1px solid var(--sr-rule); font-variant-numeric: tabular-nums; }
+
+.ts-button {
+  padding: 6px 12px; border: 1px solid var(--sr-accent); border-radius: var(--sr-radius);
+  background: var(--sr-accent); color: var(--sr-bg); cursor: pointer;
+}
+.ts-button:disabled { opacity: 0.6; cursor: default; }
+.ts-button:focus-visible { outline: 2px solid var(--sr-ring); outline-offset: 2px; }
