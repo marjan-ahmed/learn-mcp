@@ -1,8 +1,10 @@
+import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
 import { APPROVAL_EVENT, type Approval } from "../reports/params";
+import { confirm, confirmationInputs } from "../confirm";
 import { getTenant } from "../tenant";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { requireAdmin } from "./require-admin";
@@ -14,6 +16,8 @@ import { writeLimit } from "./write-limit";
 
 const inputSchema = z.strictObject({
   run_id: z.uuid().describe("The run_id of a report that is awaiting approval."),
+  // Step 16: the two-call confirmation for clients without elicitation (src/confirm.ts).
+  ...confirmationInputs,
 });
 
 const outputSchema = z.object({
@@ -25,10 +29,12 @@ export function registerApproveReport(server: McpServer): void {
   server.registerTool(
     "approve_report",
     {
+      scopeChallenge: writeScope(),
       title: "Approve a sales report (admins only)",
       description:
         "Approves a built sales report so it gets published. Use it only when the user, after seeing the report with get_report_status, asks to approve it; never approve on your own. " +
         "The report must be in status awaiting_approval. Publishing happens a moment later, so confirm with get_report_status. " +
+        "Publishing can't be undone, so the admin must confirm by typing PUBLISH: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). " +
         "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry.",
       inputSchema,
       outputSchema,
@@ -42,7 +48,7 @@ export function registerApproveReport(server: McpServer): void {
         openWorldHint: false,
       },
     },
-    async ({ run_id }) => {
+    async ({ run_id, confirmation_token, confirm_text }, ctx) => {
       const limited = await writeLimit("approve_report");
       if (limited) return limited;
       const tenant = getTenant();
@@ -69,6 +75,19 @@ export function registerApproveReport(server: McpServer): void {
       if (status !== "awaiting_approval") {
         return toolError(`Nothing was approved: the report is ${status}, not awaiting approval. Check it with get_report_status.`);
       }
+
+      // Step 16: publishing can't be undone, so the admin confirms first.
+      const confirmed = await confirm(
+        ctx,
+        {
+          tool: "approve_report",
+          args: { run_id },
+          word: "PUBLISH",
+          action: `This approves sales report ${run_id}, which is then published a few seconds later. A published report can't be unpublished.`,
+        },
+        { confirmation_token, confirm_text },
+      );
+      if (!confirmed.ok) return confirmed.result;
 
       try {
         const approval: Approval = { approverId: tenant.userId };

@@ -1,6 +1,8 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { untrustedResult } from "../untrusted";
 import { forTenant } from "../db/tenant";
 import type { SalesReport } from "../reports/steps";
 import { getTenant } from "../tenant";
@@ -69,6 +71,7 @@ export function registerGetReportStatus(server: McpServer): void {
   server.registerTool(
     "get_report_status",
     {
+      scopeChallenge: readScope(),
       title: "Check a sales report",
       description:
         "Shows how a report started with start_sales_report is going: its status, the step it is on, any error, and once built a short summary (totals, best month, top products and customers). " +
@@ -109,10 +112,11 @@ export function registerGetReportStatus(server: McpServer): void {
         : finished
           ? `The ${row.year} report ${status === "refused" ? "was refused" : status === "cancelled" ? "was cancelled" : "failed"}. ${error ?? ""}`.trim()
           : `The ${row.year} report is ${status}${row.current_step ? `, on step ${row.current_step}` : ""}.`;
-      return {
-        content: [{ type: "text", text }],
-        structuredContent: { run_id, year: row.year, status, finished, current_step: row.current_step, error, summary },
-      };
+      // Step 16: the summary's product and customer names are stored text (src/untrusted.ts).
+      return untrustedResult(text, { run_id, year: row.year, status, finished, current_step: row.current_step, error, summary }, [
+        "summary.top_products[].product",
+        "summary.top_customers[].customer",
+      ]);
     },
   );
 }

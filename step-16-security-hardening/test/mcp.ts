@@ -143,3 +143,23 @@ export function taskRequest(method: string, params: Args, name?: string, withTas
 export async function taskRpc(method: string, params: Args, name?: string, withTasks = true): Promise<{ result?: any; error?: any }> {
   return readReply(await exports.default.fetch(taskRequest(method, params, name, withTasks))) as Promise<{ result?: any; error?: any }>;
 }
+
+// Step 16: the destructive tools ask for a confirmation first (src/confirm.ts).
+// With no elicitation declared, the first call changes nothing and returns a
+// confirmation_token and the word the person must type. This helper plays the
+// person who agrees: it sends the same arguments again with the token and the
+// word. Any other first answer (a 403, "not a member", no draft) comes back as
+// it is. test/confirm.test.ts covers every way a confirmation is refused.
+export function confirmationOf(result: ToolResult): { token: string; word: string } | undefined {
+  const text = result.content[0]?.text ?? "";
+  const token = /confirmation_token="([^"]+)"/.exec(text)?.[1];
+  const word = /confirm by typing (.+?); don't type it for them/.exec(text)?.[1];
+  return result.isError && token && word ? { token, word } : undefined;
+}
+
+export async function callConfirmed(tool: string, args: Args): Promise<ToolResult> {
+  const first = await callTool(tool, args);
+  const ask = confirmationOf(first);
+  if (!ask) return first;
+  return callTool(tool, { ...args, confirmation_token: ask.token, confirm_text: ask.word });
+}

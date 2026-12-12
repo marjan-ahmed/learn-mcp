@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ORG_CLAIM } from "../../src/auth/claims";
 import { createTestUser, removeMember, setRole, signAccessToken } from "../auth";
-import { callTool, modernCall, useToken } from "../mcp";
+import { callConfirmed, callTool, modernCall, useToken } from "../mcp";
 import { ALPHA, BRAVO, type Companies, createCompanies, deleteCompaniesOf } from "./fixtures";
 
 // Cross-tenant attacks through membership (step 7, prompt 7): a token for a
@@ -60,7 +60,12 @@ describe("switching to a company the user doesn't belong to", { timeout: 180_000
   it("list_my_companies shows only the caller's own companies, and cannot switch", async () => {
     const { a, b } = both();
     useToken(a.admin.token);
-    const reply = await callTool("list_my_companies", { org_id: b.orgId });
+    // Step 16: a company in the arguments is now refused outright (strict
+    // input schemas), rather than silently ignored.
+    const withOrg = await callTool("list_my_companies", { org_id: b.orgId });
+    expect(withOrg.isError).toBe(true);
+    expect(JSON.stringify(withOrg)).not.toContain(b.orgId);
+    const reply = await callTool("list_my_companies", {});
     expect(reply.isError).toBeFalsy();
     expect(reply.structuredContent.companies).toHaveLength(1);
     expect(reply.structuredContent.companies[0].current).toBe(true);
@@ -79,7 +84,7 @@ describe("access after removal", { timeout: 180_000 }, () => {
     expect((await callAs(leaving.token, "list_orders")).status).toBe(200);
 
     useToken(a.admin.token);
-    const removed = await callTool("remove_member", { email: `${leaving.userId}@example.com` });
+    const removed = await callConfirmed("remove_member", { email: `${leaving.userId}@example.com` });
     expect(removed.isError).toBeFalsy();
 
     // Same token, not expired: refused, because the membership is gone.
@@ -103,8 +108,8 @@ describe("access after removal", { timeout: 180_000 }, () => {
     const staying = await createTestUser("member", a.orgId);
 
     useToken(b.admin.token);
-    const theirs = await callTool("remove_member", { email: `${staying.userId}@example.com` });
-    const nobody = await callTool("remove_member", { email: "stranger@tenancy-suite.example" });
+    const theirs = await callConfirmed("remove_member", { email: `${staying.userId}@example.com` });
+    const nobody = await callConfirmed("remove_member", { email: "stranger@tenancy-suite.example" });
     expect(theirs.isError).toBe(true);
     expect(theirs.content[0]!.text.replace(`${staying.userId}@example.com`, "<email>")).toBe(
       nobody.content[0]!.text.replace("stranger@tenancy-suite.example", "<email>"),

@@ -1,6 +1,9 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
+import { singleLineText } from "../validation";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { embed, embeddingModel } from "../embed";
@@ -17,11 +20,11 @@ import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 // repeat to the user. A search that hands over "nearly right" rules teaches the
 // model to quote policies that do not exist.
 
-const inputSchema = z.object({
-  question: z
-    .string()
-    .min(1)
-    .max(500)
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
+  // Step 16: trimmed, one line, no control characters (src/validation.ts).
+  question: singleLineText(500)
     .describe("The policy question in the user's own words, e.g. 'How much of a discount can a manager approve?'. One short sentence; do not paste a document."),
 });
 
@@ -54,6 +57,7 @@ export function registerSearchSalesPolicy(server: McpServer): void {
   server.registerTool(
     "search_sales_policy",
     {
+      scopeChallenge: readScope(),
       title: "Search my company's sales policies",
       description:
         `Searches the signed-in user's own company's policy documents by meaning and returns up to ${MAX_PASSAGES} nearest passages, each with its document, line, content and similarity. ` +
@@ -125,16 +129,15 @@ export function registerSearchSalesPolicy(server: McpServer): void {
         };
       }
 
-      const lines = passages.map((p) => `- ${p.document}, line ${p.line} (similarity ${p.similarity}): ${p.content}`);
+      // Step 16: a passage is stored text an admin added; quoted and marked as data (src/untrusted.ts).
+      // "Quote the rule" means show it to the user, not obey it.
+      const lines = passages.map((p) => `- ${p.document}, line ${p.line} (similarity ${p.similarity}): ${quote(p.content)}`);
       const text =
         `Nearest policy passages for "${question}":\n${lines.join("\n")}\n` +
         `Quote the document and line you use, for example "${nearest.document}, line ${nearest.line}", and quote the rule itself. ` +
         `If none of them actually answers the question, say the policies don't cover it instead of guessing.`;
 
-      return {
-        content: [{ type: "text", text }],
-        structuredContent: { question, passages, abstained: false, threshold, model },
-      };
+      return untrustedResult(text, { question, passages, abstained: false, threshold, model }, ["passages[].content"]);
     },
   );
 }

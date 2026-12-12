@@ -1,6 +1,8 @@
+import { scopeAppTool, writeScope } from "../scope";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { publishEvents } from "../events/publish";
 import { getTenant, tenantEnvelope } from "../tenant";
 import { forTenant } from "../db/tenant";
@@ -46,7 +48,7 @@ export function registerCreateOrder(server: McpServer): void {
   // The OrderForm page shows the saved order as a receipt, and lets the user
   // record another one from inside the page (it calls create_order back
   // through the host, see widgets/order-form/OrderForm.tsx).
-  registerAppTool(
+  const tool = registerAppTool(
     server,
     "create_order",
     {
@@ -136,10 +138,14 @@ export function registerCreateOrder(server: McpServer): void {
       await publishEvents(tenantEnvelope(tenant), result.eventIds);
 
       const o = result.order;
-      const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
-      const text = `Saved order ${o.order_id} for ${o.customer} (${o.city}) on ${o.order_date}, total ${o.total.toFixed(2)}:\n${lines}`;
+      const lines = o.lines.map((l) => `- ${l.quantity} x ${quote(l.product)} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
+      const text = `Saved order ${o.order_id} for ${quote(o.customer)} (${quote(o.city)}) on ${o.order_date}, total ${o.total.toFixed(2)}:\n${lines}`;
 
-      return { content: [{ type: "text", text }], structuredContent: o };
+      // Step 16: names are stored text, quoted and marked as data (src/untrusted.ts).
+      return untrustedResult(text, o, ["customer", "city", "lines[].product"]);
     },
   );
+  // Step 16: the scope check, set after registration because
+  // registerAppTool's config type has no scopeChallenge field (src/scope.ts).
+  scopeAppTool(tool, writeScope());
 }

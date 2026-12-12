@@ -1,11 +1,15 @@
+import { readScope } from "../scope";
+import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { forTenant } from "../db/tenant";
 import { ORDER_SQL, saveOrder, sumLines } from "../sales/create-order";
 import { createOrderOutputSchema, EARLIEST_DATE, MAX_LINES, MAX_QUANTITY, todayUtc } from "../sales/create-order-schema";
 import { userState, type Draft } from "../state/user-state";
 import { publishEvents } from "../events/publish";
 import { getTenant, tenantEnvelope, type TenantContext } from "../tenant";
+import { confirm, confirmationInputs } from "../confirm";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { writeLimit } from "./write-limit";
 
@@ -69,8 +73,8 @@ async function describeDraft(tenant: TenantContext, draft: Draft | null): Promis
 
 function draftText(view: DraftView): string {
   if (view.status === "empty") return "There is no draft order (one left unchanged for 24 hours is deleted). Start one with add_to_draft.";
-  const who = view.customer ? `for ${view.customer.name} (${view.customer.city})` : "with no customer yet (add_to_draft with customer_id)";
-  const lines = view.lines.map((l) => `- ${l.quantity} x ${l.product} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
+  const who = view.customer ? `for ${quote(view.customer.name)} (${quote(view.customer.city)})` : "with no customer yet (add_to_draft with customer_id)";
+  const lines = view.lines.map((l) => `- ${l.quantity} x ${quote(l.product)} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
   const note =
     view.status === "unfinished_submit"
       ? "A submit didn't finish: call submit_draft again. It can't create a second order."
@@ -78,14 +82,16 @@ function draftText(view: DraftView): string {
   return `Draft order ${who}, total ${view.total.toFixed(2)}:\n${lines}\n${note}`;
 }
 
+// Step 16: customer and product names are stored text, quoted and marked as data (src/untrusted.ts).
 function draftResult(view: DraftView) {
-  return { content: [{ type: "text" as const, text: draftText(view) }], structuredContent: view };
+  return untrustedResult(draftText(view), view as unknown as Record<string, unknown>, ["customer.name", "customer.city", "lines[].product"]);
 }
 
 export function registerDraftOrderTools(server: McpServer): void {
   server.registerTool(
     "add_to_draft",
     {
+      scopeChallenge: writeScope(),
       title: "Add to the draft order",
       description:
         "Adds products to the signed-in user's draft order, and sets or changes its customer. Use it while the user is putting an order together over several messages. " +
@@ -152,6 +158,7 @@ export function registerDraftOrderTools(server: McpServer): void {
   server.registerTool(
     "view_draft",
     {
+      scopeChallenge: readScope(),
       title: "View the draft order",
       description:
         "Shows the signed-in user's draft order: customer, lines and an estimated total at today's prices. Use it before submit_draft so the user can confirm. For saved orders use list_orders.",
@@ -172,18 +179,39 @@ export function registerDraftOrderTools(server: McpServer): void {
   server.registerTool(
     "clear_draft",
     {
+      scopeChallenge: writeScope(),
       title: "Throw away the draft order",
       description:
-        "Deletes the signed-in user's whole draft order. Use it only when the user asks to cancel, clear or start over. It does not change any saved order.",
-      inputSchema: z.strictObject({}),
+        "Deletes the signed-in user's whole draft order. Use it only when the user asks to cancel, clear or start over. It does not change any saved order. " +
+        "When there is a draft, the user must confirm by typing CLEAR: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text).",
+      // Step 16: only the two-call confirmation inputs (src/confirm.ts).
+      inputSchema: z.strictObject(confirmationInputs),
       outputSchema: z.object({ lines_removed: z.number().int() }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async () => {
+    async ({ confirmation_token, confirm_text }, ctx) => {
       const limited = await writeLimit("clear_draft");
       if (limited) return limited;
       const state = userState(getTenant());
-      const unfinished = (await state.getDraft())?.submitting;
+      const draft = await state.getDraft();
+      const unfinished = draft?.submitting;
+      // Step 16: deleting a draft can't be undone, so ask first. With no draft
+      // there is nothing to lose, so no question.
+      if (draft && draft.lines.length > 0) {
+        const confirmed = await confirm(
+          ctx,
+          {
+            tool: "clear_draft",
+            // The draft's own ID, so a confirmation for this draft can't clear
+            // a newer one started afterwards.
+            args: { draft_id: draft.draftId },
+            word: "CLEAR",
+            action: `This deletes your whole draft order (${draft.lines.length} product line${draft.lines.length === 1 ? "" : "s"}). Saved orders don't change.`,
+          },
+          { confirmation_token, confirm_text },
+        );
+        if (!confirmed.ok) return confirmed.result;
+      }
       const removed = await state.clearDraft();
       const text = removed === 0 ? "There was no draft to clear." : `Cleared the draft (${removed} product lines). No saved order changed.` +
           (unfinished ? " A submit of it had not finished, so check list_orders before ordering again: it may already be saved." : "");
@@ -194,6 +222,7 @@ export function registerDraftOrderTools(server: McpServer): void {
   server.registerTool(
     "submit_draft",
     {
+      scopeChallenge: writeScope(),
       title: "Submit the draft order",
       description:
         "Saves the signed-in user's draft as a real sales order, then clears the draft. Call it only after the user confirms what view_draft shows. " +
@@ -263,9 +292,9 @@ export function registerDraftOrderTools(server: McpServer): void {
 
       const o = result.order;
       const verb = result.alreadySaved ? "This draft was already saved as" : "Saved";
-      const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
-      const text = `${verb} order ${o.order_id} for ${o.customer} (${o.city}) on ${o.order_date}, total ${o.total.toFixed(2)}:\n${lines}`;
-      return { content: [{ type: "text", text }], structuredContent: o };
+      const lines = o.lines.map((l) => `- ${l.quantity} x ${quote(l.product)} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");
+      const text = `${verb} order ${o.order_id} for ${quote(o.customer)} (${quote(o.city)}) on ${o.order_date}, total ${o.total.toFixed(2)}:\n${lines}`;
+      return untrustedResult(text, o, ["customer", "city", "lines[].product"]);
     },
   );
 }

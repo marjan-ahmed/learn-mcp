@@ -1,5 +1,7 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { QUESTION_NAMES, QUESTIONS } from "../sales/questions";
@@ -9,7 +11,9 @@ import { salesDbUnavailable, toolError } from "./errors";
 // the model's context (book lesson 17.4: keep responses small).
 export const MAX_ROWS = 20;
 
-const inputSchema = z.object({
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
   // The model picks a NAME. The SQL behind each name is fixed in
   // src/sales/questions.ts; there is no field that could carry SQL.
   question: z
@@ -45,6 +49,7 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
   server.registerTool(
     "answer_business_question",
     {
+      scopeChallenge: readScope(),
       title: "Answer a sales question about my company",
       description:
         "Answers one of ten named sales questions (revenue by month, best products, best customers, revenue by category or city, average order value, how often customers order, slow-moving products, inactive customers, largest orders) from the signed-in user's own company's data, optionally for a date range, as a short answer in words. " +
@@ -93,10 +98,7 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
           ? `${summary}${range}: no rows. If your company has no sales data yet, it needs seeding first (npm run db:seed -- <your company id>).`
           : `${summary}${range}:\n${toTable(columns, rows)}${truncated ? `\nShowing the first ${MAX_ROWS} rows; narrow the date range to see the rest.` : ""}`;
 
-      return {
-        content: [{ type: "text", text }],
-        structuredContent: { question, summary, period, columns, rows, truncated },
-      };
+      return untrustedResult(text, { question, summary, period, columns, rows, truncated }, ["rows[] (text cells)"]);
     },
   );
 }
@@ -104,6 +106,9 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
 // A small Markdown table, so the text answer is readable on its own.
 function toTable(columns: string[], rows: Record<string, string | number | null>[]): string {
   const header = `| ${columns.join(" | ")} |\n| ${columns.map(() => "---").join(" | ")} |`;
-  const body = rows.map((r) => `| ${columns.map((c) => String(r[c] ?? "")).join(" | ")} |`).join("\n");
+  // Step 16: a text cell (a customer or product name) is stored text: quoted, so
+  // it can't break the table or pose as the server's words (src/untrusted.ts).
+  const cell = (v: unknown) => (typeof v === "string" ? quote(v) : String(v ?? ""));
+  const body = rows.map((r) => `| ${columns.map((c) => cell(r[c])).join(" | ")} |`).join("\n");
   return `${header}\n${body}`;
 }

@@ -1,3 +1,4 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { Client } from "pg";
 import { z } from "zod";
@@ -17,7 +18,9 @@ type Comparison = (typeof COMPARISONS)[number];
 type Row = Record<string, string | number | null>;
 type Result = { flat: Row[]; normalized: Row[]; differences: string[]; anomalies: string[] };
 
-const inputSchema = z.object({
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
   question: z
     .enum(COMPARISONS)
     .describe(
@@ -43,6 +46,7 @@ export function registerCompareDesigns(server: McpServer): void {
   server.registerTool(
     "compare_designs",
     {
+      scopeChallenge: readScope(),
       title: "Compare the flat sheet with the normalized tables",
       description:
         "The original flat sales spreadsheet (staging.flat_sales, shared demo data: one row per order line, with the customer and product details retyped on every row) is stored on this server. Call this tool instead of asking the user for the sheet. It runs one of three questions against that spreadsheet and against the signed-in user's company's normalized tables, then reports the differences and the anomalies the flat design causes. Use it for any question about the old or flat spreadsheet: repeated or duplicated customer details, a customer with two cities or other conflicting values, update, insert or delete anomalies, products hidden in list cells, or why the data was normalized into tables. For a customer with two cities, use customer_copies. It is for explaining normalization only; for real business numbers use answer_business_question. Read-only; takes no SQL and no company ID.",

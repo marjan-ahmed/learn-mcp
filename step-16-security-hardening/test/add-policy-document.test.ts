@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestUser, type TestUser } from "./auth";
 import { forTenant } from "../src/db/tenant";
-import { callTool, useToken } from "./mcp";
+import { callConfirmed, callTool, useToken } from "./mcp";
 import { deleteCompanies, requireDatabase, withOwner } from "./neon";
 
 const SCANNER = "Handheld barcode scanner for counting stock in a warehouse.";
@@ -39,7 +39,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
       "Returns require the original receipt.",
     ]);
 
-    const reply = await callTool("add_policy_document", {
+    const reply = await callConfirmed("add_policy_document", {
       filename: "returns.md",
       content,
     });
@@ -66,7 +66,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
     useToken(member.token);
 
     const content = policyMarkdown("Test", ["1. A test rule."]);
-    const reply = await callTool("add_policy_document", {
+    const reply = await callConfirmed("add_policy_document", {
       filename: "test.md",
       content,
     });
@@ -82,7 +82,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
     const hugeRule = "x".repeat(60_000);
     const content = policyMarkdown("Huge", [hugeRule]);
 
-    const reply = await callTool("add_policy_document", {
+    const reply = await callConfirmed("add_policy_document", {
       filename: "huge.md",
       content,
     });
@@ -96,7 +96,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
 
     const content = "# No Rules Here\n\nJust some text without numbered lines.";
 
-    const reply = await callTool("add_policy_document", {
+    const reply = await callConfirmed("add_policy_document", {
       filename: "norules.md",
       content,
     });
@@ -111,7 +111,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
     const manyRules = Array.from({ length: 250 }, (_, i) => `Rule number ${i + 1}.`);
     const content = policyMarkdown("Too Many", manyRules);
 
-    const reply = await callTool("add_policy_document", {
+    const reply = await callConfirmed("add_policy_document", {
       filename: "toomany.md",
       content,
     });
@@ -129,7 +129,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
       "A manager may approve a discount on a large order.",
       "Large orders get a discount when a manager approves it.",
     ]);
-    await callTool("add_policy_document", { filename: "discounts.md", content: v1 });
+    await callConfirmed("add_policy_document", { filename: "discounts.md", content: v1 });
 
     // Search finds V1
     let search = await callTool("search_sales_policy", { question: "What discount can a manager approve on a large order?" });
@@ -141,7 +141,7 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
       "A manager may approve a discount on a large order.",
       "Large orders get a discount when a manager approves it.",
     ]);
-    const reply = await callTool("add_policy_document", { filename: "discounts.md", content: v2 });
+    const reply = await callConfirmed("add_policy_document", { filename: "discounts.md", content: v2 });
     expect(reply.isError).toBeFalsy();
     expect(reply.structuredContent.passages).toBe(3);
 
@@ -158,19 +158,19 @@ describe("add_policy_document", { timeout: 120_000 }, () => {
     const content = policyMarkdown("Test", ["1. A test rule."]);
 
     // Bad filename: uppercase
-    let reply = await callTool("add_policy_document", { filename: "Returns.md", content });
+    let reply = await callConfirmed("add_policy_document", { filename: "Returns.md", content });
     expect(reply.isError).toBe(true);
 
     // Bad filename: no .md
-    reply = await callTool("add_policy_document", { filename: "returns", content });
+    reply = await callConfirmed("add_policy_document", { filename: "returns", content });
     expect(reply.isError).toBe(true);
 
     // Bad filename: spaces
-    reply = await callTool("add_policy_document", { filename: "returns policy.md", content });
+    reply = await callConfirmed("add_policy_document", { filename: "returns policy.md", content });
     expect(reply.isError).toBe(true);
 
     // Good filename
-    reply = await callTool("add_policy_document", { filename: "returns.md", content });
+    reply = await callConfirmed("add_policy_document", { filename: "returns.md", content });
     expect(reply.isError).toBeFalsy();
   });
 });

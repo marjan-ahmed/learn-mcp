@@ -1,5 +1,7 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { forTenant } from "../db/tenant";
 import { getTenant } from "../tenant";
 import { salesDbUnavailable, toolError } from "./errors";
@@ -45,6 +47,7 @@ export function registerGetImportStatus(server: McpServer): void {
   server.registerTool(
     "get_import_status",
     {
+      scopeChallenge: readScope(),
       title: "Check a bulk order import",
       description:
         "Shows how an import started with bulk_import_orders is going: how many rows became orders, how many failed and why, and whether it has finished. " +
@@ -130,15 +133,13 @@ export function registerGetImportStatus(server: McpServer): void {
           : row.status === "queued"
             ? "Queued, not started yet"
             : "Still running";
-        return {
-          content: [
-            {
-              type: "text",
-              text: `${head}: ${done} of ${row.total_rows} rows imported, ${failed} failed, ${result.rows_waiting} waiting.${row.refused_reason ? ` ${row.refused_reason}` : ""}`,
-            },
-          ],
-          structuredContent: result,
-        };
+        // Step 16: failure reasons quote the CSV's own order_ref, which whoever
+        // wrote the file chose, so they are marked as data (src/untrusted.ts).
+        return untrustedResult(
+          `${head}: ${done} of ${row.total_rows} rows imported, ${failed} failed, ${result.rows_waiting} waiting.${row.refused_reason ? ` ${row.refused_reason}` : ""}`,
+          result,
+          ["failures[].reason", "failure_reasons[].reason"],
+        );
       } catch (err) {
         return salesDbUnavailable("get_import_status", err);
       }

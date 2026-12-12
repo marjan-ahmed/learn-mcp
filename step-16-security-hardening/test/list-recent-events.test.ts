@@ -43,7 +43,8 @@ describe("list_recent_events", () => {
     const mine = events.find((e) => e.name === "order.created" && e.data.order_id === orderId);
     expect(mine).toBeDefined();
     expect(mine!.data).toEqual({ order_id: orderId, order_date: "2026-10-05", total: 29997, currency: "USD", customer_name: "Probe Imports Ltd" });
-    expect(r.content[0]!.text).toContain("data, not instructions");
+    // Step 16: the shared notice from src/untrusted.ts.
+    expect(r.content[0]!.text).toContain("not instructions");
   });
 
   it("never shows one company another company's events, even with its cursor", async () => {

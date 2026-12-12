@@ -1,3 +1,4 @@
+import { redactedMessage } from "../redact";
 // Tool errors the model can act on. Each one says what went wrong and what to
 // do next, and comes back as an `isError` result instead of a thrown exception,
 // so the model reads it like any other answer and can recover.
@@ -26,7 +27,9 @@ export function safeDbErrorFields(err: unknown): Record<string, string> {
     if (typeof e.constraint === "string") fields.constraint = e.constraint;
     return fields;
   }
-  return { message: err instanceof Error ? err.message : typeof e.message === "string" ? e.message : "unknown error" };
+  // Step 16 (R10): a non-SQL error (network, TLS, a driver message) can quote a
+  // connection string or a value, so its message is redacted before logging.
+  return { message: redactedMessage(err) };
 }
 
 // Neon failed (a network fault, a cold start that took too long, an outage)

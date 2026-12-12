@@ -72,6 +72,12 @@ export default defineConfig(({ mode }) => {
         // A secret, so no value here: .dev.vars locally, and when deployed
         // `npx cf workers secrets update BETTER_AUTH_SECRET` (you run that one).
         BETTER_AUTH_SECRET: bindings.secret(),
+        // Step 16: the HMAC key that seals a destructive tool's confirmation
+        // (requestState, or the fallback confirmation_token; src/confirm.ts).
+        // At least 32 bytes, separate from BETTER_AUTH_SECRET so rotating one
+        // never touches the other. .dev.vars locally; when deployed
+        // `npx cf workers secrets update CONFIRM_STATE_KEY` (you run that one).
+        CONFIRM_STATE_KEY: bindings.secret(),
         // Company identity providers Stockroom has approved for single sign-on
         // (OIDC discovery), comma-separated https origins:
         //   - Acme ID, the pretend company IdP in step-04-auth/dev/acme-idp (step 4's

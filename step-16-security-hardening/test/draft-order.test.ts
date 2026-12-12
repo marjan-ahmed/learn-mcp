@@ -4,7 +4,7 @@ import { saveOrder } from "../src/sales/create-order";
 import { userState } from "../src/state/user-state";
 import type { TenantContext } from "../src/tenant";
 import { createTestUser, type TestUser } from "./auth";
-import { callTool, useToken } from "./mcp";
+import { callConfirmed, callTool, useToken } from "./mcp";
 import { deleteCompanies, requireDatabase, seedFromDemo, seedProbe } from "./neon";
 
 // The draft tools against the step's Neon branch, with throwaway companies:
@@ -95,7 +95,7 @@ describe("draft order", () => {
     expect(refused.content[0]!.text).toContain("no customer");
     expect((await callTool("view_draft", {})).structuredContent.status).toBe("open");
 
-    expect((await callTool("clear_draft", {})).structuredContent.lines_removed).toBe(1);
+    expect((await callConfirmed("clear_draft", {})).structuredContent.lines_removed).toBe(1);
     expect((await callTool("view_draft", {})).structuredContent.status).toBe("empty");
   });
 

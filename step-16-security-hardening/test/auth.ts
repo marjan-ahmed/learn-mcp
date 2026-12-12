@@ -53,7 +53,10 @@ export async function createTestUser(role: "admin" | "member" = "admin", orgId?:
 }
 
 // Signs a token like the OAuth server does. Override any claim to build a
-// bad token (another audience, an expired one, no company...).
+// bad token (another audience, an expired one, no company...). The scope is
+// the one the authorization server hands out by default (src/auth/options.ts):
+// both of this server's scopes, so a normal test can call every tool. A test
+// that wants a narrower token passes its own scope.
 export async function signAccessToken(claims: Record<string, unknown> = {}): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const { token } = await getAuth().api.signJWT({
@@ -62,7 +65,7 @@ export async function signAccessToken(claims: Record<string, unknown> = {}): Pro
         iss: ISSUER,
         aud: RESOURCE,
         azp: "https://client.example.com/oauth/client.json",
-        scope: "openid offline_access",
+        scope: "openid offline_access mcp:read mcp:write",
         iat: now,
         exp: now + 3600,
         ...claims,

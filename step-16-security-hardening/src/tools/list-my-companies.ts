@@ -1,5 +1,8 @@
+import { redactedMessage } from "../redact";
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote } from "../untrusted";
 import { listCompaniesForUser } from "../auth/members";
 import { getTenant } from "../tenant";
 import { toolError } from "./errors";
@@ -24,10 +27,11 @@ export function registerListMyCompanies(server: McpServer): void {
   server.registerTool(
     "list_my_companies",
     {
+      scopeChallenge: readScope(),
       title: "List my companies",
       description:
         "Lists every company the signed-in user belongs to, with their role in each and which one this connection is currently using. Use it when someone asks which companies they can access or how to work in another one. It cannot switch companies: to use another, the person disconnects Stockroom in Claude or ChatGPT and connects it again, choosing that company at sign-in. It takes no company ID and reads only the user's own memberships.",
-      inputSchema: z.object({}),
+      inputSchema: z.strictObject({}),
       outputSchema,
       annotations: {
         readOnlyHint: true,
@@ -44,13 +48,14 @@ export function registerListMyCompanies(server: McpServer): void {
         companies = await listCompaniesForUser(tenant.userId, tenant.orgId);
       } catch (err) {
         console.error(
-          JSON.stringify({ event: "companies_query_error", message: err instanceof Error ? err.message : String(err) }),
+          JSON.stringify({ event: "companies_query_error", message: redactedMessage(err) }),
         );
         return toolError("Your companies couldn't be read just now. Nothing was changed. Try list_my_companies again in a moment.");
       }
 
       const lines = companies.map(
-        (c) => `- ${c.name} (${c.role})${c.current ? " — the company this connection is using" : ""}`,
+        // Step 16: a company's name was typed by a person; quoted as data (src/untrusted.ts).
+        (c) => `- ${quote(c.name)} (${c.role})${c.current ? " — the company this connection is using" : ""}`,
       );
       const current = companies.find((c) => c.current)?.name;
       const others = companies.filter((c) => !c.current).length;

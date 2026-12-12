@@ -91,16 +91,20 @@ describe("answer_business_question", () => {
     expect((await callTool("answer_business_question", { question: "top_products", limit: 500 })).isError).toBe(true);
   });
 
-  it("ignores any SQL the model tries to pass", async () => {
+  it("refuses any SQL the model tries to pass", async () => {
     useToken(seeded.token);
     const r = await callTool("answer_business_question", {
       question: "top_customers",
       limit: 3,
       sql: "SELECT * FROM customers WHERE org_id <> ''",
     });
-    // The extra field is dropped by the schema: the fixed question still runs, for this company only.
-    expect(r.structuredContent.rows.map((x: { customer: string }) => x.customer)).not.toContain(PROBE.customer);
-    expect(r.structuredContent.rows).toHaveLength(3);
+    // Step 16: the schema is strict, so the extra field is refused, not dropped.
+    expect(r.isError).toBe(true);
+    expect(JSON.stringify(r)).not.toContain(PROBE.customer);
+    // Without it, the fixed question runs, for this company only.
+    const ok = await callTool("answer_business_question", { question: "top_customers", limit: 3 });
+    expect(ok.structuredContent.rows.map((x: { customer: string }) => x.customer)).not.toContain(PROBE.customer);
+    expect(ok.structuredContent.rows).toHaveLength(3);
   });
 
   it("answers with no rows, and a seeding hint, for a company with no sales", async () => {
@@ -171,7 +175,7 @@ describe("tenant isolation: another company's rows never appear", () => {
     const aov = await callTool("answer_business_question", { question: "average_order_value" });
     expect(aov.structuredContent.rows[0].revenue).toBe(116258.65);
     // 15 tool calls in a row, each with its own Neon connection: allow more than the default 30 s.
-  }, 120_000);
+  }, 300_000); // step 16: every call now also writes an audit row (one more Neon round trip)
 
   it("shows the probe company only its own sale", async () => {
     useToken(probe.token);

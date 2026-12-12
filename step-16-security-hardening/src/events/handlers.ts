@@ -1,7 +1,10 @@
 import { ProtocolError, ProtocolErrorCode, type McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { argKeysOf, writeAudit } from "../audit";
 import { forTenant } from "../db/tenant";
+import { userState } from "../state/user-state";
 import { getTenant } from "../tenant";
+import { rateLimitMessage } from "../tools/rate-limit";
 import { MAX_TTL_MS, companyEvents } from "./company-events";
 import { EVENTS, EVENTS_EXTENSION_ID, EventNameSchema, eventDescriptors, type EventName } from "./definitions";
 import { decodeCursor, eventsAfter, headCursor } from "./outbox";
@@ -36,7 +39,8 @@ const pollParams = z.object({
   name: EventNameSchema,
   arguments: z.unknown().optional(),
   cursor: z.string().max(100).nullable().optional(),
-  maxAgeMs: z.number().int().nonnegative().optional(),
+  // Step 16: bounded. Nothing older than a subscription can live is kept anyway.
+  maxAgeMs: z.number().int().nonnegative().max(MAX_TTL_MS).optional(),
   maxEvents: z.number().int().min(1).max(POLL_MAX_EVENTS).optional(),
 });
 
@@ -48,24 +52,30 @@ const subscribeParams = z.object({
     // doesn't. Accept both, and refuse any other mode.
     mode: z.literal("webhook").optional(),
     url: z.string().min(1).max(2000),
+    // Its format (whsec_ + 24 to 64 random bytes) is checked by
+    // parseWebhookSecret, with a clearer message than a schema could give.
     secret: z.string().min(1).max(200),
   }),
   cursor: z.string().max(100).nullable().optional(),
-  maxAgeMs: z.number().int().nonnegative().optional(),
-  ttlMs: z.number().int().positive().nullable().optional(),
+  maxAgeMs: z.number().int().nonnegative().max(MAX_TTL_MS).optional(),
+  // A longer ttl is still clamped to MAX_TTL_MS by the Durable Object; this
+  // only refuses nonsense (a value past what a Date can hold).
+  ttlMs: z.number().int().positive().max(365 * 24 * 60 * 60 * 1000).nullable().optional(),
 });
 
 const unsubscribeParams = z.object({
   name: EventNameSchema,
   arguments: z.unknown().optional(),
-  delivery: z.object({ url: z.string().min(1).max(2000) }).passthrough(),
+  // Step 16: only the url is read; anything else a client sends (its secret,
+  // say) is dropped here instead of passed along.
+  delivery: z.object({ url: z.string().min(1).max(2000) }),
 });
 
 export function attachEvents(mcp: McpServer): void {
   const server = mcp.server;
   server.registerCapabilities({ extensions: { [EVENTS_EXTENSION_ID]: {} } });
 
-  server.setRequestHandler("events/list", { params: z.object({ cursor: z.string().optional() }).optional() }, async () => {
+  server.setRequestHandler("events/list", { params: z.object({ cursor: z.string().max(100).optional() }).optional() }, async () => {
     // Two events: one page, no nextCursor.
     return { resultType: "complete", events: eventDescriptors() };
   });
@@ -97,9 +107,28 @@ export function attachEvents(mcp: McpServer): void {
     });
   });
 
-  server.setRequestHandler("events/subscribe", { params: subscribeParams }, async ({ name, arguments: args, delivery, ttlMs }) => {
+  server.setRequestHandler("events/subscribe", { params: subscribeParams }, audited("events/subscribe", async ({ name, arguments: args, delivery, ttlMs }) => {
     argsFor(name, args);
     const tenant = getTenant();
+
+    // Authorization first, before any check that reveals anything.
+    // Step 16 (SECURITY.md R5, Marjan's decision): a webhook sends the
+    // company's order events to a URL outside our control, so only an admin may
+    // add one. The role was read from the database on this request; the
+    // consumer reads it again before every delivery. Members can still poll.
+    if (tenant.role !== "admin") {
+      throw new ProtocolError(
+        ProtocolErrorCode.InvalidRequest,
+        "403 Forbidden: only company admins can send company events to a webhook. Ask an admin to add it, or use events/poll or list_recent_events.",
+      );
+    }
+
+    // Step 16 (R8): each new webhook is verified and stored, so subscribing is
+    // limited per user (src/state/user-state.ts RATE_LIMITS.subscribe).
+    const slot = await userState(tenant).takeSlot("subscribe");
+    if (!slot.ok) {
+      throw new ProtocolError(ProtocolErrorCode.InvalidRequest, rateLimitMessage("subscribe", "events/subscribe", slot.retryAfterSeconds));
+    }
 
     if (!parseWebhookSecret(delivery.secret)) {
       throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'delivery.secret must be "whsec_" followed by base64 of 24 to 64 random bytes.');
@@ -124,16 +153,45 @@ export function attachEvents(mcp: McpServer): void {
 
     const cursor = await forTenant(tenant, (client) => headCursor(client, tenant.orgId));
     return { resultType: "complete", id: saved.id, refreshBefore: new Date(saved.expiresAt).toISOString(), cursor, truncated: false };
-  });
+  }));
 
-  server.setRequestHandler("events/unsubscribe", { params: unsubscribeParams }, async ({ name, arguments: args, delivery }) => {
+  server.setRequestHandler("events/unsubscribe", { params: unsubscribeParams }, audited("events/unsubscribe", async ({ name, arguments: args, delivery }) => {
     argsFor(name, args);
     const tenant = getTenant();
     // Only the caller's own subscription; unknown ones are acknowledged too,
     // so the answer doesn't reveal colleagues' subscriptions.
     await companyEvents(tenant).unsubscribe(tenant.userId, name, delivery.url);
     return { resultType: "complete" };
-  });
+  }));
+}
+
+// Step 16 (R9): subscribing and unsubscribing a webhook are audited like a
+// tool call (src/audit.ts): who, which method, when, the outcome. The URL and
+// secret are never stored, only the names of the params sent.
+function audited<P extends Record<string, unknown>, R>(method: string, fn: (params: P) => Promise<R>): (params: P) => Promise<R> {
+  return async (params) => {
+    const started = Date.now();
+    const tenant = getTenant();
+    const row = {
+      orgId: tenant.orgId,
+      databaseBinding: tenant.databaseBinding,
+      actor: tenant.userId,
+      actorType: "user" as const,
+      tool: method,
+      argKeys: argKeysOf(params),
+      requestId: tenant.requestId,
+    };
+    try {
+      const result = await fn(params);
+      await writeAudit({ ...row, outcome: "ok", code: null, durationMs: Date.now() - started });
+      return result;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      const code = !(err instanceof ProtocolError) ? "exception" : /403 Forbidden/.test(message) ? "forbidden" : /reached the limit/.test(message) ? "rate_limited" : "invalid";
+      await writeAudit({ ...row, outcome: code === "exception" ? "error" : "refused", code, durationMs: Date.now() - started });
+      throw err;
+    }
+  };
 }
 
 // Does this user already have this (name, url) subscription? Then subscribing

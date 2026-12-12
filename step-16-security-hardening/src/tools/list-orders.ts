@@ -1,6 +1,8 @@
+import { scopeAppTool, readScope } from "../scope";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { decodeCursor, encodeCursor, LIST_ORDERS_SQL, type OrderFilters, type OrderRow } from "../sales/orders";
@@ -12,7 +14,9 @@ import { salesDbUnavailable, toolError } from "./errors";
 // comfortably in the model's context; the model pages for more.
 export const MAX_PAGE = 50;
 
-const inputSchema = z.object({
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
   from: z.iso.date().optional().describe("First order date to include, YYYY-MM-DD. Leave out for no start limit."),
   to: z.iso.date().optional().describe("Last order date to include, YYYY-MM-DD. Leave out for no end limit."),
   customer_id: z
@@ -41,7 +45,7 @@ export function registerListOrders(server: McpServer): void {
   // tells a host that can show screens which page to render with the result
   // (it also writes the older "ui/resourceUri" key for hosts that still read
   // that). A host that can't show screens ignores _meta and uses the text.
-  registerAppTool(
+  const tool = registerAppTool(
     server,
     "list_orders",
     {
@@ -116,9 +120,13 @@ export function registerListOrders(server: McpServer): void {
         filters: { from: from ?? null, to: to ?? null, customer_id: customer_id ?? null, product_id: product_id ?? null },
       };
 
-      return { content: [{ type: "text", text: summarize(orders, hasMore, Boolean(cursor), filters) }], structuredContent };
+      // Step 16: names in the result are data, not instructions (src/untrusted.ts).
+      return untrustedResult(summarize(orders, hasMore, Boolean(cursor), filters), structuredContent, ["orders[].customer", "orders[].city"]);
     },
   );
+  // Step 16: the scope check, set after registration because
+  // registerAppTool's config type has no scopeChallenge field (src/scope.ts).
+  scopeAppTool(tool, readScope());
 }
 
 // One short line per order: readable on its own, and small.
@@ -130,7 +138,8 @@ function summarize(orders: OrderRow[], hasMore: boolean, isLaterPage: boolean, f
       ? "No orders match these filters."
       : "Your company has no orders yet. To load the demo sales data, run once in the step folder: npm run db:seed -- <your company id>";
   }
-  const lines = orders.map((o) => `#${o.order_id} ${o.order_date} ${o.customer} (${o.city}): ${o.lines} products, ${o.units} units, ${o.total.toFixed(2)}`);
+  // Step 16: customer and city are stored text, so they are quoted (src/untrusted.ts).
+  const lines = orders.map((o) => `#${o.order_id} ${o.order_date} ${quote(o.customer)} (${quote(o.city)}): ${o.lines} products, ${o.units} units, ${o.total.toFixed(2)}`);
   const more = hasMore ? "\nMore orders exist: call list_orders again with nextCursor and the same filters." : "\nThat's the last page.";
   return `${orders.length} orders, newest first:\n${lines.join("\n")}${more}`;
 }

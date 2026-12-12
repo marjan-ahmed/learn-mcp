@@ -1,3 +1,4 @@
+import { redactedMessage } from "./redact";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { forTenant } from "./db/tenant";
@@ -53,7 +54,7 @@ export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 const CACHE_TTL_SECONDS = 60 * 60;
 
 const CACHE_ERROR = (operation: string, err: unknown) =>
-  console.error(JSON.stringify({ event: "settings_cache_error", operation, message: err instanceof Error ? err.message : String(err) }));
+  console.error(JSON.stringify({ event: "settings_cache_error", operation, message: redactedMessage(err) }));
 
 // Reads settings for the context's company: KV first, then Neon.
 export async function getSettings(tenant: TenantContext): Promise<Settings> {

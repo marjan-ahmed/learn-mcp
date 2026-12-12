@@ -5,6 +5,11 @@
 # The deployed Worker gets its own, different value with: npx cf workers secrets update BETTER_AUTH_SECRET
 BETTER_AUTH_SECRET=replace-with-a-long-random-value
 
+# Step 16: seals the confirmations destructive tools ask for (src/confirm.ts). At least 32 bytes,
+# and different from BETTER_AUTH_SECRET. Generate it the same way. The deployed Worker gets its own
+# with: npx cf workers secrets update CONFIRM_STATE_KEY
+CONFIRM_STATE_KEY=replace-with-a-long-random-value
+
 # No BETTER_AUTH_URL here: cloudflare.config.ts sets http://localhost:8787 for `npm run dev`.
 
 # Optional, local only: set to true so the MCP Inspector can sign in during `npm run dev`

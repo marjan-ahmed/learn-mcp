@@ -17,6 +17,27 @@ import { tenantObjectName, type TenantContext } from "../tenant";
 export const WRITE_LIMIT = 20;
 export const WRITE_WINDOW_MS = 60_000;
 
+// Step 16 (SECURITY.md R8): limits for everything else, per user per company,
+// each a count in a sliding window. Writes keep their own limit above.
+//   read       every read-only tool: generous, it only stops a runaway loop.
+//   search     tools that call Workers AI for an embedding (find_products,
+//              search_sales_policy, add_policy_document): each call costs money.
+//   import     bulk_import_orders: asking and confirming are two calls, so 10
+//              allows five imports in ten minutes.
+//   report     start_sales_report and generate_sales_report: each runs a Workflow.
+//   subscribe  events/subscribe: each new webhook is checked and stored.
+//   confirm    calls that bring back a confirmation (requestState or
+//              confirmation_token), so the typed word can't be guessed by brute force.
+export const RATE_LIMITS = {
+  read: { limit: 300, windowMs: 60_000 },
+  search: { limit: 30, windowMs: 60_000 },
+  import: { limit: 10, windowMs: 10 * 60_000 },
+  report: { limit: 10, windowMs: 60 * 60_000 },
+  subscribe: { limit: 10, windowMs: 60 * 60_000 },
+  confirm: { limit: 10, windowMs: 5 * 60_000 },
+} as const;
+export type RateKind = keyof typeof RATE_LIMITS;
+
 // A draft nobody has changed for this long is deleted by the object's alarm.
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -39,6 +60,13 @@ export type AddResult =
 type DraftRow = { draft_id: string; customer_id: number | null; submitting: number };
 type LineRow = { product_id: number; quantity: number };
 
+// Step 16: how long a pending confirmation's row is kept after it expires.
+const PENDING_KEEP_MS = 60 * 60 * 1000;
+
+export type PendingLookup =
+  | { status: "pending"; tool: string; args: string }
+  | { status: "unknown" | "used" | "expired" };
+
 export class UserState extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -56,6 +84,22 @@ export class UserState extends DurableObject<Env> {
         quantity   INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS write_calls (at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS rate_calls (kind TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS rate_calls_kind_at ON rate_calls (kind, at);
+      CREATE TABLE IF NOT EXISTS used_confirmations (
+        nonce      TEXT    PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+      );
+      -- Step 16: the fallback's short confirmation codes (src/confirm.ts).
+      -- This object belongs to one user of one company, so a code here can
+      -- only ever be redeemed by that user.
+      CREATE TABLE IF NOT EXISTS pending_confirmations (
+        code       TEXT    PRIMARY KEY,
+        tool       TEXT    NOT NULL,
+        args       TEXT    NOT NULL,
+        expires_at INTEGER NOT NULL,
+        used       INTEGER NOT NULL DEFAULT 0
+      );
     `);
   }
 
@@ -73,6 +117,75 @@ export class UserState extends DurableObject<Env> {
     }
     this.ctx.storage.sql.exec("INSERT INTO write_calls (at) VALUES (?)", now);
     return { ok: true };
+  }
+
+  // Step 16: the same sliding window as takeWriteSlot, for one RATE_LIMITS
+  // kind. A refused call isn't counted.
+  takeSlot(kind: RateKind, now = Date.now()): { ok: true } | { ok: false; retryAfterSeconds: number } {
+    const { limit, windowMs } = RATE_LIMITS[kind];
+    this.ctx.storage.sql.exec("DELETE FROM rate_calls WHERE kind = ? AND at <= ?", kind, now - windowMs);
+    const { calls, oldest } = this.ctx.storage.sql
+      .exec<{ calls: number; oldest: number | null }>("SELECT count(*) AS calls, min(at) AS oldest FROM rate_calls WHERE kind = ?", kind)
+      .one();
+    if (calls >= limit) {
+      return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil((oldest! + windowMs - now) / 1000)) };
+    }
+    this.ctx.storage.sql.exec("INSERT INTO rate_calls (kind, at) VALUES (?, ?)", kind, now);
+    return { ok: true };
+  }
+
+  // Step 16 (src/confirm.ts): records that a confirmation was used, so the same
+  // one can't run the action twice. Returns false if it was used before. Old
+  // rows are dropped once their confirmation has expired anyway, so the table
+  // stays tiny. Check and insert happen with no `await` between them, so two
+  // parallel retries can't both get true.
+  useConfirmation(nonce: string, expiresAt: number, now = Date.now()): boolean {
+    this.ctx.storage.sql.exec("DELETE FROM used_confirmations WHERE expires_at <= ?", now);
+    const seen = this.ctx.storage.sql.exec("SELECT 1 FROM used_confirmations WHERE nonce = ?", nonce).toArray().length > 0;
+    if (seen) return false;
+    this.ctx.storage.sql.exec("INSERT INTO used_confirmations (nonce, expires_at) VALUES (?, ?)", nonce, expiresAt);
+    return true;
+  }
+
+  // Step 16: keeps a pending confirmation under a short code. Rows are kept an
+  // hour past expiry, only so a late retry hears "expired" or "already used"
+  // rather than "unknown"; nothing in them is secret.
+  storeConfirmation(code: string, tool: string, args: string, expiresAt: number, now = Date.now()): void {
+    this.ctx.storage.sql.exec("DELETE FROM pending_confirmations WHERE expires_at <= ?", now - PENDING_KEEP_MS);
+    this.ctx.storage.sql.exec(
+      "INSERT INTO pending_confirmations (code, tool, args, expires_at) VALUES (?, ?, ?, ?)",
+      code,
+      tool,
+      args,
+      expiresAt,
+    );
+  }
+
+  // Looks a code up without using it. The caller checks the tool, the
+  // arguments and the typed word, then calls redeemConfirmation.
+  peekConfirmation(code: string, now = Date.now()): PendingLookup {
+    const [row] = this.ctx.storage.sql
+      .exec<{ tool: string; args: string; expires_at: number; used: number }>(
+        "SELECT tool, args, expires_at, used FROM pending_confirmations WHERE code = ?",
+        code,
+      )
+      .toArray();
+    if (!row) return { status: "unknown" };
+    if (row.used === 1) return { status: "used" };
+    if (row.expires_at <= now) return { status: "expired" };
+    return { status: "pending", tool: row.tool, args: row.args };
+  }
+
+  // Marks the code used; false if it was already used or has expired. Checking
+  // and marking happen with no `await` between them, so two parallel calls
+  // can't both redeem one code.
+  redeemConfirmation(code: string, now = Date.now()): boolean {
+    const cursor = this.ctx.storage.sql.exec(
+      "UPDATE pending_confirmations SET used = 1 WHERE code = ? AND used = 0 AND expires_at > ?",
+      code,
+      now,
+    );
+    return cursor.rowsWritten > 0;
   }
 
   getDraft(): Draft | null {

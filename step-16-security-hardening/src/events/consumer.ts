@@ -68,6 +68,7 @@ type Outcome =
   | "already_delivered"
   | "no_subscription"
   | "subscriber_removed"
+  | "subscriber_not_admin"
   | "unsafe_url"
   | "gone"
   | "rejected"
@@ -111,10 +112,16 @@ async function deliver(msg: DeliverMessage, deps: EventDeps): Promise<Outcome> {
   if (!sub) return "no_subscription";
   if (await object.wasDelivered(subscriptionId, eventId)) return "already_delivered";
 
-  // Authority at run time: is the subscriber still in this company?
-  if ((await currentRole(sub.userId, envelope.orgId)) === null) {
+  // Authority at run time: sending company data to a webhook is a consequential
+  // action, so the subscriber's role is read from the database NOW, before
+  // every delivery. Step 16 (SECURITY.md R5, Marjan's decision): only an admin
+  // may have company events sent to a URL, so a removed subscriber AND a
+  // demoted one lose the subscription, and nothing is sent.
+  const role = await currentRole(sub.userId, envelope.orgId);
+  if (role !== "admin") {
     await object.remove(subscriptionId);
-    return "subscriber_removed";
+    console.log(JSON.stringify({ event: "webhook_subscription_stopped", orgId: envelope.orgId, subscriptionId, reason: role === null ? "removed" : "not_admin" }));
+    return role === null ? "subscriber_removed" : "subscriber_not_admin";
   }
 
   const config = await resolveTenantConfig(envelope.orgId);

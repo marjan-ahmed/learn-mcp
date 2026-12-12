@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { forTenant } from "../src/db/tenant";
 import { createTestUser, type TestUser } from "./auth";
-import { callTool, useToken } from "./mcp";
+import { callConfirmed, callTool, useToken } from "./mcp";
 import { deleteCompanies, requireDatabase, seedProbe } from "./neon";
 
 // start_sales_report, get_report_status and approve_report, called the way a client calls them.
@@ -70,19 +70,19 @@ describe("report tools", () => {
 
   it("refuses approval by a member and by another company's admin, then publishes for this company's admin", async () => {
     useToken(A.token);
-    const member = await callTool("approve_report", { run_id: runId });
+    const member = await callConfirmed("approve_report", { run_id: runId });
     expect(member.isError).toBe(true);
     expect(member.content[0]!.text).toContain("403");
 
     useToken((await createTestUser("admin", B.orgId)).token);
-    const outsider = await callTool("approve_report", { run_id: runId });
+    const outsider = await callConfirmed("approve_report", { run_id: runId });
     expect(outsider.isError).toBe(true);
     expect(outsider.content[0]!.text).toContain("No report with that run_id");
 
     useToken((await createTestUser("admin", A.orgId)).token);
-    expect((await callTool("approve_report", { run_id: runId })).structuredContent).toEqual({ run_id: runId, status: "approval_sent" });
+    expect((await callConfirmed("approve_report", { run_id: runId })).structuredContent).toEqual({ run_id: runId, status: "approval_sent" });
     await until(runId, "published");
-    expect((await callTool("approve_report", { run_id: runId })).structuredContent.status).toBe("already_published");
+    expect((await callConfirmed("approve_report", { run_id: runId })).structuredContent.status).toBe("already_published");
   }, 240_000);
 
   it("hands back the run that is still being built instead of starting a second", async () => {

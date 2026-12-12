@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAuth } from "../src/auth";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { createTestUser, type TestUser } from "./auth";
-import { callTool, modernCall, useToken } from "./mcp";
+import { callConfirmed, callTool, modernCall, useToken } from "./mcp";
 import { deleteCompanies, enterpriseConfigured, requireDatabase, withEnterpriseOwner, withOwner } from "./neon";
 
 // Company settings, the company list and the invitation tools.
@@ -257,11 +257,11 @@ describe("invite_member and remove_member", () => {
     await deleteCompanies([admin.orgId]);
 
     useToken(admin.token);
-    const self = await callTool("remove_member", { email: `${admin.userId}@example.com` });
+    const self = await callConfirmed("remove_member", { email: `${admin.userId}@example.com` });
     expect(self.isError).toBe(true);
     expect(self.content[0]!.text).toContain("can't remove yourself");
 
-    const removed = await callTool("remove_member", { email: `${member.userId}@example.com` });
+    const removed = await callConfirmed("remove_member", { email: `${member.userId}@example.com` });
     expect(removed.isError, removed.content[0]?.text).toBeFalsy();
     expect(removed.structuredContent).toEqual({ email: `${member.userId}@example.com`, removed: true });
 
@@ -279,12 +279,12 @@ describe("invite_member and remove_member", () => {
     // A member cannot remove anyone, and an address outside the company is a
     // clear error rather than a silent success.
     useToken(member2.token);
-    const memberTry = await callTool("remove_member", { email: `${admin.userId}@example.com` });
+    const memberTry = await callConfirmed("remove_member", { email: `${admin.userId}@example.com` });
     expect(memberTry.isError).toBe(true);
     expect(memberTry.content[0]!.text).toContain("403 Forbidden");
 
     useToken(admin.token);
-    const stranger = await callTool("remove_member", { email: `nobody-${crypto.randomUUID()}@example.com` });
+    const stranger = await callConfirmed("remove_member", { email: `nobody-${crypto.randomUUID()}@example.com` });
     expect(stranger.isError).toBe(true);
     expect(stranger.content[0]!.text).toContain("not a member");
 

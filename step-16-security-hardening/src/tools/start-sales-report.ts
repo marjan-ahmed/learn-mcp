@@ -1,3 +1,4 @@
+import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { startReport } from "../reports/start";
@@ -23,6 +24,7 @@ export function registerStartSalesReport(server: McpServer): void {
   server.registerTool(
     "start_sales_report",
     {
+      scopeChallenge: writeScope(),
       title: "Start a yearly sales report",
       description:
         "Starts building a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a background job, and returns a run_id at once. " +

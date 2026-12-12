@@ -159,6 +159,9 @@ export async function deleteCompanies(orgIds: string[], databaseBinding?: string
     await owner.query("DELETE FROM reports WHERE org_id = ANY($1::text[])", [orgIds]);
     // The event outbox (0018): saveOrder writes it with every new order.
     await owner.query("DELETE FROM event_outbox WHERE org_id = ANY($1::text[])", [orgIds]);
+    // The audit log (0020, step 16) is append-only for the connector role, so
+    // only the owner can clear a throwaway company's rows.
+    await owner.query("DELETE FROM audit_log WHERE org_id = ANY($1::text[])", [orgIds]);
     // Policy documents live in the same tenant database (0010) but are not
     // sales data, so the loop above doesn't reach them, and tools such as
     // add_policy_document write them. Their passages follow by ON DELETE

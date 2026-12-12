@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ListedOrder, ListOrdersOutput } from "../../src/sales/orders-schema";
 import { formatAmount, formatCount, formatDate } from "../shared/format";
+import { plain } from "../shared/untrusted";
 import { textOf } from "../shared/tool-result";
 import { useStockroomApp, type ToolResult } from "../shared/use-stockroom-app";
 
@@ -172,8 +173,8 @@ export function OrdersTable() {
                 <td>
                   {/* React renders these as text, never as HTML, so a customer
                       name like "<img onerror=...>" shows as those characters. */}
-                  <span className="ot-customer">{o.customer}</span>
-                  <span className="ot-city">{o.city}</span>
+                  <span className="ot-customer">{plain(o.customer)}</span>
+                  <span className="ot-city">{plain(o.city)}</span>
                 </td>
                 <td className="ot-num ot-wide">{formatCount(o.lines, locale)}</td>
                 <td className="ot-num ot-wide">{formatCount(o.units, locale)}</td>

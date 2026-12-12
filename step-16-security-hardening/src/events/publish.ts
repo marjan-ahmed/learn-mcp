@@ -1,3 +1,4 @@
+import { redactedMessage } from "../redact";
 import { env } from "cloudflare:workers";
 import type { TenantEnvelope } from "../tenant/envelope";
 import type { PublishMessage } from "./message";
@@ -27,9 +28,8 @@ export async function publishEvents(envelope: TenantEnvelope, eventIds: string[]
         orgId: envelope.orgId,
         requestId: envelope.requestId,
         count: eventIds.length,
-        // The message only: an error from the queue binding holds no secrets,
-        // but keep the log line small.
-        error: err instanceof Error ? err.message.slice(0, 200) : "unknown",
+        // The message only, redacted and capped (src/redact.ts, step 16).
+        error: redactedMessage(err),
       }),
     );
   }

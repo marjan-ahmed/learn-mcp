@@ -29,7 +29,7 @@ const TABLES = BUSINESS_TABLES; // categories, customers, products, orders, orde
 // the router) and each company's settings. The guard below makes sure they get
 // the same row-level security, even though the data matrix doesn't seed them.
 // Step 15 adds the event outbox.
-const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports", "event_outbox"] as const;
+const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports", "event_outbox", "audit_log"] as const; // audit_log: step 16 (0020)
 // Prompt 4 added the policy documents and the one-passage-per-rule rows that
 // search_sales_policy reads. Also not sales data, so the matrix doesn't seed
 // them, but the guard must still insist they carry the tenant policy: a search
@@ -203,7 +203,7 @@ describe("data matrix: tools (forTenant + SQL + policies, end to end)", () => {
     }
     const bAov = await callTool("answer_business_question", { question: "average_order_value" });
     expect(bAov.structuredContent.rows[0]).toEqual(B_TOTALS);
-  }, 180_000);
+  }, 400_000); // step 16: 22 calls, each now also writing an audit row (one more Neon round trip)
 
   it("compare_designs, all three: A's side of every comparison is A's; B's is B's", async () => {
     const questions = ["units_per_product", "customer_copies", "revenue_total"];

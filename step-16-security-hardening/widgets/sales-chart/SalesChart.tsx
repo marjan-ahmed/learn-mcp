@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { SalesSummaryOutput } from "../../src/sales/summary-schema";
 import { formatAmount, formatCompact, formatCount, formatDate, formatMonth, formatMonthParts } from "../shared/format";
+import { plain } from "../shared/untrusted";
 import { textOf } from "../shared/tool-result";
 import { useStockroomApp, type ToolResult } from "../shared/use-stockroom-app";
 
@@ -28,8 +29,8 @@ function toRows(summary: SalesSummaryOutput, locale: string | undefined): Row[] 
   return summary.groups.map((g, i) => {
     const base = { orders: num(g.orders), units: num(g.units), revenue: num(g.revenue) };
     if (summary.group_by === "month") return { key: str(g.month) || String(i), monthKey: str(g.month), label: formatMonth(str(g.month), locale), sub: null, ...base };
-    if (summary.group_by === "product") return { key: String(g.product_id ?? i), label: str(g.product), sub: str(g.category) || null, ...base };
-    return { key: String(g.customer_id ?? i), label: str(g.customer), sub: str(g.city) || null, ...base };
+    if (summary.group_by === "product") return { key: String(g.product_id ?? i), label: plain(str(g.product)), sub: plain(str(g.category)) || null, ...base };
+    return { key: String(g.customer_id ?? i), label: plain(str(g.customer)), sub: plain(str(g.city)) || null, ...base };
   });
 }
 

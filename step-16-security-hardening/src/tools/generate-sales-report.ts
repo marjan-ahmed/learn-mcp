@@ -1,3 +1,4 @@
+import { scopeAppTool, writeScope } from "../scope";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
@@ -25,7 +26,7 @@ const outputSchema = z.object({
 
 export function registerGenerateSalesReport(server: McpServer): void {
   // registerAppTool = registerTool plus the MCP Apps link (the TaskStatus widget).
-  registerAppTool(
+  const tool = registerAppTool(
     server,
     "generate_sales_report",
     {
@@ -83,4 +84,7 @@ export function registerGenerateSalesReport(server: McpServer): void {
       };
     },
   );
+  // Step 16: the scope check, set after registration because
+  // registerAppTool's config type has no scopeChallenge field (src/scope.ts).
+  scopeAppTool(tool, writeScope());
 }

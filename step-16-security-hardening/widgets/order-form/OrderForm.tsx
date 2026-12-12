@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { MAX_LINES, MAX_QUANTITY, type CreatedOrder } from "../../src/sales/create-order-schema";
 import type { SalesSummaryOutput } from "../../src/sales/summary-schema";
 import { formatAmount, formatDate } from "../shared/format";
+import { plain } from "../shared/untrusted";
 import { textOf } from "../shared/tool-result";
 import { useStockroomApp, type ToolResult } from "../shared/use-stockroom-app";
 
@@ -40,7 +41,8 @@ function toOptions(summary: SalesSummaryOutput, kind: "customer" | "product"): O
     const name = g[kind];
     if (typeof id !== "number" || typeof name !== "string") continue;
     const where = kind === "customer" ? g.city : null;
-    out.push({ id, label: typeof where === "string" && where ? `${name}, ${where}` : name });
+    // Step 16: names are record text; plain() drops hidden and reordering characters.
+    out.push({ id, label: typeof where === "string" && where ? `${plain(name)}, ${plain(where)}` : plain(name) });
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -217,10 +219,11 @@ export function OrderForm() {
       setAttempted(false);
       // Tell the model, quietly, so it doesn't record the order a second time
       // when the user says "thanks, now do the same for Karachi".
+      // Step 16: the customer name is record text, so it goes to the model JSON-quoted, as data.
       if (app.getHostCapabilities()?.updateModelContext) {
         void app
           .updateModelContext({
-            content: [{ type: "text", text: `The user recorded order #${order.order_id} for ${order.customer} (total ${order.total.toFixed(2)}) with the order form. It is saved; don't record it again.` }],
+            content: [{ type: "text", text: `The user recorded order #${order.order_id} for customer ${JSON.stringify(plain(order.customer))} (total ${order.total.toFixed(2)}) with the order form. It is saved; don't record it again.` }],
           })
           .catch(() => undefined);
       }
@@ -387,7 +390,7 @@ export function OrderForm() {
         Order #{order.order_id} saved
       </h1>
       <p className="of-meta">
-        {order.customer}, {order.city} on {formatDate(order.order_date, locale)}
+        {plain(order.customer)}, {plain(order.city)} on {formatDate(order.order_date, locale)}
       </p>
 
       <table className="of-receipt">
@@ -409,7 +412,7 @@ export function OrderForm() {
         <tbody>
           {order.lines.map((l) => (
             <tr key={l.product_id}>
-              <th scope="row">{l.product}</th>
+              <th scope="row">{plain(l.product)}</th>
               <td className="of-num">{l.quantity}</td>
               <td className="of-num">{formatAmount(l.unit_price, locale)}</td>
               <td className="of-num">{formatAmount(l.line_total, locale)}</td>

@@ -77,6 +77,8 @@ export default defineConfig(async () => {
             // Fixed test values, so the tests never depend on anyone's .dev.vars.
             BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-else-000000",
             BETTER_AUTH_URL: "http://localhost:8787",
+            // Step 16: a fixed test key for sealing confirmations (src/confirm.ts).
+            CONFIRM_STATE_KEY: "test-only-confirm-state-key-not-used-anywhere-0000",
             // .dev.vars may turn on DCR for the Inspector; the tests check the deployed setting.
             ALLOW_DCR: "false",
             // Overrides cloudflare.config.ts's EMBEDDER var: the tests embed with the

@@ -6,6 +6,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { jwt, organization } from "better-auth/plugins";
 import { ORG_CLAIM } from "./claims";
 import { fetchClientMetadataResource } from "./cimd-fetch";
+import { READ_SCOPE, WRITE_SCOPE } from "./scopes";
 
 // Everything Better Auth needs, as one function of its inputs. The Worker
 // calls it with the D1 binding (src/auth/index.ts), and Better Auth's CLI calls
@@ -120,6 +121,16 @@ export function buildAuthOptions({
         // Access tokens live for an hour. The app refreshes them with the
         // refresh token it gets when it asks for offline_access.
         accessTokenExpiresIn: 3600,
+
+        // What a token may be issued for. Setting this replaces Better Auth's
+        // default list (openid, profile, email, offline_access), so those four
+        // are kept and the server's own two are added. A client that asks for
+        // nothing gets all of them, which is why Claude and ChatGPT keep
+        // working; a client that asks for only mcp:read (a read-only
+        // dashboard) gets a token the write tools refuse (step 16, R6).
+        // The protected-resource metadata advertises only the two that belong
+        // to this resource, not the sign-in scopes.
+        scopes: ["openid", "profile", "email", "offline_access", READ_SCOPE, WRITE_SCOPE],
 
         // Dynamic Client Registration (DCR) is OFF on the deployed server.
         // Claude and ChatGPT both use CIMD (below), and open DCR would let

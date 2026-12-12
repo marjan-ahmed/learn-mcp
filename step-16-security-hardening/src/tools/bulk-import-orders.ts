@@ -1,9 +1,11 @@
+import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
 import { parseOrderImport, packOrders } from "../imports/csv";
 import { BATCH_ROWS, CSV_COLUMNS, MAX_CSV_BYTES, MAX_IMPORT_ROWS, SEND_CHUNK, type ImportBatch } from "../imports/message";
+import { confirm, confirmationInputs } from "../confirm";
 import { getTenant } from "../tenant";
 import { tenantEnvelope } from "../tenant/envelope";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
@@ -27,6 +29,8 @@ const inputSchema = z.strictObject({
       `The CSV text, whole. The first line must be exactly: ${CSV_COLUMNS.join(",")}. One line per order line; lines sharing an order_ref form one order (at most 50 lines each). ` +
         `Dates are YYYY-MM-DD; customer_id and product_id are the ids from the company's own data. At most ${MAX_IMPORT_ROWS} rows and ${MAX_CSV_BYTES / 1000} KB.`,
     ),
+  // Step 16: the two-call confirmation for clients without elicitation (src/confirm.ts).
+  ...confirmationInputs,
 });
 
 const outputSchema = z.object({
@@ -41,6 +45,7 @@ export function registerBulkImportOrders(server: McpServer): void {
   server.registerTool(
     "bulk_import_orders",
     {
+      scopeChallenge: writeScope(),
       title: "Import many orders from a CSV (admins only)",
       description:
         "Starts a background import of many sales orders from CSV text, for a company's order history or a large batch. It answers straight away with an import_id; the orders are saved afterwards, a few seconds to minutes later, so they won't show in list_orders at once. " +
@@ -48,6 +53,7 @@ export function registerBulkImportOrders(server: McpServer): void {
         `The CSV's first line must be exactly ${CSV_COLUMNS.join(",")}; lines that share an order_ref are the lines of one order. Limits: ${MAX_IMPORT_ROWS} rows, ${MAX_CSV_BYTES / 1000} KB, 50 lines per order. ` +
         "If the file is wrong the call is refused and nothing is imported; the error says which row to fix. Prices come from the catalog, never from the CSV, and the company is always the user's own. " +
         "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. " +
+        "No tool can delete imported orders, so the admin must confirm by typing the number of orders: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). Each confirmation works once. " +
         "After it returns, tell the user the import_id and that it is running, then check progress with get_import_status.",
       inputSchema,
       outputSchema,
@@ -62,7 +68,7 @@ export function registerBulkImportOrders(server: McpServer): void {
         openWorldHint: false,
       },
     },
-    async ({ csv }) => {
+    async ({ csv, confirmation_token, confirm_text }, ctx) => {
       const limited = await writeLimit("bulk_import_orders");
       if (limited) return limited;
       const tenant = getTenant();
@@ -71,6 +77,21 @@ export function registerBulkImportOrders(server: McpServer): void {
 
       const parsed = parseOrderImport(csv);
       if (!parsed.ok) return toolError(`Nothing was imported. ${parsed.error}`);
+
+      // Step 16: imported orders can't be deleted by any tool, and a repeat
+      // imports them twice, so the admin confirms by typing the order count.
+      // A confirmation works once (src/confirm.ts), so it can't start a second import.
+      const confirmed = await confirm(
+        ctx,
+        {
+          tool: "bulk_import_orders",
+          args: { csv },
+          word: String(parsed.orders.length),
+          action: `This imports ${parsed.orders.length} order(s) (${parsed.rows} CSV rows) into your company's sales data, in the background. No tool can delete them afterwards.`,
+        },
+        { confirmation_token, confirm_text },
+      );
+      if (!confirmed.ok) return confirmed.result;
 
       const importId = crypto.randomUUID();
       const groups = packOrders(parsed.orders);

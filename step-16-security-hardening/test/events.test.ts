@@ -5,7 +5,7 @@ import { processEventsMessage } from "../src/events/consumer";
 import { recordOrderEvents } from "../src/events/outbox";
 import { checkWebhookUrl, isPublicIp, postSigned, verifyEndpoint, type Fetcher } from "../src/events/webhook";
 import { saveOrder, type NewOrder } from "../src/sales/create-order";
-import { createTestUser, removeMember, type TestUser } from "./auth";
+import { createTestUser, removeMember, setRole, type TestUser } from "./auth";
 import { callTool, rpc, useToken } from "./mcp";
 import { deleteCompanies, requireDatabase, seedProbe, withOwner } from "./neon";
 
@@ -156,11 +156,22 @@ describe("events/list and events/poll", () => {
     useToken(A.token);
     const withOrg = await rpc("events/poll", { name: "order.created", arguments: { orgId: B.orgId }, cursor: null });
     expect(withOrg.error).toBeDefined();
+    // Step 16: only an admin may add a webhook, so the URL checks run as C, an admin.
+    useToken(C.token);
     const sub = (url: string, secret = SECRET) => rpc("events/subscribe", { name: "order.created", delivery: { url, secret } });
     expect((await sub("http://hooks.example.com/x")).error.message).toMatch(/https/);
     expect((await sub("https://10.1.2.3/x")).error.message).toMatch(/private or local/);
     expect((await sub("https://[::ffff:127.0.0.1]/x")).error.message).toMatch(/private or local/);
     expect((await sub("https://hooks.example.com/x", "not-a-secret")).error.message).toMatch(/whsec_/);
+  });
+
+  // Step 16 (SECURITY.md R5): webhooks are admins only.
+  it("refuses a member who tries to add a webhook, before looking at the URL", async () => {
+    useToken(A.token); // A is a member of their company
+    const res = await rpc("events/subscribe", { name: "order.created", delivery: { url: "https://hooks.example.com/m", secret: SECRET } });
+    expect(res.error.message).toMatch(/only company admins/);
+    // A member can still read events by polling.
+    expect((await rpc("events/poll", { name: "order.created", cursor: null })).error).toBeUndefined();
   });
 });
 
@@ -258,7 +269,10 @@ describe("delivery through the queue consumer", () => {
       "no_subscription",
     );
     // A subscription in A's object can't fetch C's event: RLS hides it.
-    const aSub = await companyEvents(A).subscribe({ userId: A.userId, name: "order.created", url: "https://hooks.example.com/a", secret: SECRET, ttlMs: 3_600_000 });
+    // (Step 16: made by an admin of A, because a member's subscription is now
+    // dropped before the event is even read.)
+    const aAdmin = await createTestUser("admin", A.orgId);
+    const aSub = await companyEvents(A).subscribe({ userId: aAdmin.userId, name: "order.created", url: "https://hooks.example.com/a", secret: SECRET, ttlMs: 3_600_000 });
     expect(await processEventsMessage({ kind: "deliver", envelope: envelopeOf(A), eventId, subscriptionId: aSub!.id }, { fetcher, resolve: publicDns })).toBe(
       "unknown_event",
     );
@@ -273,6 +287,21 @@ describe("delivery through the queue consumer", () => {
     const { fetcher, calls } = recorder();
     expect(await processEventsMessage({ kind: "deliver", envelope: envelopeOf(C), eventId, subscriptionId: sub!.id }, { fetcher, resolve: publicDns })).toBe(
       "subscriber_removed",
+    );
+    expect(calls).toHaveLength(0);
+    expect(await companyEvents(C).get(sub!.id)).toBeNull();
+  });
+
+  // Step 16: authority at run time. The subscriber was an admin when they
+  // subscribed; they are demoted before the event is delivered.
+  it("stops delivering to a subscriber demoted to member mid-run, and sends nothing", async () => {
+    const admin = await createTestUser("admin", C.orgId);
+    const sub = await companyEvents(C).subscribe({ userId: admin.userId, name: "order.created", url: "https://hooks.example.com/c5", secret: SECRET, ttlMs: 3_600_000 });
+    const eventId = await cEvent();
+    await setRole(admin.userId, C.orgId, "member");
+    const { fetcher, calls } = recorder();
+    expect(await processEventsMessage({ kind: "deliver", envelope: envelopeOf(C), eventId, subscriptionId: sub!.id }, { fetcher, resolve: publicDns })).toBe(
+      "subscriber_not_admin",
     );
     expect(calls).toHaveLength(0);
     expect(await companyEvents(C).get(sub!.id)).toBeNull();

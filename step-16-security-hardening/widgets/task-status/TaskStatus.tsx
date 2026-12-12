@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatAmount, formatCount } from "../shared/format";
+import { plain } from "../shared/untrusted";
 import { structuredOrThrow, textOf } from "../shared/tool-result";
 import { useStockroomApp } from "../shared/use-stockroom-app";
 
@@ -150,11 +151,11 @@ export function TaskStatus() {
           <div className="ts-lists">
             <div>
               <h3>Top products</h3>
-              <ol>{s.top_products.map((p) => <li key={p.product}><span>{p.product}</span><span>{formatAmount(p.revenue, locale)}</span></li>)}</ol>
+              <ol>{s.top_products.map((p) => <li key={p.product}><span>{plain(p.product)}</span><span>{formatAmount(p.revenue, locale)}</span></li>)}</ol>
             </div>
             <div>
               <h3>Top customers</h3>
-              <ol>{s.top_customers.map((c) => <li key={c.customer}><span>{c.customer}</span><span>{formatAmount(c.revenue, locale)}</span></li>)}</ol>
+              <ol>{s.top_customers.map((c) => <li key={c.customer}><span>{plain(c.customer)}</span><span>{formatAmount(c.revenue, locale)}</span></li>)}</ol>
             </div>
           </div>
         </>

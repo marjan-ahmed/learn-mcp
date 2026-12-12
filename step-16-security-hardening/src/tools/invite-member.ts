@@ -1,3 +1,4 @@
+import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -51,6 +52,7 @@ export function registerInviteMember(server: McpServer): void {
   server.registerTool(
     "invite_member",
     {
+      scopeChallenge: writeScope(),
       title: "Invite someone to the company (admins only)",
       description:
         "Creates an invitation for an email address to join the signed-in user's company with the given role. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. Stockroom sends no email: the tool returns an accept link that the admin must give the invitee. The invitee accepts on the server's page while signed in with that email, and the address must be verified. It takes an email, never a company or user ID. If a pending invitation already exists, it returns that invitation instead of making a second one.",

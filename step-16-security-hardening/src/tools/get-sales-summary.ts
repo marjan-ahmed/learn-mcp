@@ -1,6 +1,8 @@
+import { scopeAppTool, readScope } from "../scope";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { GROUP_BY, SUMMARY_SQL, TOTALS_SQL } from "../sales/summary";
@@ -12,7 +14,9 @@ import { salesDbUnavailable, toolError } from "./errors";
 // the SalesChart widget can import it too.
 export { MAX_GROUPS };
 
-const inputSchema = z.object({
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
   group_by: z.enum(GROUP_BY).describe("month: revenue per calendar month (the latest months). product: best products first. customer: best customers first."),
   from: z.iso.date().optional().describe("First day to include, YYYY-MM-DD. Leave out for no start limit."),
   to: z.iso.date().optional().describe("Last day to include, YYYY-MM-DD. Leave out for no end limit."),
@@ -23,7 +27,7 @@ type Group = Record<string, string | number | null> & { total_groups?: number };
 
 export function registerGetSalesSummary(server: McpServer): void {
   // registerAppTool = registerTool plus the MCP Apps link (see list-orders.ts).
-  registerAppTool(
+  const tool = registerAppTool(
     server,
     "get_sales_summary",
     {
@@ -78,7 +82,7 @@ export function registerGetSalesSummary(server: McpServer): void {
         text = `No sales${range}. If your company has no sales data yet, load the demo data once: npm run db:seed -- <your company id>`;
       } else {
         const label = (g: Record<string, string | number | null>) =>
-          group_by === "month" ? String(g.month) : group_by === "product" ? `${g.product} (id ${g.product_id})` : `${g.customer}, ${g.city} (id ${g.customer_id})`;
+          group_by === "month" ? String(g.month) : group_by === "product" ? `${quote(g.product as string)} (id ${g.product_id})` : `${quote(g.customer as string)}, ${quote(g.city as string)} (id ${g.customer_id})`;
         const lines = groups.map((g) => `${label(g)}: ${g.orders} orders, ${g.units} units, ${Number(g.revenue).toFixed(2)}`);
         text =
           `Sales by ${group_by}${range}:\n${lines.join("\n")}` +
@@ -87,7 +91,11 @@ export function registerGetSalesSummary(server: McpServer): void {
       }
 
       const structuredContent: SalesSummaryOutput = { group_by, period, groups, totalGroups, truncated, totals: totalsRow };
-      return { content: [{ type: "text", text }], structuredContent };
+      // Step 16: product and customer names are data, not instructions (src/untrusted.ts).
+      return untrustedResult(text, structuredContent, ["groups[].product", "groups[].customer", "groups[].city"]);
     },
   );
+  // Step 16: the scope check, set after registration because
+  // registerAppTool's config type has no scopeChallenge field (src/scope.ts).
+  scopeAppTool(tool, readScope());
 }

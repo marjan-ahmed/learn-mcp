@@ -46,7 +46,8 @@ describe("list_company_members (admins only)", () => {
     expect(result.content[0]!.text).toContain("403 Forbidden");
   });
 
-  it("ignores an argument that names another company or user", async () => {
+  // Step 16: strict schemas refuse these arguments instead of dropping them.
+  it("refuses an argument that names another company or user, and leaks nothing of it", async () => {
     const companyA = await createTestUser("admin");
     const companyB = await createTestUser("admin");
 
@@ -63,8 +64,12 @@ describe("list_company_members (admins only)", () => {
       userId: companyB.userId,
     });
 
-    expect(result.isError).toBeFalsy();
-    const emails = (result.structuredContent.members as { email: string }[]).map((m) => m.email);
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result)).not.toContain(`${companyB.userId}@example.com`);
+
+    const own = await callTool("list_company_members", {});
+    expect(own.isError).toBeFalsy();
+    const emails = (own.structuredContent.members as { email: string }[]).map((m) => m.email);
     expect(emails).toEqual([`${companyA.userId}@example.com`]);
     expect(emails).not.toContain(`${companyB.userId}@example.com`);
   });

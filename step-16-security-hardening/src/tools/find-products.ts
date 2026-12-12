@@ -1,6 +1,9 @@
+import { readScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { quote, untrustedResult } from "../untrusted";
+import { singleLineText } from "../validation";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { embed, embeddingModel } from "../embed";
@@ -21,11 +24,11 @@ import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 // The field is called `search`, not `query`: test/annotations.test.ts refuses
 // any input whose name looks like SQL, because a field a model fills with
 // "query" is how a server ends up with an injection hole.
-const inputSchema = z.object({
-  search: z
-    .string()
-    .min(1)
-    .max(300)
+// Step 16: strict, so an argument this tool doesn't have (a company ID, say)
+// is refused instead of quietly dropped.
+const inputSchema = z.strictObject({
+  // Step 16: trimmed, one line, no control characters (src/validation.ts).
+  search: singleLineText(300)
     .describe("What to find, in plain words: 'wireless barcode scanner', 'something for a cold store'. Describe it, do not give an id."),
   limit: z
     .number()
@@ -53,6 +56,7 @@ export function registerFindProducts(server: McpServer): void {
   server.registerTool(
     "find_products",
     {
+      scopeChallenge: readScope(),
       title: "Find my company's products by meaning",
       description:
         `Searches the signed-in user's own company's product descriptions by meaning and returns up to ${MAX_PRODUCTS} nearest products, each with its id, name, description and similarity. ` +
@@ -114,15 +118,13 @@ export function registerFindProducts(server: McpServer): void {
         };
       }
 
-      const lines = products.map((p) => `- ${p.name} (id ${p.product_id}, similarity ${p.similarity}): ${p.description}`);
+      // Step 16: names and descriptions are stored text, quoted and marked as data (src/untrusted.ts).
+      const lines = products.map((p) => `- ${quote(p.name)} (id ${p.product_id}, similarity ${p.similarity}): ${quote(p.description)}`);
       const text =
         `Nearest products of your company to "${search}":\n${lines.join("\n")}\n` +
         `Quote the description of any product you recommend and pass its id to list_orders. If none of them fits, say so and ask for a different description rather than inventing a product.`;
 
-      return {
-        content: [{ type: "text", text }],
-        structuredContent: { search, products, model },
-      };
+      return untrustedResult(text, { search, products, model }, ["products[].name", "products[].description"]);
     },
   );
 }

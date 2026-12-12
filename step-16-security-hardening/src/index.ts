@@ -1,10 +1,12 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
+import type { JWTPayload } from "jose";
 import { getAuth } from "./auth";
 import { acceptInvitationPage } from "./auth/accept-invitation";
 import { consentPage, signInPage } from "./auth/pages";
 import { selectCompanyPage } from "./auth/select-company";
+import { CHALLENGE_SCOPES, scopesFromClaims } from "./auth/scopes";
 import { handleEventsQueue } from "./events/consumer";
 import { runOutboxRelay } from "./events/relay";
 import { handleImportQueue } from "./imports/consumer";
@@ -24,12 +26,62 @@ export { CompanyEvents } from "./events/company-events";
 // It answers only at /mcp (its default route) and returns 404 elsewhere.
 const mcpHandler = createMcpHandler(createServer, { route: "/mcp" });
 
+// Step 16: the most a /mcp request body may be (see the check in fetch below).
+const MAX_MCP_BODY_BYTES = 1_000_000;
+
 // The MCP endpoint, behind a token. requireMcpAuth checks the bearer token's
 // signature (against our own JWKS), issuer, audience (this server's /mcp URL,
 // so a token made for another server is refused) and expiry. With no token or
 // a bad one it answers 401 with
 //   WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"
-// which is how Claude and ChatGPT find our sign-in.
+// which is how Claude and ChatGPT find our sign-in. The challenge also names
+// the scopes this server's tools ask for (step 16), so a client asks for them
+// up front instead of meeting the first one at a 403.
+
+// The client the token was issued to (RFC 8707 puts it in client_id, RFC 9068
+// in azp). It is informational for handlers, but it must be a non-empty
+// string: the agents wrapper drops the whole auth info, scope checks and all,
+// when it is missing, so an empty value would turn the scope check off.
+function clientOf(claims: JWTPayload): string {
+  for (const key of ["client_id", "azp"] as const) {
+    const value = claims[key];
+    if (typeof value === "string" && value !== "") return value;
+  }
+  return "unknown-client";
+}
+
+// What the SDK's scope challenge reads: the token, its audience, its scopes,
+// its client and its expiry (Unix seconds, the units AuthInfo uses). Built
+// only from claims requireMcpAuth has already verified, so it can only repeat
+// what the token says, never widen it.
+//
+// This is the part the SDK leaves to us: requireScopes compares the scopes it
+// is given with the scopes on this object, and the SDK never builds the
+// object itself — a handler passes it through exactly as it receives it.
+// Leave it out and the check sees no scopes and stays silent, so it is
+// attached here, where the token has just been checked.
+function authInfoFor(request: Request, claims: JWTPayload): {
+  token: string;
+  audience: string;
+  scope: string[];
+  clientId: string;
+  expiresAt?: number;
+} {
+  const header = request.headers.get("authorization");
+  if (header === null || !/^Bearer /i.test(header)) {
+    // The gate has just required a bearer token, so this is a bug in the
+    // wiring rather than something a client did.
+    throw new Error("/mcp ran without a bearer token");
+  }
+  return {
+    token: header.slice(7),
+    audience: `${env.BETTER_AUTH_URL}/mcp`,
+    scope: scopesFromClaims(claims),
+    clientId: clientOf(claims),
+    ...(typeof claims.exp === "number" ? { expiresAt: claims.exp } : {}),
+  };
+}
+
 function protectedMcp(ctx: ExecutionContext) {
   return requireMcpAuth(
     getAuth(),
@@ -45,14 +97,20 @@ function protectedMcp(ctx: ExecutionContext) {
       }
       // The handler hands ctx.props to getMcpAuthContext(), so every tool,
       // resource and prompt handler of this request can call getTenant().
+      // ctx.auth is the second thing it hands over: the verified token's
+      // scopes, which the per-tool requireScopes check reads (step 16).
       const ctxWithTenant = {
         waitUntil: (promise: Promise<unknown>) => ctx.waitUntil(promise),
         passThroughOnException: () => ctx.passThroughOnException(),
         props: tenant,
-      } as unknown as ExecutionContext; // only these three members are read
+        auth: authInfoFor(request, claims),
+      } as unknown as ExecutionContext; // only these three members plus auth are read
       return mcpHandler(request, env, ctxWithTenant);
     },
-    { resource: `${env.BETTER_AUTH_URL}/mcp` },
+    {
+      resource: `${env.BETTER_AUTH_URL}/mcp`,
+      challengeScopes: CHALLENGE_SCOPES,
+    },
   );
 }
 
@@ -81,6 +139,16 @@ export default {
     if (pathname === "/mcp") {
       // CORS preflights carry no token by design, so they skip the check.
       if (request.method === "OPTIONS") return mcpHandler(request, env, ctx);
+      // Step 16 (SECURITY.md R8): refuse an oversized body before anything
+      // reads it, token check included. The largest real call (a 200 KB CSV,
+      // JSON-escaped) fits easily.
+      const length = Number(request.headers.get("content-length") ?? "0");
+      if (length > MAX_MCP_BODY_BYTES) {
+        return Response.json(
+          { jsonrpc: "2.0", error: { code: -32600, message: `The request body is over ${MAX_MCP_BODY_BYTES} bytes. Send less in one call.` }, id: null },
+          { status: 413 },
+        );
+      }
       return protectedMcp(ctx)(request);
     }
 

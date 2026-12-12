@@ -167,10 +167,15 @@ describe("every tool, called with arguments that name the other company", { time
     await attackEveryTool(b, a, ALPHA);
   }, 120_000);
 
-  it("an ignored company argument still answers for the token's company", async () => {
+  // Step 16: strict input schemas refuse a company argument outright, instead
+  // of dropping it; the next call still answers for the token's company.
+  it("a company argument is refused, and the next call still answers for the token's company", async () => {
     const { a, b } = both();
     useToken(a.admin.token);
-    const reply = await callTool("list_orders", namingTheOther(b));
+    const refused = await callTool("list_orders", namingTheOther(b));
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused)).not.toContain(b.orgId);
+    const reply = await callTool("list_orders", {});
     expect(reply.isError).toBeFalsy();
     expect(reply.structuredContent.orders.map((o: { customer: string }) => o.customer)).toEqual([ALPHA.customer]);
   });
