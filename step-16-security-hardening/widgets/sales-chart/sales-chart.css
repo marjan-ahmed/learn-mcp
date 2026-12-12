@@ -1,0 +1,228 @@
+/* SalesChart: same ledger voice as OrdersTable. Bars are the only colour. */
+
+.sc {
+  padding: 12px 14px 12px;
+}
+
+.sc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+
+.sc-title {
+  margin: 0;
+  font-size: var(--sr-size-lg);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.sc-scope {
+  margin: 0;
+  color: var(--sr-muted);
+}
+
+/* Orders, revenue and average order for the whole period: a quiet line, not
+   three big tiles. */
+.sc-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin: 8px 0 14px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--sr-rule);
+}
+
+.sc-totals div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.sc-totals dt {
+  color: var(--sr-muted);
+}
+
+.sc-totals dd {
+  margin: 0;
+  font-weight: var(--font-weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Months: columns on a shared baseline. */
+.sc-columns {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  block-size: 190px;
+  border-block-end: 1px solid var(--sr-rule-strong);
+}
+
+.sc-col {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  /* Room under the baseline for the month label. */
+  padding-block-end: 0;
+}
+
+.sc-col-value {
+  margin-block-end: 3px;
+  font-size: 11px;
+  color: var(--sr-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sc-col-bar {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 38px;
+  min-block-size: 2px;
+  /* The bar's own height is a share of the tallest; the column is 190px, minus
+     room for the value label above it. */
+  max-block-size: calc(100% - 18px);
+  border-radius: 2px 2px 0 0;
+  background: var(--sr-accent);
+}
+
+.sc-col-label {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--sr-muted);
+  white-space: nowrap;
+}
+
+.sc-col-year {
+  display: block;
+}
+
+.sc-columns {
+  /* Space for the labels that hang below the baseline: month, and the year
+     on a second line where it changes. */
+  margin-block-end: 36px;
+}
+
+/* Products and customers: one row each, best first. */
+.sc-rows {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  align-items: baseline;
+}
+
+.sc-row-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.sc-row-sub {
+  margin-inline-start: 8px;
+  color: var(--sr-muted);
+}
+
+.sc-row-value {
+  font-weight: var(--font-weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sc-row-bar {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 5px;
+  border-radius: 2px;
+  background: var(--sr-bg-raised);
+}
+
+.sc-row-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: var(--sr-accent);
+}
+
+.sc-more {
+  margin: 12px 0 0;
+  color: var(--sr-muted);
+}
+
+/* The exact numbers, for anyone who wants them (and for screen readers). */
+.sc-figures {
+  margin-block-start: 14px;
+  color: var(--sr-muted);
+}
+
+.sc-figures summary {
+  cursor: pointer;
+}
+
+.sc-figures table {
+  inline-size: 100%;
+  margin-block-start: 8px;
+  border-collapse: collapse;
+  color: var(--sr-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-figures th,
+.sc-figures td {
+  padding: 5px 8px;
+  text-align: start;
+  border-block-end: 1px solid var(--sr-rule);
+}
+
+.sc-figures thead th {
+  color: var(--sr-muted);
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.sc-figures tbody th {
+  font-weight: var(--font-weight-normal, 400);
+}
+
+.sc-figures .sc-num {
+  text-align: end;
+}
+
+.sc-figures th:first-child,
+.sc-figures td:first-child {
+  padding-inline-start: 0;
+}
+
+.sc-figures th:last-child,
+.sc-figures td:last-child {
+  padding-inline-end: 0;
+}
+
+.sc-note {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--sr-muted);
+}
+
+.sc-note--error {
+  color: var(--sr-danger);
+}
+
+@media (max-width: 480px) {
+  .sc-columns {
+    gap: 3px;
+  }
+}

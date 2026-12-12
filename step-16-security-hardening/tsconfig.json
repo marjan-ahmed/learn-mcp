@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    // Type-check only: Vite bundles the code (cf build), so tsc emits nothing.
+    "noEmit": true,
+    // cloudflare.config.ts imports the entry file by its .ts name.
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // Each file must compile on its own, because Vite compiles file by file.
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    // Worker runtime types come from `cf workers types` (.cloudflare/types), plus Node.js types.
+    "types": ["node", "@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "auth.cli.ts", "cloudflare.config.ts", "vite.config.ts", "vite.shared.ts", "vitest.config.ts", ".cloudflare/types/**/*.d.ts"]
+}
