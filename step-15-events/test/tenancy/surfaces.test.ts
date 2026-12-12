@@ -60,6 +60,8 @@ const EXPECTED_TOOLS = [
   "list_company_members",
   "list_my_companies",
   "list_orders",
+  // Step 15: the events fallback (reads the outbox under RLS).
+  "list_recent_events",
   "remove_member",
   "search_sales_policy",
   "start_sales_report",
@@ -273,7 +275,9 @@ describe("guessed resource URIs and prompt names", { timeout: 180_000 }, () => {
 });
 
 describe("KV keys: company settings", { timeout: 180_000 }, () => {
-  const SECRET_SETTINGS = { currency: "JPY", fiscal_year_start_month: 7, sales_threshold: 777 };
+  // Step 15 added monthly_sales_threshold: a cached value without it fails the
+  // schema check and is ignored, so the planted value must have it too.
+  const SECRET_SETTINGS = { currency: "JPY", fiscal_year_start_month: 7, sales_threshold: 777, monthly_sales_threshold: 0 };
 
   it("A never sees a value cached under B's key, and B does: so the key is the real one", async () => {
     const { a, b } = both();

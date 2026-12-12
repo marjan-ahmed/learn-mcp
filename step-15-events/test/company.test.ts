@@ -118,7 +118,7 @@ describe("company settings", () => {
     useToken(A.token);
     const updated = await callTool("update_company_settings", { currency: "PKR", sales_threshold: 50000 });
     expect(updated.isError, updated.content[0]?.text).toBeFalsy();
-    expect(updated.structuredContent).toEqual({ currency: "PKR", fiscal_year_start_month: 1, sales_threshold: 50000 });
+    expect(updated.structuredContent).toEqual({ currency: "PKR", fiscal_year_start_month: 1, sales_threshold: 50000, monthly_sales_threshold: 0 });
     // The old cached value is gone, so the next get must read Neon.
     expect(await env.SETTINGS.get(settingsKey(A.orgId))).toBeNull();
 

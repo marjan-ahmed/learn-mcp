@@ -17,6 +17,9 @@ const inputSchema = z.strictObject({
   sales_threshold: SettingsPatchSchema.shape.sales_threshold.describe(
     "The order total at or above which a sale needs attention, in the company's currency. 0 means no threshold.",
   ),
+  monthly_sales_threshold: SettingsPatchSchema.shape.monthly_sales_threshold.describe(
+    "The monthly sales total, in the company's currency, that sends a sales.threshold_reached event to subscribed AI apps the first time a calendar month reaches it. 0 turns the event off.",
+  ),
 });
 
 export function registerUpdateCompanySettings(server: McpServer): void {
@@ -25,7 +28,7 @@ export function registerUpdateCompanySettings(server: McpServer): void {
     {
       title: "Change the company's settings (admins only)",
       description:
-        "Changes one or more settings for the signed-in user's company: currency, fiscal year start month and the sales threshold. Send only the fields to change; the rest stay as they are. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. It always changes the user's own company, takes no company ID, and updates the cached copy so the new values are read at once. Confirm the new values with the user first, because this changes what everyone in the company sees.",
+        "Changes one or more settings for the signed-in user's company: currency, fiscal year start month, the sales threshold (one order) and the monthly sales threshold (a whole month, for the sales.threshold_reached event). Send only the fields to change; the rest stay as they are. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. It always changes the user's own company, takes no company ID, and updates the cached copy so the new values are read at once. Confirm the new values with the user first, because this changes what everyone in the company sees.",
       inputSchema,
       outputSchema: SettingsSchema,
       annotations: {
@@ -45,7 +48,7 @@ export function registerUpdateCompanySettings(server: McpServer): void {
 
       if (Object.keys(patch).length === 0) {
         return toolError(
-          "Nothing was changed: send at least one of currency, fiscal_year_start_month or sales_threshold with the value to set.",
+          "Nothing was changed: send at least one of currency, fiscal_year_start_month, sales_threshold or monthly_sales_threshold with the value to set.",
         );
       }
 

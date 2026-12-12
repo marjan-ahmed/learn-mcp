@@ -1,0 +1,148 @@
+import { ProtocolError, ProtocolErrorCode, type McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { forTenant } from "../db/tenant";
+import { getTenant } from "../tenant";
+import { MAX_TTL_MS, companyEvents } from "./company-events";
+import { EVENTS, EVENTS_EXTENSION_ID, EventNameSchema, eventDescriptors, type EventName } from "./definitions";
+import { decodeCursor, eventsAfter, headCursor } from "./outbox";
+import { checkWebhookUrl, parseWebhookSecret, verifyEndpoint } from "./webhook";
+
+// The Events extension's methods (io.modelcontextprotocol/events, Beta). The
+// SDK has no server helper for them yet, so, as with Tasks in step 14, they are
+// plain request handlers registered on each request's fresh server.
+//
+//   events/list         the two event descriptors (src/events/definitions.ts)
+//   events/poll         events after a cursor, read from the outbox
+//   events/subscribe    create or refresh a webhook subscription
+//   events/unsubscribe  end one
+//   events/stream       (push) not served yet; the descriptors don't offer it,
+//                       so a client never asks, and the SDK answers -32601.
+//
+// Every handler takes the company and user from getTenant() (the verified
+// token), never from params. `arguments` is checked against each event's
+// strict, empty schema, so an argument such as { orgId } is refused, not ignored.
+
+const POLL_MAX_EVENTS = 50;
+const NEXT_POLL_MS = 30_000;
+
+const argsFor = (name: EventName, args: unknown) => {
+  const parsed = EVENTS[name].arguments.safeParse(args ?? {});
+  if (!parsed.success) {
+    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `${name} takes no subscription arguments; your company comes from your sign-in.`);
+  }
+};
+
+const pollParams = z.object({
+  name: EventNameSchema,
+  arguments: z.unknown().optional(),
+  cursor: z.string().max(100).nullable().optional(),
+  maxAgeMs: z.number().int().nonnegative().optional(),
+  maxEvents: z.number().int().min(1).max(POLL_MAX_EVENTS).optional(),
+});
+
+const subscribeParams = z.object({
+  name: EventNameSchema,
+  arguments: z.unknown().optional(),
+  delivery: z.object({
+    // The beta spec's example has mode: "webhook"; the SEP's normative text
+    // doesn't. Accept both, and refuse any other mode.
+    mode: z.literal("webhook").optional(),
+    url: z.string().min(1).max(2000),
+    secret: z.string().min(1).max(200),
+  }),
+  cursor: z.string().max(100).nullable().optional(),
+  maxAgeMs: z.number().int().nonnegative().optional(),
+  ttlMs: z.number().int().positive().nullable().optional(),
+});
+
+const unsubscribeParams = z.object({
+  name: EventNameSchema,
+  arguments: z.unknown().optional(),
+  delivery: z.object({ url: z.string().min(1).max(2000) }).passthrough(),
+});
+
+export function attachEvents(mcp: McpServer): void {
+  const server = mcp.server;
+  server.registerCapabilities({ extensions: { [EVENTS_EXTENSION_ID]: {} } });
+
+  server.setRequestHandler("events/list", { params: z.object({ cursor: z.string().optional() }).optional() }, async () => {
+    // Two events: one page, no nextCursor.
+    return { resultType: "complete", events: eventDescriptors() };
+  });
+
+  // Poll needs no stored subscription: the cursor IS the client's place.
+  // cursor null = "start from now": no events, just the cursor to come back with.
+  server.setRequestHandler("events/poll", { params: pollParams }, async ({ name, arguments: args, cursor, maxEvents }) => {
+    argsFor(name, args);
+    const tenant = getTenant();
+    return forTenant(tenant, async (client) => {
+      if (cursor === null || cursor === undefined) {
+        return { resultType: "complete", events: [], cursor: await headCursor(client, tenant.orgId), truncated: false, hasMore: false, nextPollMs: NEXT_POLL_MS };
+      }
+      const after = decodeCursor(cursor);
+      if (after === null) {
+        // Not one of ours (or an old format): restart from now and say events
+        // may have been missed, rather than guessing.
+        return { resultType: "complete", events: [], cursor: await headCursor(client, tenant.orgId), truncated: true, hasMore: false, nextPollMs: NEXT_POLL_MS };
+      }
+      const page = await eventsAfter(client, tenant.orgId, after, [name], maxEvents ?? POLL_MAX_EVENTS);
+      return {
+        resultType: "complete",
+        events: page.events,
+        cursor: page.cursor,
+        truncated: false,
+        hasMore: page.hasMore,
+        nextPollMs: NEXT_POLL_MS,
+      };
+    });
+  });
+
+  server.setRequestHandler("events/subscribe", { params: subscribeParams }, async ({ name, arguments: args, delivery, ttlMs }) => {
+    argsFor(name, args);
+    const tenant = getTenant();
+
+    if (!parseWebhookSecret(delivery.secret)) {
+      throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'delivery.secret must be "whsec_" followed by base64 of 24 to 64 random bytes.');
+    }
+    const url = await checkWebhookUrl(delivery.url);
+    if (!url.ok) throw new ProtocolError(ProtocolErrorCode.InvalidParams, url.reason);
+
+    // Prove the endpoint wants our events before storing anything (only the
+    // first time: a refresh of a subscription that exists skips it).
+    const object = companyEvents(tenant);
+    if (!(await isRefresh(tenant, name, delivery.url)) &&!(await verifyEndpoint(delivery.url, delivery.secret))) {
+      throw new ProtocolError(
+        ProtocolErrorCode.InvalidParams,
+        "The webhook endpoint didn't answer the verification challenge. It must reply 2xx with the challenge it was sent.",
+      );
+    }
+
+    // null asks for no expiry; this server grants at most a day, and
+    // refreshBefore (the server's answer) is what counts.
+    const saved = await object.subscribe({ userId: tenant.userId, name, url: delivery.url, secret: delivery.secret, ttlMs: ttlMs ?? MAX_TTL_MS });
+    if (!saved) throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Your company has reached its limit of webhook subscriptions. Remove one first.");
+
+    const cursor = await forTenant(tenant, (client) => headCursor(client, tenant.orgId));
+    return { resultType: "complete", id: saved.id, refreshBefore: new Date(saved.expiresAt).toISOString(), cursor, truncated: false };
+  });
+
+  server.setRequestHandler("events/unsubscribe", { params: unsubscribeParams }, async ({ name, arguments: args, delivery }) => {
+    argsFor(name, args);
+    const tenant = getTenant();
+    // Only the caller's own subscription; unknown ones are acknowledged too,
+    // so the answer doesn't reveal colleagues' subscriptions.
+    await companyEvents(tenant).unsubscribe(tenant.userId, name, delivery.url);
+    return { resultType: "complete" };
+  });
+}
+
+// Does this user already have this (name, url) subscription? Then subscribing
+// again is a refresh, and the endpoint was verified the first time.
+async function isRefresh(tenant: { orgId: string; userId: string }, name: EventName, url: string): Promise<boolean> {
+  const object = companyEvents(tenant);
+  for (const id of await object.subscribersFor(name)) {
+    const sub = await object.get(id);
+    if (sub && sub.userId === tenant.userId && sub.url === url) return true;
+  }
+  return false;
+}

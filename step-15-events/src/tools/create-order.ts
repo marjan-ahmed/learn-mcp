@@ -1,7 +1,8 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { getTenant } from "../tenant";
+import { publishEvents } from "../events/publish";
+import { getTenant, tenantEnvelope } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { saveOrder } from "../sales/create-order";
 import { createOrderOutputSchema as outputSchema, EARLIEST_DATE, MAX_LINES, MAX_QUANTITY, todayUtc } from "../sales/create-order-schema";
@@ -107,6 +108,9 @@ export function registerCreateOrder(server: McpServer): void {
             customerId: customer_id,
             orderDate: date,
             items: items.map((i) => ({ productId: i.product_id, quantity: i.quantity })),
+            // Step 15: order.created (and sales.threshold_reached, if this
+            // order crosses it) go into the outbox in this same transaction.
+            events: { envelope: tenantEnvelope(tenant), orderCreated: true },
           }),
         );
       } catch (err) {
@@ -126,6 +130,10 @@ export function registerCreateOrder(server: McpServer): void {
           `Nothing was saved: there is no product ${result.productIds.join(", ")} in your company. Look up the right product_id with get_sales_summary (group_by product), then call create_order again.`,
         );
       }
+
+      // Committed: now announce the new outbox rows. This only puts a message
+      // on the events queue; no subscriber is contacted while the user waits.
+      await publishEvents(tenantEnvelope(tenant), result.eventIds);
 
       const o = result.order;
       const lines = o.lines.map((l) => `- ${l.quantity} x ${l.product} at ${l.unit_price.toFixed(2)} = ${l.line_total.toFixed(2)}`).join("\n");

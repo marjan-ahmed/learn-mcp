@@ -1,6 +1,7 @@
 import type { Client } from "pg";
 import { currentRole } from "../auth/caller";
 import { forTenant } from "../db/tenant";
+import { publishEvents } from "../events/publish";
 import { saveOrder } from "../sales/create-order";
 import { resolveTenantConfig } from "../tenant/config";
 import { safeDbErrorFields } from "../tools/errors";
@@ -59,7 +60,11 @@ async function processImportMessage(raw: unknown): Promise<Outcome> {
   // The company's database comes from the tenants table, never from the message.
   const config = await resolveTenantConfig(orgId);
 
-  return forTenant({ orgId, databaseBinding: config.databaseBinding }, async (client) => {
+  // Step 15: the outbox rows this message's orders recorded, published only
+  // after the transaction below has committed.
+  const eventIds: string[] = [];
+
+  const outcome = await forTenant({ orgId, databaseBinding: config.databaseBinding }, async (client): Promise<Outcome> => {
     // RLS only shows this company's imports, so another company's import ID is
     // simply "not found". FOR UPDATE makes this import's messages take turns,
     // which the "is the import complete?" check at the end relies on.
@@ -100,8 +105,12 @@ async function processImportMessage(raw: unknown): Promise<Outcome> {
         orderDate: valid.orderDate,
         items: valid.items.map(({ productId, quantity }) => ({ productId, quantity })),
         importKey: { importId, ref: order.ref },
+        // Imports never send order.created (500 rows would be 500 events),
+        // but their orders still count toward sales.threshold_reached.
+        events: { envelope, orderCreated: false },
       });
       if (saved.ok) {
+        eventIds.push(...saved.eventIds);
         for (const row of order.rows) results.push(imported(row.rowNo, saved.order.order_id));
       } else if (saved.problem === "customer_not_found") {
         const why = `Customer ${valid.customerId} isn't a customer of this company.`;
@@ -127,6 +136,9 @@ async function processImportMessage(raw: unknown): Promise<Outcome> {
     await finishIfComplete(client, orgId, importId);
     return "imported";
   });
+
+  await publishEvents(envelope, eventIds);
+  return outcome;
 }
 
 // The dead-letter queue's consumer. A message arrives here after the main

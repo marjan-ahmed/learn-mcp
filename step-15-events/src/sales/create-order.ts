@@ -1,4 +1,6 @@
 import type { Client } from "pg";
+import { recordOrderEvents } from "../events/outbox";
+import type { TenantEnvelope } from "../tenant/envelope";
 
 // Saves one order and its lines in ONE transaction: either the order and every
 // line are stored, or nothing is (book lesson 19.6). Since prompt 6 the
@@ -31,6 +33,12 @@ export type NewOrder = {
   // Set by the bulk import consumer. Saving the same (import, order_ref) twice
   // returns the first order, so a redelivered queue message creates nothing new.
   importKey?: { importId: string; ref: string };
+  // Step 15: record this order's events in the outbox, in THIS transaction
+  // (src/events/outbox.ts). `envelope` is the step 7 tenant envelope of the
+  // request or queue message that saves the order. `orderCreated` is false for
+  // bulk imports: they never send order.created, but they still count toward
+  // sales.threshold_reached. Left out (scripts, older tests), no events.
+  events?: { envelope: TenantEnvelope; orderCreated: boolean };
 };
 
 export type SavedOrder = {
@@ -44,7 +52,10 @@ export type SavedOrder = {
 };
 
 export type SaveResult =
-  | { ok: true; order: SavedOrder; alreadySaved: boolean }
+  // eventIds: the events this save recorded in the outbox, to publish after
+  // the COMMIT. Always empty when alreadySaved: an order saved before already
+  // had its events, so a retry can't send them twice.
+  | { ok: true; order: SavedOrder; alreadySaved: boolean; eventIds: string[] }
   | { ok: false; problem: "customer_not_found" }
   | { ok: false; problem: "products_not_found"; productIds: number[] };
 
@@ -99,13 +110,13 @@ export async function saveOrder(client: Client, orgId: string, input: NewOrder):
   // can't both find nothing.
   if (input.draftId) {
     const saved = await savedFrom(client, orgId, ORDER_SQL.byDraft, [orgId, input.draftId]);
-    if (saved) return { ok: true, order: saved, alreadySaved: true };
+    if (saved) return { ok: true, order: saved, alreadySaved: true, eventIds: [] };
   }
   // Same for an import's order: after the lock, so two deliveries of one
   // message at the same moment can't both find nothing.
   if (input.importKey) {
     const saved = await savedFrom(client, orgId, ORDER_SQL.byImport, [orgId, input.importKey.importId, input.importKey.ref]);
-    if (saved) return { ok: true, order: saved, alreadySaved: true };
+    if (saved) return { ok: true, order: saved, alreadySaved: true, eventIds: [] };
   }
 
   // Both lookups name the company, and row-level security hides other
@@ -134,19 +145,21 @@ export async function saveOrder(client: Client, orgId: string, input: NewOrder):
     throw new Error("order line count mismatch");
   }
 
-  return {
-    ok: true,
-    alreadySaved: false,
-    order: {
-      order_id: orderId,
-      order_date: input.orderDate,
-      customer_id: input.customerId,
-      customer: customer.rows[0]!.name,
-      city: customer.rows[0]!.city,
-      lines: lines.rows,
-      total: sumLines(lines.rows),
-    },
+  const order: SavedOrder = {
+    order_id: orderId,
+    order_date: input.orderDate,
+    customer_id: input.customerId,
+    customer: customer.rows[0]!.name,
+    city: customer.rows[0]!.city,
+    lines: lines.rows,
+    total: sumLines(lines.rows),
   };
+
+  // The outbox rows go in last, still inside the transaction: if anything
+  // above or here throws, forTenant rolls back the order AND its events.
+  const eventIds = input.events ? await recordOrderEvents(client, input.events.envelope, order, { orderCreated: input.events.orderCreated }) : [];
+
+  return { ok: true, alreadySaved: false, order, eventIds };
 }
 
 export function sumLines(lines: { line_total: number }[]): number {

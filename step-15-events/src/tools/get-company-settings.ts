@@ -9,7 +9,11 @@ export function settingsText(settings: z.infer<typeof SettingsSchema>): string {
     settings.sales_threshold === 0
       ? "no sales threshold"
       : `sales at or above ${settings.sales_threshold.toFixed(2)} need attention`;
-  return `Your company's settings: currency ${settings.currency}; fiscal year starts in ${MONTHS[settings.fiscal_year_start_month - 1]}; ${threshold}.`;
+  const monthly =
+    settings.monthly_sales_threshold === 0
+      ? "no monthly sales threshold"
+      : `a month whose sales reach ${settings.monthly_sales_threshold.toFixed(2)} sends a sales.threshold_reached event`;
+  return `Your company's settings: currency ${settings.currency}; fiscal year starts in ${MONTHS[settings.fiscal_year_start_month - 1]}; ${threshold}; ${monthly}.`;
 }
 
 export function registerGetCompanySettings(server: McpServer): void {

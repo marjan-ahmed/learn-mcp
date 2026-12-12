@@ -16,12 +16,14 @@ import { registerInviteMember } from "./tools/invite-member";
 import { registerListCompanyMembers } from "./tools/list-company-members";
 import { registerListMyCompanies } from "./tools/list-my-companies";
 import { registerListOrders } from "./tools/list-orders";
+import { registerListRecentEvents } from "./tools/list-recent-events";
 import { registerRemoveMember } from "./tools/remove-member";
 import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
 import { registerGenerateSalesReport } from "./tools/generate-sales-report";
 import { registerStartSalesReport } from "./tools/start-sales-report";
 import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
 import { registerUpdateCompanySettings } from "./tools/update-company-settings";
+import { attachEvents } from "./events/handlers";
 import { skills } from "./skills";
 import { attachTasks } from "./tasks";
 import { registerWidgetResources } from "./ui/widgets";
@@ -81,6 +83,14 @@ export function createServer(): McpServer {
   registerUpdateCompanyPlaybook(server);
   registerInviteMember(server);
   registerRemoveMember(server);
+
+  // Step 15: the Events extension (events/list, poll, subscribe, unsubscribe).
+  // The events themselves are recorded by saveOrder in the outbox and
+  // delivered through the events queue (src/events/).
+  attachEvents(server);
+  // ...and the same events as a plain read-only tool, for AI apps without the
+  // Events extension (Claude, today).
+  registerListRecentEvents(server);
 
   // Step 9: the MCP Apps pages (ui:// resources) that tools point to.
   registerWidgetResources(server);

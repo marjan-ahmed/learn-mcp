@@ -14,6 +14,16 @@ const name = "learn-mcp-step-15";
 const orderImportsQueue = `${name}-order-imports`;
 const orderImportsDlq = `${orderImportsQueue}-dlq`;
 
+// Step 15: the events queue and its dead-letter queue (src/events/). The tools
+// publish "this outbox row is new" here after their transaction commits; the
+// consumer fans each event out to the company's webhook subscribers and
+// delivers it. Named after the step for the same reason as the import queues.
+// Create both before the first deploy:
+//   npx cf queues create --queue-name learn-mcp-step-15-events
+//   npx cf queues create --queue-name learn-mcp-step-15-events-dlq
+const eventsQueue = `${name}-events`;
+const eventsDlq = `${eventsQueue}-dlq`;
+
 // The sales report Workflow (step 13). Named after the step for the same reason
 // as the queues: two Workers must never share one.
 const salesReportWorkflow = `${name}-sales-report`;
@@ -40,6 +50,11 @@ export default defineConfig(({ mode }) => {
       // entry replaces Wrangler's "migrations" list.
       exports: {
         UserState: exports.durableObject({ storage: "sqlite" }),
+        // Step 15: one object per company (named org:<orgId>:events) holding
+        // that company's webhook subscriptions and what was already delivered
+        // to each (src/events/company-events.ts). Why per company and not per
+        // user: NOTES.md.
+        CompanyEvents: exports.durableObject({ storage: "sqlite" }),
         // generate_sales_report (src/reports/workflow.ts). Deploying this Worker
         // creates the Workflow; there is nothing to create beforehand.
         SalesReportWorkflow: exports.workflow({ name: salesReportWorkflow }),
@@ -99,6 +114,9 @@ export default defineConfig(({ mode }) => {
         // (src/state/user-state.ts), which names the object from the verified
         // company and user.
         USER_STATE: bindings.durableObject({ worker: name, exportName: "UserState" }),
+        // Step 15: reached only through companyEvents() (src/events/company-events.ts),
+        // which names the object from the verified company, never from input.
+        COMPANY_EVENTS: bindings.durableObject({ worker: name, exportName: "CompanyEvents" }),
 
         // How the server starts and looks up report runs (step 13). The tools
         // that use it call env.SALES_REPORT.create(...) and .get(id).
@@ -113,6 +131,10 @@ export default defineConfig(({ mode }) => {
         // else in the server sends to it. Each message carries the step 7
         // tenant envelope, never a company from the CSV.
         ORDER_IMPORTS: bindings.queue({ name: orderImportsQueue }),
+        // PRODUCER side of the events queue (step 15). publishEvents() and the
+        // relay send here; every message carries the tenant envelope and an
+        // outbox event ID, never the event data itself.
+        EVENTS: bindings.queue({ name: eventsQueue }),
       },
 
       // CONSUMER side: Cloudflare calls this same Worker's queue() handler with
@@ -156,6 +178,37 @@ export default defineConfig(({ mode }) => {
           maxRetries: 3,
           retryDelay: 30,
         }),
+        // Step 15: the events queue's consumer. A publish message fans out into
+        // one deliver message per webhook subscription; a deliver message is
+        // one signed POST. A failed POST is retried 4 more times with a growing
+        // delay set by the handler (about 30 s, 1, 2 and 4 min: inside the
+        // extension's "3 to 5 attempts over at most 10 to 15 minutes"), then
+        // goes to the dead-letter queue.
+        triggers.queue({
+          name: eventsQueue,
+          maxBatchSize: 10,
+          maxBatchTimeout: 5,
+          maxRetries: 4,
+          retryDelay: 30,
+          deadLetterQueue: eventsDlq,
+          // Deliveries are independent POSTs to other people's servers, so a few
+          // calls at once keep one slow webhook from holding up the rest.
+          maxConcurrency: 5,
+        }),
+        // Its dead-letter queue: records the give-up on the subscription, so a
+        // webhook that keeps failing is visible and eventually paused.
+        triggers.queue({
+          name: eventsDlq,
+          maxBatchSize: 10,
+          maxBatchTimeout: 5,
+          maxRetries: 3,
+          retryDelay: 30,
+        }),
+        // Step 15: every minute, the outbox relay (src/events/relay.ts) re-sends
+        // events whose publish after the commit failed, and deletes events past
+        // the 7-day retention. This is what makes "a failed send after the
+        // commit never loses an event" true.
+        triggers.scheduled({ schedule: "* * * * *" }),
       ],
     },
   };

@@ -51,6 +51,7 @@ describe("tool annotations", () => {
     "list_company_members",
     "list_my_companies",
     "list_orders",
+    "list_recent_events",
     "search_sales_policy",
     "view_draft",
   ]);
@@ -77,6 +78,7 @@ describe("tool annotations", () => {
       "list_company_members",
       "list_my_companies",
       "list_orders",
+      "list_recent_events",
       "remove_member",
       "search_sales_policy",
       "start_sales_report",

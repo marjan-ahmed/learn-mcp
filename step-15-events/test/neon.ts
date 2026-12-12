@@ -157,6 +157,8 @@ export async function deleteCompanies(orgIds: string[], databaseBinding?: string
     await owner.query("DELETE FROM imports WHERE org_id = ANY($1::text[])", [orgIds]);
     // Sales reports (0016): the server never deletes one.
     await owner.query("DELETE FROM reports WHERE org_id = ANY($1::text[])", [orgIds]);
+    // The event outbox (0018): saveOrder writes it with every new order.
+    await owner.query("DELETE FROM event_outbox WHERE org_id = ANY($1::text[])", [orgIds]);
     // Policy documents live in the same tenant database (0010) but are not
     // sales data, so the loop above doesn't reach them, and tools such as
     // add_policy_document write them. Their passages follow by ON DELETE

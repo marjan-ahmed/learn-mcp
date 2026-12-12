@@ -28,7 +28,8 @@ const TABLES = BUSINESS_TABLES; // categories, customers, products, orders, orde
 // Two more org_id tables that are not sales data: the tenant registry (read by
 // the router) and each company's settings. The guard below makes sure they get
 // the same row-level security, even though the data matrix doesn't seed them.
-const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports"] as const;
+// Step 15 adds the event outbox.
+const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports", "event_outbox"] as const;
 // Prompt 4 added the policy documents and the one-passage-per-rule rows that
 // search_sales_policy reads. Also not sales data, so the matrix doesn't seed
 // them, but the guard must still insist they carry the tenant policy: a search
@@ -60,6 +61,8 @@ const NEON_TOOLS = [
   "add_to_draft",
   "view_draft",
   "submit_draft",
+  // Step 15: reads the event outbox.
+  "list_recent_events",
 ] as const;
 // Tools that never touch Neon (D1, or the user's Durable Object).
 const NOT_NEON_TOOLS = ["list_company_members", "list_my_companies", "invite_member", "remove_member", "clear_draft"] as const;

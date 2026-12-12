@@ -10,7 +10,10 @@ import type { TenantContext } from "./context";
 //
 //   tenantKey(ctx, "settings")  ->  org:<orgId>:settings
 //   tenantObjectName(ctx)       ->  org:<orgId>:user:<userId>
-export function tenantKey(ctx: TenantContext, ...parts: string[]): string {
+//   companyObjectName(ctx, "events") -> org:<orgId>:events   (step 15)
+// Only the company is read, so background work that holds just a tenant
+// envelope ({ orgId, userId, requestId }) can build names too.
+export function tenantKey(ctx: Pick<TenantContext, "orgId">, ...parts: string[]): string {
   if (typeof ctx.orgId !== "string" || ctx.orgId.trim() === "") {
     throw new Error("tenantKey needs a company (orgId) from the verified token.");
   }
@@ -37,4 +40,12 @@ export function tenantObjectName(ctx: TenantContext): string {
     throw new Error("tenantObjectName needs a user (userId) from the verified token.");
   }
   return tenantKey(ctx, "user", ctx.userId);
+}
+
+// The name of a Durable Object that holds state for a whole company (step 15:
+// its event subscriptions). Built from the company only, so every member's
+// request and every queue message for that company reaches the same object,
+// and no other company's.
+export function companyObjectName(ctx: Pick<TenantContext, "orgId">, purpose: string): string {
+  return tenantKey(ctx, purpose);
 }

@@ -5,7 +5,8 @@ import type { TenantContext } from "./tenant/context";
 import { tenantKey } from "./tenant/names";
 
 // A company's settings: the currency its sales are reported in, the month its
-// fiscal year starts, and the order total at which a sale needs attention.
+// fiscal year starts, the order total at which a sale needs attention, and
+// (step 15) the monthly sales total that fires sales.threshold_reached.
 //
 // The Neon row is the source of truth, in the company's own database and under
 // row-level security (db/neon/0009). Workers KV holds a short-lived copy under
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   currency: "USD",
   fiscal_year_start_month: 1,
   sales_threshold: 0,
+  monthly_sales_threshold: 0,
 } as const;
 
 // What every reader and writer returns. The database's CHECK constraints say
@@ -30,6 +32,10 @@ export const SettingsSchema = z.object({
     .regex(/^[A-Z]{3}$/, "Use a three-letter ISO 4217 currency code, like USD."),
   fiscal_year_start_month: z.number().int().min(1).max(12),
   sales_threshold: z.number().nonnegative().max(999_999_999_999.99),
+  // Step 15 (db/neon/0019): when one calendar month's sales reach this, the
+  // server emits sales.threshold_reached. 0 = off. Separate from
+  // sales_threshold, which is about a single order.
+  monthly_sales_threshold: z.number().nonnegative().max(999_999_999_999.99),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -38,6 +44,7 @@ export const SettingsPatchSchema = z.object({
   currency: SettingsSchema.shape.currency.optional(),
   fiscal_year_start_month: SettingsSchema.shape.fiscal_year_start_month.optional(),
   sales_threshold: SettingsSchema.shape.sales_threshold.optional(),
+  monthly_sales_threshold: SettingsSchema.shape.monthly_sales_threshold.optional(),
 });
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 
@@ -67,7 +74,8 @@ export async function getSettings(tenant: TenantContext): Promise<Settings> {
     const result = await client.query<Settings>(
       `SELECT currency,
               fiscal_year_start_month,
-              sales_threshold::float8 AS sales_threshold
+              sales_threshold::float8 AS sales_threshold,
+              monthly_sales_threshold::float8 AS monthly_sales_threshold
          FROM company_settings
         WHERE org_id = $1`,
       [tenant.orgId],
@@ -89,17 +97,25 @@ export async function getSettings(tenant: TenantContext): Promise<Settings> {
 export async function updateSettings(tenant: TenantContext, patch: SettingsPatch): Promise<Settings> {
   const settings = await forTenant(tenant, async (client) => {
     const result = await client.query<Settings>(
-      `INSERT INTO company_settings (org_id, currency, fiscal_year_start_month, sales_threshold, updated_at)
-       VALUES ($1, COALESCE($2::text, 'USD'), COALESCE($3::int, 1), COALESCE($4::numeric, 0), now())
+      `INSERT INTO company_settings (org_id, currency, fiscal_year_start_month, sales_threshold, monthly_sales_threshold, updated_at)
+       VALUES ($1, COALESCE($2::text, 'USD'), COALESCE($3::int, 1), COALESCE($4::numeric, 0), COALESCE($5::numeric, 0), now())
        ON CONFLICT (org_id) DO UPDATE
          SET currency                = COALESCE($2::text, company_settings.currency),
              fiscal_year_start_month = COALESCE($3::int, company_settings.fiscal_year_start_month),
              sales_threshold         = COALESCE($4::numeric, company_settings.sales_threshold),
+             monthly_sales_threshold = COALESCE($5::numeric, company_settings.monthly_sales_threshold),
              updated_at              = now()
        RETURNING currency,
                  fiscal_year_start_month,
-                 sales_threshold::float8 AS sales_threshold`,
-      [tenant.orgId, patch.currency ?? null, patch.fiscal_year_start_month ?? null, patch.sales_threshold ?? null],
+                 sales_threshold::float8 AS sales_threshold,
+                 monthly_sales_threshold::float8 AS monthly_sales_threshold`,
+      [
+        tenant.orgId,
+        patch.currency ?? null,
+        patch.fiscal_year_start_month ?? null,
+        patch.sales_threshold ?? null,
+        patch.monthly_sales_threshold ?? null,
+      ],
     );
     return result.rows[0]!;
   });

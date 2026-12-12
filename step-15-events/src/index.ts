@@ -5,6 +5,8 @@ import { getAuth } from "./auth";
 import { acceptInvitationPage } from "./auth/accept-invitation";
 import { consentPage, signInPage } from "./auth/pages";
 import { selectCompanyPage } from "./auth/select-company";
+import { handleEventsQueue } from "./events/consumer";
+import { runOutboxRelay } from "./events/relay";
 import { handleImportQueue } from "./imports/consumer";
 import { createServer } from "./server";
 import { resolveTenant } from "./tenant";
@@ -14,6 +16,8 @@ import { resolveTenant } from "./tenant";
 export { UserState } from "./state/user-state";
 // Step 13: the report Workflow lives in this Worker too (cloudflare.config.ts, exports).
 export { SalesReportWorkflow } from "./reports/workflow";
+// Step 15: one object per company with its event subscriptions.
+export { CompanyEvents } from "./events/company-events";
 
 // Created once, when the Worker starts. The handler itself holds no request
 // data: for each request it calls createServer() to get a fresh MCP server.
@@ -86,7 +90,19 @@ export default {
   // Step 12: Cloudflare calls this with batches from the order-imports queue and
   // from its dead-letter queue (cloudflare.config.ts, triggers). The same Worker
   // that serves /mcp consumes, so the consumer shares the tenant module and RLS.
+  // Step 15 adds the events queue and its dead-letter queue: each batch comes
+  // from one queue, so route by its name.
   async queue(batch: MessageBatch<unknown>): Promise<void> {
-    await handleImportQueue(batch);
+    if (/-events(-dlq)?$/.test(batch.queue)) {
+      await handleEventsQueue(batch);
+    } else {
+      await handleImportQueue(batch);
+    }
+  },
+
+  // Step 15: the cron trigger (every minute) runs the outbox relay, which
+  // re-sends events whose publish after the commit failed.
+  async scheduled(_controller: ScheduledController, _env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runOutboxRelay());
   },
 } satisfies ExportedHandler<Env>;

@@ -4,7 +4,8 @@ import { forTenant } from "../db/tenant";
 import { ORDER_SQL, saveOrder, sumLines } from "../sales/create-order";
 import { createOrderOutputSchema, EARLIEST_DATE, MAX_LINES, MAX_QUANTITY, todayUtc } from "../sales/create-order-schema";
 import { userState, type Draft } from "../state/user-state";
-import { getTenant, type TenantContext } from "../tenant";
+import { publishEvents } from "../events/publish";
+import { getTenant, tenantEnvelope, type TenantContext } from "../tenant";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { writeLimit } from "./write-limit";
 
@@ -227,7 +228,15 @@ export function registerDraftOrderTools(server: McpServer): void {
       let result;
       try {
         result = await forTenant(tenant, (client) =>
-          saveOrder(client, tenant.orgId, { customerId, orderDate: date, items: draft.lines, draftId: draft.draftId }),
+          saveOrder(client, tenant.orgId, {
+            customerId,
+            orderDate: date,
+            items: draft.lines,
+            draftId: draft.draftId,
+            // Step 15: same events as create_order. A second submit of the same
+            // draft returns the first order and records nothing new.
+            events: { envelope: tenantEnvelope(tenant), orderCreated: true },
+          }),
         );
       } catch (err) {
         // The connection can drop after the database committed, so don't claim
@@ -240,6 +249,9 @@ export function registerDraftOrderTools(server: McpServer): void {
         const missing = result.problem === "customer_not_found" ? `customer ${customerId}` : `product ${result.productIds.join(", ")}`;
         return toolError(`Nothing was saved: there is no ${missing} in your company any more. Fix the draft (clear_draft, then add_to_draft) and submit again.`);
       }
+
+      // Committed: announce the new outbox rows (none if alreadySaved).
+      await publishEvents(tenantEnvelope(tenant), result.eventIds);
 
       // Only now is the draft cleared. If this fails the order is still saved,
       // and the next submit_draft finds it and clears the draft.
