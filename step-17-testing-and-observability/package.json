@@ -10,6 +10,8 @@
     "build": "npm run build:widgets && cf build",
     "deploy": "npm run build:widgets && cf deploy",
     "test": "npm run build:widgets && vitest run",
+    "test:unit": "npm run build:widgets && vitest run test/unit",
+    "test:integration": "npm run build:widgets && vitest run --exclude \"test/unit/**\"",
     "typecheck": "cf workers types && tsc && tsc -p widgets",
     "db:migrate": "node --env-file=.env.migrations scripts/migrate.ts",
     "db:migrate:all": "node --env-file=.env.migrations scripts/migrate-all.ts",
