@@ -1,0 +1,119 @@
+/*
+  Shared look for every Stockroom widget.
+
+  The host (Claude, ChatGPT, ...) sends its own colours, fonts and radii as
+  CSS variables, and useHostStyles() puts them on <html>. Every value below
+  reads the host's variable first, so a widget looks like it belongs to the
+  app it sits in. The second value is our fallback for a host that sends
+  none: a cool, quiet ledger palette, light and dark.
+*/
+:root {
+  color-scheme: light;
+  --sr-bg: var(--color-background-primary, #ffffff);
+  --sr-bg-raised: var(--color-background-secondary, #f4f6f8);
+  --sr-ink: var(--color-text-primary, #1c2430);
+  --sr-muted: var(--color-text-secondary, #5e6b7a);
+  --sr-rule: var(--color-border-tertiary, #e3e7ec);
+  --sr-rule-strong: var(--color-border-secondary, #c9d0d8);
+  --sr-accent: var(--color-text-info, #2f5d8c);
+  --sr-danger: var(--color-text-danger, #a23b2a);
+  --sr-ring: var(--color-ring-primary, #2f5d8c);
+  --sr-radius: var(--border-radius-md, 6px);
+  --sr-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  --sr-size: var(--font-text-sm-size, 13px);
+  --sr-size-lg: var(--font-text-md-size, 15px);
+}
+
+/* The host says dark: our fallbacks follow. Host variables, when sent, win anyway. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sr-bg: var(--color-background-primary, #1a2029);
+  --sr-bg-raised: var(--color-background-secondary, #212834);
+  --sr-ink: var(--color-text-primary, #e6eaf0);
+  --sr-muted: var(--color-text-secondary, #9aa6b5);
+  --sr-rule: var(--color-border-tertiary, #2c3542);
+  --sr-rule-strong: var(--color-border-secondary, #3b4656);
+  --sr-accent: var(--color-text-info, #7fa8d6);
+  --sr-danger: var(--color-text-danger, #e58b7a);
+  --sr-ring: var(--color-ring-primary, #7fa8d6);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--sr-bg);
+  color: var(--sr-ink);
+  font-family: var(--sr-font);
+  font-size: var(--sr-size);
+  line-height: 1.45;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sr-ring);
+  outline-offset: 2px;
+}
+
+/* Read by screen readers, hidden on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* The one filled button on a screen (saving an order). It uses the host's
+   "inverse" colours, which are a strong neutral in every theme, so it never
+   fights the host's own accent. */
+:root {
+  --sr-solid: var(--color-background-inverse, #1c2430);
+  --sr-on-solid: var(--color-text-inverse, #ffffff);
+}
+:root[data-theme="dark"] {
+  --sr-solid: var(--color-background-inverse, #e6eaf0);
+  --sr-on-solid: var(--color-text-inverse, #1a2029);
+}
+
+.sr-button {
+  padding: 7px 14px;
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-raised);
+  cursor: pointer;
+}
+.sr-button:hover:not(:disabled) {
+  border-color: var(--sr-accent);
+}
+.sr-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.sr-button--solid {
+  border-color: var(--sr-solid);
+  background: var(--sr-solid);
+  color: var(--sr-on-solid);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-button--solid:hover:not(:disabled) {
+  border-color: var(--sr-solid);
+  opacity: 0.9;
+}
