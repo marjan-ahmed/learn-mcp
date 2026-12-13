@@ -1,0 +1,47 @@
+-- 0011: the vector index (book lesson 19.15).
+--
+-- 0010 deliberately shipped WITHOUT one, and said why: with a few dozen
+-- passages per company the database finds the nearest by looking at every row
+-- OF THAT COMPANY, which is both exact and fast. This file adds the index
+-- anyway, because the question is not "is there an index" but "does the
+-- planner choose it, and does it help" - measured with EXPLAIN (prompt 8).
+--
+-- What HNSW is. Hierarchical Navigable Small World: a graph where each
+-- vector is linked to its nearest neighbours, searched from a random entry
+-- point and refined over a few passes. Instead of comparing the query with
+-- every row (what the sort above does), it walks a few hundred edges.
+-- Cosine distance is what `vector_cosine_ops` indexes, because that is the
+-- operator the search SQL uses (`<=>`): an index on the wrong operator class
+-- is never used by the query.
+--
+-- When it starts to matter. The crossover is the size of the CANDIDATE SET,
+-- not of the table. Every search here filters `org_id = $1` first, so:
+--
+--   a company with dozens of passages   -> the btree (0010's
+--      policy_passages_document_idx) narrows to its rows, and sorting them
+--      costs microseconds. The graph would be slower. EXPLAIN shows
+--      "Sort Method: top-N heapsort", which is the planner telling you it
+--      never needed an index.
+--   a company with thousands            -> sorting thousands of 1,024-wide
+--      vectors per query stops being free, and the index wins. Rule of
+--      thumb: build it when one company's passage count reaches ~10,000, or
+--      when EXPLAIN shows the sort dominating the plan - whichever comes
+--      first. Measure; don't assume.
+--
+-- Cost of having it. HNSW keeps every vector again plus its graph links, so
+-- the index is roughly as large as the vector column itself: for 1,000
+-- passages, about 4 MB of vectors and about another 4 MB of index. Writes
+-- pay a little more (the graph is updated on insert), which is why this is a
+-- separate migration from 0010 rather than something bolted onto every insert.
+--
+-- One index, not one per company: the index spans every company's passages,
+-- and the query still narrows to its own rows. A per-company index would be
+-- one index per tenant, which is a maintenance bill with no benefit.
+--
+-- Products are NOT indexed here. find_products searches ten rows per company;
+-- a graph over ten rows is overhead with nothing to save. The day the catalog
+-- holds thousands of products, add the same index on
+-- products.description_embedding - and check EXPLAIN first, as above.
+CREATE INDEX IF NOT EXISTS policy_passages_embedding_idx
+  ON policy_passages
+  USING hnsw (embedding vector_cosine_ops);

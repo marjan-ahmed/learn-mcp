@@ -1,0 +1,239 @@
+# Step 18: the checks every push to step 18 must pass.
+#
+#   1. scripts/check-architecture.sh: the boundaries in ARCHITECTURE.md.
+#   2. The typecheck.
+#   3. The whole Vitest suite in the Workers runtime: unit, integration,
+#      cross-tenant and security tests.
+#
+# Why Postgres service containers and not a Neon branch: CI needs no secrets,
+# no network and no Cloudflare login, so a fork runs it without setup, and no
+# connection string is ever stored in GitHub. The schema is plain Postgres
+# plus pgvector, so every migration, row-level security policy and the
+# connector role (no BYPASSRLS) run here exactly as they do on Neon.
+#
+# Like Neon, the migrations run as an owner that is NOT a superuser
+# (neondb_owner, a member of neon_superuser). A superuser skips privilege
+# checks, so the tests that prove even the owner can't TRUNCATE a business
+# table, and that the connector role isn't in neon_superuser, would fail.
+# Two databases: the shared one, and a second standing in for an enterprise
+# company's dedicated database, so the tenant router's tests run too.
+name: step 18 CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+
+    services:
+      postgres:
+        # pgvector, because migration 0010 runs CREATE EXTENSION vector.
+        image: pgvector/pgvector:pg17
+        env:
+          # Passwordless on purpose: 0006 creates the connector role with no
+          # password (a migration is committed to a public repo), so the
+          # container authenticates with trust. The role still has no
+          # BYPASSRLS, the property row-level security depends on.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # The container's superuser: only to set up roles and databases.
+      ADMIN_URL: postgresql://postgres@localhost:5432/postgres
+      # The OWNER (not a superuser, as on Neon) runs the migrations; the tests
+      # use it to inspect roles.
+      OWNER_URL: postgresql://neondb_owner@localhost:5432/stockroom
+      ENTERPRISE_OWNER_URL: postgresql://neondb_owner@localhost:5432/stockroom_enterprise
+      # The CONNECTOR role the Worker's queries run as. Miniflare refuses a
+      # Hyperdrive address with no password, so these carry a placeholder the
+      # container never checks (trust auth). Not a secret.
+      APP_URL: postgresql://stockroom_app:trust-auth-not-checked@localhost:5432/stockroom
+      ENTERPRISE_APP_URL: postgresql://stockroom_app:trust-auth-not-checked@localhost:5432/stockroom_enterprise
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # First and fastest: a change that crosses a boundary fails here.
+      - name: Architecture check
+        run: npm run check:architecture
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The same two git-ignored files a learner fills in by hand
+      # (.env.example), written from the variables above.
+      - name: Point the step at the service container
+        run: |
+          # The roles Neon gives every project: neon_superuser (no login) and
+          # the owner, a member of it with CREATEROLE, CREATEDB and BYPASSRLS
+          # (the tests read across companies as the owner), but no SUPERUSER.
+          psql "$ADMIN_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neon_superuser NOLOGIN CREATEDB CREATEROLE;
+          CREATE ROLE neondb_owner LOGIN CREATEDB CREATEROLE BYPASSRLS IN ROLE neon_superuser;
+          CREATE DATABASE stockroom OWNER neondb_owner;
+          CREATE DATABASE stockroom_enterprise OWNER neondb_owner;
+          SQL
+          # pgvector, installed by the superuser as on Neon: migration 0010's
+          # CREATE EXTENSION IF NOT EXISTS then finds it, and its functions
+          # stay callable by stockroom_app.
+          for db in stockroom stockroom_enterprise; do
+            psql "postgresql://postgres@localhost:5432/$db" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION vector"
+          done
+          echo "DATABASE_URL=$OWNER_URL" > .env.migrations
+          echo "ENTERPRISE_DATABASE_URLS=$ENTERPRISE_OWNER_URL" >> .env.migrations
+          echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$APP_URL" > .env
+          echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=$ENTERPRISE_APP_URL" >> .env
+
+      - name: Apply the Postgres migrations to both databases
+        run: npm run db:migrate:all
+
+      - name: Tests (Vitest in the Workers runtime)
+        run: npm test
+
+  # Build once, check that build, and deploy exactly that build (book 17.8,
+  # developers.cloudflare.com/cf/ci/). Nothing is uploaded unless the push is to
+  # main AND the repository variable DEPLOY_ENABLED is "true", so a fork without
+  # Cloudflare secrets stays green. The Worker's own secrets live in Cloudflare
+  # (cf workers secrets update), never here.
+  staging:
+    needs: check
+    runs-on: ubuntu-latest
+    # One release at a time, so two merges cannot race each other onto staging.
+    concurrency: step-18-staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build for staging
+        run: |
+          npm run build:widgets
+          npx cf build --mode staging
+
+      - name: Check the build (no credentials needed)
+        run: npx cf deploy --prebuilt --dry-run
+
+      - name: Deploy that build to staging
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+        run: npx cf deploy --prebuilt --mode staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # The release gate (step 17's eval script) against the staging server that was
+  # just deployed. Below evals/baseline.json, this job fails and production is
+  # never offered for approval. EVAL_MCP_TOKEN lasts an hour: run
+  # `npm run eval:token`, update the secret, then "Re-run failed jobs".
+  evals:
+    needs: staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Evals against staging (blocks the release if the pass rate drops)
+        run: npm run evals:gate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+          EVAL_MCP_URL: https://learn-mcp-step-18-staging.marjan-ahmed.workers.dev/mcp
+
+      - name: Keep the eval tables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: step-18-deploy-and-test/evals/results/
+          if-no-files-found: ignore
+
+  # The manual approval is the "production" environment's Required reviewers
+  # rule (repository Settings -> Environments). Set that rule first, THEN set
+  # the repository variable PRODUCTION_ENABLED to "true": without the rule,
+  # GitHub would deploy without asking anyone.
+  production:
+    needs: evals
+    if: vars.PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: step-18-production
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build for production
+        run: |
+          npm run build:widgets
+          npx cf build --mode production
+
+      - name: Check the build
+        run: npx cf deploy --prebuilt --dry-run
+
+      - name: Deploy that build to production
+        run: npx cf deploy --prebuilt --mode production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
