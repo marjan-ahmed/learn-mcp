@@ -19,7 +19,10 @@
     "embed": "node --env-file=.env.migrations scripts/embed-policies.ts",
     "tenant:set-tier": "node --env-file=.env.migrations scripts/set-tenant-tier.ts",
     "sso:register": "node --env-file=.env scripts/register-sso-provider.ts",
-    "eval:retrieval": "npm run build:widgets && vitest run evals/retrieval.test.ts"
+    "eval:token": "node --env-file-if-exists=.env.evals scripts/eval-token.ts",
+    "evals": "node --env-file=.env.evals scripts/evals.ts",
+    "eval:retrieval": "npm run build:widgets && vitest run evals/retrieval.test.ts",
+    "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
@@ -39,6 +42,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
     "@cloudflare/vite-plugin": "2.0.2",
     "@cloudflare/vitest-plugin": "1.11.2",
     "@types/node": "26.6.11",
