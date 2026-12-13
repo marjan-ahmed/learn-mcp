@@ -101,7 +101,7 @@ describe("redact()", () => {
   it.each([
     ["postgresql://u:p4ss@host.neon.tech/db", "<connection-string>"],
     ["Authorization: Bearer abcdefghijklmnop", "Bearer <token>"],
-    ["key whsec_MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0", "<whsec-secret>"],
+    ["key whsec_FAKESECRET_MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0", "<whsec-secret>"],
     ["password=hunter2 failed", "password=<redacted>"],
     ["user buyer@private.example not found", "<email>"],
     ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXZhbHVl", "<jwt>"],
