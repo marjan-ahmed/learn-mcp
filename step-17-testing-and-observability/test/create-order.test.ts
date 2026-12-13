@@ -120,7 +120,7 @@ describe("create_order", () => {
     const noCustomer = await callTool("create_order", { customer_id: 999, items: [{ product_id: 1, quantity: 1 }] });
     expect(noCustomer.isError).toBe(true);
     expect(noCustomer.content[0]!.text).toContain("Nothing was saved: there is no customer 999 in your company");
-    expect(noCustomer.content[0]!.text).toContain("get_sales_summary");
+    expect(noCustomer.content[0]!.text).toContain("list_orders");
 
     const noProducts = await callTool("create_order", { customer_id: 1, items: [{ product_id: 1, quantity: 1 }, { product_id: 77, quantity: 1 }, { product_id: 88, quantity: 1 }] });
     expect(noProducts.isError).toBe(true);

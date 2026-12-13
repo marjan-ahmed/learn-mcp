@@ -43,7 +43,15 @@ export default defineConfig(({ mode }) => {
       // company sign-in in step-04-auth/dev/acme-idp, also on workers.dev):
       // Cloudflare answers same-account workers.dev requests from a Worker with a 404.
       compatibilityFlags: ["global_fetch_strictly_public"],
-      observability: { enabled: true },
+      // Step 17: Workers Logs (our JSON lines, queryable by field) and traces
+      // (automatic spans plus ours from src/observability.ts), both stored by
+      // Cloudflare and kept for every request. At real traffic, lower the
+      // sampling rates (0.1 keeps one request in ten) to stay in the free quota.
+      observability: {
+        enabled: true,
+        logs: { enabled: true, invocationLogs: true, headSamplingRate: 1 },
+        traces: { enabled: true, headSamplingRate: 1 },
+      },
 
       // The classes this Worker exports to Cloudflare. UserState keeps one user's
       // state (src/state/user-state.ts) in the object's own SQLite storage. This

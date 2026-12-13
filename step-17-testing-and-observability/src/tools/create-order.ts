@@ -26,7 +26,7 @@ const inputSchema = z.strictObject({
     .number()
     .int()
     .positive()
-    .describe("The customer's id in the user's company. Find it with get_sales_summary (group_by customer) or list_orders; never guess one."),
+    .describe("The customer's id in the user's company. Use the id the user gave; for a name, find it in list_orders rows. Never guess one."),
   order_date: z.iso
     .date()
     .optional()
@@ -34,7 +34,7 @@ const inputSchema = z.strictObject({
   items: z
     .array(
       z.strictObject({
-        product_id: z.number().int().positive().describe("The product's id. Find it with get_sales_summary (group_by product)."),
+        product_id: z.number().int().positive().describe("The product's id. Use the id the user gave; for a name, find it with find_products."),
         quantity: z.number().int().min(1).max(MAX_QUANTITY).describe(`How many units, 1 to ${MAX_QUANTITY}.`),
       }),
     )
@@ -56,7 +56,8 @@ export function registerCreateOrder(server: McpServer): void {
       description:
         "Records a new sales order for one of the signed-in user's own customers: the customer, an optional date (default today) and the products with quantities. " +
         "Use it only when the user clearly asks to record, place, enter or add an order ('record an order for Amna Traders: 5 label printers'), and confirm the customer and lines with them first, because each call creates a new order (calling it twice records two orders). " +
-        "Look up customer and product ids with get_sales_summary (group_by customer or product) or list_orders; never invent them. " +
+        "If the user is still building the order over several messages ('start an order', 'add 3 more later'), use add_to_draft instead. " +
+        "If the user gave the ids, don't look them up first: confirm the ids and quantities with the user and use them as given (an unknown id is refused and nothing is saved, and the result shows the names). If they gave names, find products with find_products and customers with list_orders; never invent ids. " +
         "Each line is charged the product's current catalog price, copied onto the order, so later price changes never alter it; the order and all its lines are saved together or not at all. " +
         "Where the AI app can display it, the result appears as a receipt with a form beside it, so the user can record further orders themselves without asking you. " +
         "Don't use it to look at existing orders (list_orders) or to total sales (get_sales_summary). " +
@@ -124,12 +125,12 @@ export function registerCreateOrder(server: McpServer): void {
       // so the answer never reveals what other companies have.
       if (!result.ok && result.problem === "customer_not_found") {
         return toolError(
-          `Nothing was saved: there is no customer ${customer_id} in your company. Look up the right customer_id with get_sales_summary (group_by customer) or list_orders, then call create_order again.`,
+          `Nothing was saved: there is no customer ${customer_id} in your company. Look up the right customer_id in list_orders, then call create_order again.`,
         );
       }
       if (!result.ok) {
         return toolError(
-          `Nothing was saved: there is no product ${result.productIds.join(", ")} in your company. Look up the right product_id with get_sales_summary (group_by product), then call create_order again.`,
+          `Nothing was saved: there is no product ${result.productIds.join(", ")} in your company. Look up the right product_id with find_products, then call create_order again.`,
         );
       }
 

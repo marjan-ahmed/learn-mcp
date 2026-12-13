@@ -7,6 +7,7 @@ import { companyEvents } from "./company-events";
 import { EventsMessageSchema, type DeliverMessage, type PublishMessage } from "./message";
 import { loadEvent, markPublished } from "./outbox";
 import { checkWebhookUrl, postSigned, type Fetcher, type Resolver } from "./webhook";
+import { withSpan } from "../observability";
 
 // The events queue's consumer (step 15). Cloudflare calls it with batches from
 // learn-mcp-step-17-events and from its dead-letter queue.
@@ -93,7 +94,7 @@ async function publish(msg: PublishMessage): Promise<Outcome> {
   if (subscriptions.length > 0) {
     const messages: { body: DeliverMessage }[] = subscriptions.map((subscriptionId) => ({ body: { kind: "deliver", envelope, eventId, subscriptionId } }));
     // sendBatch takes up to 100 messages a call.
-    for (let i = 0; i < messages.length; i += 100) await env.EVENTS.sendBatch(messages.slice(i, i + 100));
+    for (let i = 0; i < messages.length; i += 100) await withSpan("queue.send", { "queue.name": "events", "queue.messages": messages.slice(i, i + 100).length }, () => env.EVENTS.sendBatch(messages.slice(i, i + 100)));
   }
 
   // Only after the deliver messages are on the queue: if the sends above fail,

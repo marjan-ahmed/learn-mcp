@@ -9,6 +9,7 @@ import { getTenant } from "../tenant";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { requireAdmin } from "./require-admin";
 import { writeLimit } from "./write-limit";
+import { withSpan } from "../observability";
 
 // An admin's approval of a built report. This tool does not publish: it checks
 // the caller and the run, then sends the event the Workflow is waiting for. The
@@ -91,7 +92,7 @@ export function registerApproveReport(server: McpServer): void {
 
       try {
         const approval: Approval = { approverId: tenant.userId };
-        await (await env.SALES_REPORT.get(run_id)).sendEvent({ type: APPROVAL_EVENT, payload: approval });
+        await withSpan("workflow.send_event", { "workflow.name": "sales-report", "workflow.instance_id": run_id, "workflow.event": APPROVAL_EVENT }, async () => (await env.SALES_REPORT.get(run_id)).sendEvent({ type: APPROVAL_EVENT, payload: approval }));
       } catch (err) {
         console.error(JSON.stringify({ event: "report_approval_failed", reportId: run_id, ...safeDbErrorFields(err) }));
         return toolError("The approval could not be delivered to the report's background job. Try approve_report again in a moment.");

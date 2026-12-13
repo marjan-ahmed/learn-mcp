@@ -1,0 +1,175 @@
+[
+  {
+    "id": 1,
+    "role": "manager",
+    "prompt": "Show me all the orders we took last month.",
+    "expected": "list_orders",
+    "chosen": "list_orders",
+    "args": {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "limit": 50
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 2,
+    "role": "staff",
+    "prompt": "How have our sales gone month by month this year? A chart would be great.",
+    "expected": "get_sales_summary",
+    "chosen": "get_sales_summary",
+    "args": {
+      "group_by": "month",
+      "from": "2026-01-01",
+      "to": "2026-12-13",
+      "limit": 12
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 3,
+    "role": "manager",
+    "prompt": "Who were our biggest customers this year?",
+    "expected": "answer_business_question or get_sales_summary",
+    "chosen": "get_sales_summary",
+    "args": {
+      "group_by": "customer",
+      "from": "2026-01-01",
+      "to": "2026-12-13"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 4,
+    "role": "manager",
+    "prompt": "Which products are barely selling? I want to clear some shelf space.",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "slow_moving_products"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 9,
+    "role": "manager",
+    "prompt": "What tables and columns are in our sales database?",
+    "expected": "describe_schema",
+    "chosen": "describe_schema",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 11,
+    "role": "staff",
+    "prompt": "A customer got a damaged delivery. What's our policy on returns for damaged goods?",
+    "expected": "search_sales_policy",
+    "chosen": "search_sales_policy",
+    "args": {
+      "question": "What is our policy on returns for damaged goods?"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 13,
+    "role": "staff",
+    "prompt": "Do we sell anything for keeping drinks cold?",
+    "expected": "find_products",
+    "chosen": "find_products",
+    "args": {
+      "search": "keeping drinks cold"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 24,
+    "role": "manager",
+    "prompt": "Who is on my team, and who are the admins?",
+    "expected": "list_company_members",
+    "chosen": "list_company_members",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 25,
+    "role": "staff",
+    "prompt": "Which companies am I a member of?",
+    "expected": "list_my_companies",
+    "chosen": "list_my_companies",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 26,
+    "role": "staff",
+    "prompt": "What currency do we report sales in, and when does our fiscal year start?",
+    "expected": "get_company_settings",
+    "chosen": "get_company_settings",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 30,
+    "role": "manager",
+    "prompt": "What's new since this morning?",
+    "expected": "list_recent_events",
+    "chosen": "list_recent_events",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  }
+]

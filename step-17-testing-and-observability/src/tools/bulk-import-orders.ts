@@ -11,6 +11,7 @@ import { tenantEnvelope } from "../tenant/envelope";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 import { requireAdmin } from "./require-admin";
 import { writeLimit } from "./write-limit";
+import { withSpan } from "../observability";
 
 // Starts a bulk import of orders from CSV text and answers at once with an
 // import ID. The orders are written later, in the background, by the Worker's
@@ -119,7 +120,7 @@ export function registerBulkImportOrders(server: McpServer): void {
 
       try {
         for (let i = 0; i < messages.length; i += SEND_CHUNK) {
-          await env.ORDER_IMPORTS.sendBatch(messages.slice(i, i + SEND_CHUNK));
+          await withSpan("queue.send", { "queue.name": "order-imports", "queue.messages": messages.slice(i, i + SEND_CHUNK).length }, () => env.ORDER_IMPORTS.sendBatch(messages.slice(i, i + SEND_CHUNK)));
         }
       } catch (err) {
         console.error(JSON.stringify({ event: "import_send_failed", importId, ...safeDbErrorFields(err) }));

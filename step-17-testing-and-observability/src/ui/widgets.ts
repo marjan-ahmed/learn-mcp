@@ -16,7 +16,7 @@ import taskStatusHtml from "../../dist/widgets/task-status.html";
 export const ORDERS_TABLE_URI = "ui://stockroom/orders-table-v1.html";
 export const SALES_CHART_URI = "ui://stockroom/sales-chart-v1.html";
 export const ORDER_FORM_URI = "ui://stockroom/order-form-v1.html";
-export const TASK_STATUS_URI = "ui://stockroom/task-status-v1.html";
+export const TASK_STATUS_URI = "ui://stockroom/task-status-v2.html";
 
 // Every widget page is the same static file for every company: it holds no
 // data at all. Data reaches it only through tool results, and every tool call

@@ -26,6 +26,7 @@ import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
 import { registerUpdateCompanySettings } from "./tools/update-company-settings";
 import { attachEvents } from "./events/handlers";
 import { argKeysOf, auditCaller, classify, writeAudit } from "./audit";
+import { errorType, withSpan } from "./observability";
 import { verifyRequestState } from "./confirm";
 import type { RateKind } from "./state/user-state";
 import { rateLimit } from "./tools/rate-limit";
@@ -86,7 +87,10 @@ function limitAndAudit(server: McpServer): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (server as any).registerTool = (name: string, config: any, handler: (...a: unknown[]) => unknown) => {
     const kinds: RateKind[] = [...(config?.annotations?.readOnlyHint === true ? (["read"] as const) : []), ...(EXTRA_LIMITS[name] ? [EXTRA_LIMITS[name]] : [])];
-    const wrapped = async (...a: unknown[]) => {
+    // Step 17: the whole call is one span, "tool <name>", so the database,
+    // queue and Workflow spans inside it show up under the tool that made them.
+    const wrapped = (...a: unknown[]) => withSpan(`tool ${name}`, { "mcp.tool": name }, () => run(...a));
+    const run = async (...a: unknown[]) => {
       const started = Date.now();
       const row = {
         ...auditCaller(),
@@ -104,7 +108,7 @@ function limitAndAudit(server: McpServer): void {
         }
         if (result === undefined) result = await handler(...a);
       } catch (err) {
-        await writeAudit({ ...row, outcome: "error", code: "exception", durationMs: Date.now() - started });
+        await writeAudit({ ...row, outcome: "error", code: "exception", errorType: errorType(err), durationMs: Date.now() - started });
         throw err;
       }
       await writeAudit({ ...row, ...classify(result), durationMs: Date.now() - started });

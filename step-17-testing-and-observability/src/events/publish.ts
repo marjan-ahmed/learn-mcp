@@ -2,6 +2,7 @@ import { redactedMessage } from "../redact";
 import { env } from "cloudflare:workers";
 import type { TenantEnvelope } from "../tenant/envelope";
 import type { PublishMessage } from "./message";
+import { withSpan } from "../observability";
 
 // The step after the COMMIT: tell the events queue that new outbox rows exist.
 //
@@ -20,7 +21,7 @@ export async function publishEvents(envelope: TenantEnvelope, eventIds: string[]
   if (eventIds.length === 0) return;
   const messages: { body: PublishMessage }[] = eventIds.map((eventId) => ({ body: { kind: "publish", envelope, eventId } }));
   try {
-    await env.EVENTS.sendBatch(messages);
+    await withSpan("queue.send", { "queue.name": "events", "queue.messages": messages.length }, () => env.EVENTS.sendBatch(messages));
   } catch (err) {
     console.error(
       JSON.stringify({

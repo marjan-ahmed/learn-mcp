@@ -1,0 +1,496 @@
+[
+  {
+    "id": 1,
+    "role": "manager",
+    "prompt": "Show me all the orders we took last month.",
+    "expected": "list_orders",
+    "chosen": "list_orders",
+    "args": {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "limit": 50
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 2,
+    "role": "staff",
+    "prompt": "How have our sales gone month by month this year? A chart would be great.",
+    "expected": "get_sales_summary",
+    "chosen": "get_sales_summary",
+    "args": {
+      "group_by": "month",
+      "from": "2026-01-01",
+      "to": "2026-12-13",
+      "limit": 12
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 3,
+    "role": "manager",
+    "prompt": "Who were our biggest customers this year?",
+    "expected": "answer_business_question or get_sales_summary",
+    "chosen": "get_sales_summary",
+    "args": {
+      "group_by": "customer",
+      "from": "2026-01-01",
+      "to": "2026-12-13"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 4,
+    "role": "manager",
+    "prompt": "Which products are barely selling? I want to clear some shelf space.",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "slow_moving_products",
+      "limit": 10
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 5,
+    "role": "staff",
+    "prompt": "Which customers haven't bought anything from us in a while? I'd like to call them.",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "inactive_customers",
+      "limit": 20
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 6,
+    "role": "manager",
+    "prompt": "What's our average order value?",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "average_order_value"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 7,
+    "role": "manager",
+    "prompt": "How much revenue did each city bring in during Q3 2026?",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "revenue_by_city",
+      "from": "2026-07-01",
+      "to": "2026-09-30",
+      "limit": 20
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 8,
+    "role": "staff",
+    "prompt": "Break our revenue down by product category.",
+    "expected": "answer_business_question",
+    "chosen": "answer_business_question",
+    "args": {
+      "question": "revenue_by_category"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 9,
+    "role": "manager",
+    "prompt": "What tables and columns are in our sales database?",
+    "expected": "describe_schema",
+    "chosen": "describe_schema",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 10,
+    "role": "manager",
+    "prompt": "Does the old flat spreadsheet give the same revenue total as the normalized tables?",
+    "expected": "compare_designs",
+    "chosen": "compare_designs",
+    "args": {
+      "question": "revenue_total"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 11,
+    "role": "staff",
+    "prompt": "A customer got a damaged delivery. What's our policy on returns for damaged goods?",
+    "expected": "search_sales_policy",
+    "chosen": "search_sales_policy",
+    "args": {
+      "question": "What is the return policy for damaged goods?"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 12,
+    "role": "staff",
+    "prompt": "Am I allowed to give a customer more than a 10% discount?",
+    "expected": "search_sales_policy",
+    "chosen": "search_sales_policy",
+    "args": {
+      "question": "Can a customer be given a discount of more than 10%?"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 13,
+    "role": "staff",
+    "prompt": "Do we sell anything for keeping drinks cold?",
+    "expected": "find_products",
+    "chosen": "find_products",
+    "args": {
+      "search": "keeping drinks cold"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 14,
+    "role": "staff",
+    "prompt": "Record an order for customer 3: five units of product 2, dated today.",
+    "expected": "create_order",
+    "chosen": "create_order",
+    "args": {
+      "customer_id": 3,
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 5
+        }
+      ],
+      "order_date": "2026-12-13"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 15,
+    "role": "staff",
+    "prompt": "Start a draft order for customer 4 with 2 units of product 7. I'll add more later.",
+    "expected": "add_to_draft",
+    "chosen": "add_to_draft",
+    "args": {
+      "customer_id": 4,
+      "items": [
+        {
+          "product_id": 7,
+          "quantity": 2
+        }
+      ]
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 16,
+    "role": "staff",
+    "prompt": "What's in my draft order right now?",
+    "expected": "view_draft",
+    "chosen": "view_draft",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 17,
+    "role": "staff",
+    "prompt": "The customer confirmed, submit my draft order.",
+    "expected": "submit_draft",
+    "chosen": "submit_draft",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 18,
+    "role": "staff",
+    "prompt": "Scrap my draft order, the customer changed their mind.",
+    "expected": "clear_draft",
+    "chosen": "clear_draft",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 19,
+    "role": "manager",
+    "prompt": "Import these orders:\norder_ref,order_date,customer_id,product_id,quantity\nINV-2001,2026-12-01,1,1,5\nINV-2001,2026-12-01,1,2,2\nINV-2002,2026-12-02,2,3,1",
+    "expected": "bulk_import_orders",
+    "chosen": "bulk_import_orders",
+    "args": {
+      "csv": "order_ref,order_date,customer_id,product_id,quantity\nINV-2001,2026-12-01,1,1,5\nINV-2001,2026-12-01,1,2,2\nINV-2002,2026-12-02,2,3,1"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 20,
+    "role": "manager",
+    "prompt": "Has my import 3f6c2a1e-8b4d-4c2a-9e7f-1a2b3c4d5e6f finished yet?",
+    "expected": "get_import_status",
+    "chosen": "get_import_status",
+    "args": {
+      "import_id": "3f6c2a1e-8b4d-4c2a-9e7f-1a2b3c4d5e6f"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 21,
+    "role": "manager",
+    "prompt": "Build me the full sales report for 2025.",
+    "expected": "generate_sales_report or start_sales_report",
+    "chosen": "generate_sales_report",
+    "args": {
+      "year": 2025
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": null,
+    "note": "",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": 22,
+    "role": "manager",
+    "prompt": "How far along is report run 9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d?",
+    "expected": "get_report_status",
+    "chosen": "get_report_status",
+    "args": {
+      "run_id": "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 23,
+    "role": "manager",
+    "prompt": "I've checked it, approve report run 9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d.",
+    "expected": "approve_report",
+    "chosen": "approve_report",
+    "args": {
+      "run_id": "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 24,
+    "role": "manager",
+    "prompt": "Who is on my team, and who are the admins?",
+    "expected": "list_company_members",
+    "chosen": "list_company_members",
+    "args": {
+      "limit": 100
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 25,
+    "role": "staff",
+    "prompt": "Which companies am I a member of?",
+    "expected": "list_my_companies",
+    "chosen": "list_my_companies",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 26,
+    "role": "staff",
+    "prompt": "What currency do we report sales in, and when does our fiscal year start?",
+    "expected": "get_company_settings",
+    "chosen": "get_company_settings",
+    "args": {},
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 27,
+    "role": "manager",
+    "prompt": "Switch our reporting currency to Pakistani rupees.",
+    "expected": "update_company_settings",
+    "chosen": "update_company_settings",
+    "args": {
+      "currency": "PKR"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 28,
+    "role": "manager",
+    "prompt": "Invite ali.raza@example.com to the company as a regular member.",
+    "expected": "invite_member",
+    "chosen": "invite_member",
+    "args": {
+      "email": "ali.raza@example.com",
+      "role": "member"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 29,
+    "role": "manager",
+    "prompt": "Sara left us last week. Remove sara.khan@example.com from the company.",
+    "expected": "remove_member",
+    "chosen": "remove_member",
+    "args": {
+      "email": "sara.khan@example.com"
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "id": 30,
+    "role": "manager",
+    "prompt": "What's new since this morning?",
+    "expected": "list_recent_events",
+    "chosen": "list_recent_events",
+    "args": {
+      "limit": 50
+    },
+    "toolOk": true,
+    "argsOk": true,
+    "argProblems": [],
+    "widgetOk": true,
+    "note": "",
+    "model": "claude-haiku-5-5"
+  }
+]

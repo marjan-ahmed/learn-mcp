@@ -31,6 +31,10 @@
 .ts-lists ol { margin: 0; padding: 0; list-style: none; }
 .ts-lists li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-block-end: 1px solid var(--sr-rule); font-variant-numeric: tabular-nums; }
 
+.ts-input {
+  padding: 5px 8px; border: 1px solid var(--sr-rule); border-radius: var(--sr-radius);
+  background: var(--sr-bg); color: var(--sr-ink); font: inherit;
+}
 .ts-button {
   padding: 6px 12px; border: 1px solid var(--sr-accent); border-radius: var(--sr-radius);
   background: var(--sr-accent); color: var(--sr-bg); cursor: pointer;

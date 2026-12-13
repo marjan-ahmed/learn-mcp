@@ -4,6 +4,7 @@ import { safeDbErrorFields, salesDbUnavailable, toolError, type ToolError } from
 import type { TenantContext } from "../tenant";
 import { tenantEnvelope } from "../tenant/envelope";
 import type { SalesReportParams } from "./params";
+import { withSpan } from "../observability";
 
 // Starts a sales report run: saves the reports row, then creates the Workflow
 // instance with the same ID. Shared by start_sales_report (step 13's tool, kept
@@ -51,7 +52,7 @@ export async function startReport(tenant: TenantContext, year: number): Promise<
     // The envelope comes from the verified token, never from tool input.
     const params: SalesReportParams = { envelope: tenantEnvelope(tenant), reportId, year };
     try {
-      await env.SALES_REPORT.create({ id: reportId, params });
+      await withSpan("workflow.create", { "workflow.name": "sales-report", "workflow.instance_id": reportId }, () => env.SALES_REPORT.create({ id: reportId, params }));
     } catch (err) {
       console.error(JSON.stringify({ event: "report_start_failed", reportId, ...safeDbErrorFields(err) }));
       await forTenant(tenant, (client) =>

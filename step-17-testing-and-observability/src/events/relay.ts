@@ -6,6 +6,7 @@ import { resolveTenantConfig } from "../tenant/config";
 import { safeDbErrorFields } from "../tools/errors";
 import type { PublishMessage } from "./message";
 import { OUTBOX_SQL, RETENTION_DAYS } from "./outbox";
+import { withSpan } from "../observability";
 
 // The outbox relay, run every minute by the cron trigger (cloudflare.config.ts).
 //
@@ -54,7 +55,7 @@ export async function runOutboxRelay(): Promise<{ companies: number; republished
       const messages: { body: PublishMessage }[] = rows.map((r) => ({
         body: { kind: "publish", envelope: { orgId, userId: r.user_id, requestId: r.request_id }, eventId: r.event_id },
       }));
-      await env.EVENTS.sendBatch(messages);
+      await withSpan("queue.send", { "queue.name": "events", "queue.messages": messages.length }, () => env.EVENTS.sendBatch(messages));
       republished += rows.length;
       // The messages keep the envelope of the person who recorded each event,
       // as the event's author; the relay grants them nothing. The consumer

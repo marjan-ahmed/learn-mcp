@@ -7,6 +7,7 @@ import { forTenant } from "../db/tenant";
 import type { SalesReport } from "../reports/steps";
 import { getTenant } from "../tenant";
 import { salesDbUnavailable, toolError } from "./errors";
+import { withSpan } from "../observability";
 
 // How a report run is going, and a short summary once it is built. It only
 // reads, and only the caller's company's runs: any member of the company may
@@ -59,7 +60,7 @@ export function summarize(report: SalesReport) {
 // For a run the row says is unfinished: did the instance die without writing why?
 export async function diedSilently(runId: string): Promise<boolean> {
   try {
-    const { status } = await (await env.SALES_REPORT.get(runId)).status();
+    const { status } = await withSpan("workflow.status", { "workflow.name": "sales-report", "workflow.instance_id": runId }, async () => (await env.SALES_REPORT.get(runId)).status());
     return status === "errored" || status === "terminated";
   } catch {
     // No answer from Workflows is not proof of anything.

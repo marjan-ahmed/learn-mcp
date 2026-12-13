@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { withClient } from "./client";
+import { withSpan } from "../observability";
 
 // The ONE way tools reach the business tables (book lessons 19.8 and 19.9).
 //
@@ -50,19 +51,23 @@ export async function forTenant<T>(ctx: TenantScope, fn: (client: Client) => Pro
   // db/client.ts refuses a name that is not a Hyperdrive binding or is missing
   // from this Worker, so a bad tenants row stops here instead of falling back
   // to the shared database.
-  return withClient(async (client) => {
-    await client.query("BEGIN");
-    try {
-      await client.query("SELECT set_config('app.tenant_id', $1, true)", [ctx.orgId]);
-      const result = await fn(client);
-      await client.query("COMMIT");
-      return result;
-    } catch (err) {
-      // Undo everything, then let the caller decide what to tell the user. The
-      // ROLLBACK can fail too (the connection may be gone); the first error is
-      // the one that matters.
-      await client.query("ROLLBACK").catch(() => {});
-      throw err;
-    }
-  }, ctx.databaseBinding);
+  // Step 17: one span per transaction, with the company and the database it
+  // went to, so a slow or failing query shows up in the trace under its tool.
+  return withSpan("db.transaction", { "db.system": "postgresql", "db.binding": ctx.databaseBinding ?? "HYPERDRIVE", "stockroom.org_id": ctx.orgId }, () =>
+    withClient(async (client) => {
+      await client.query("BEGIN");
+      try {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [ctx.orgId]);
+        const result = await fn(client);
+        await client.query("COMMIT");
+        return result;
+      } catch (err) {
+        // Undo everything, then let the caller decide what to tell the user. The
+        // ROLLBACK can fail too (the connection may be gone); the first error is
+        // the one that matters.
+        await client.query("ROLLBACK").catch(() => {});
+        throw err;
+      }
+    }, ctx.databaseBinding),
+  );
 }

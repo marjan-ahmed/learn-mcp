@@ -8,10 +8,12 @@ import { consentPage, signInPage } from "./auth/pages";
 import { selectCompanyPage } from "./auth/select-company";
 import { CHALLENGE_SCOPES, scopesFromClaims } from "./auth/scopes";
 import { handleEventsQueue } from "./events/consumer";
+import { EVAL_CLIENT_PATH, evalClientDocument } from "./auth/eval-client";
 import { runOutboxRelay } from "./events/relay";
 import { handleImportQueue } from "./imports/consumer";
 import { createServer } from "./server";
 import { resolveTenant } from "./tenant";
+import { withSpan } from "./observability";
 
 // A Durable Object class must be exported from the Worker's entry file, so
 // Cloudflare can create instances of it.
@@ -135,6 +137,8 @@ export default {
     if (pathname === "/select-company" && request.method === "GET") return selectCompanyPage(request);
     // GET shows the invitation; POST is the confirmed join.
     if (pathname === "/accept-invitation") return acceptInvitationPage(request);
+    // Step 17: the eval script's client document (src/auth/eval-client.ts).
+    if (pathname === EVAL_CLIENT_PATH && request.method === "GET") return evalClientDocument(env.BETTER_AUTH_URL);
 
     if (pathname === "/mcp") {
       // CORS preflights carry no token by design, so they skip the check.
@@ -161,11 +165,14 @@ export default {
   // Step 15 adds the events queue and its dead-letter queue: each batch comes
   // from one queue, so route by its name.
   async queue(batch: MessageBatch<unknown>): Promise<void> {
-    if (/-events(-dlq)?$/.test(batch.queue)) {
-      await handleEventsQueue(batch);
-    } else {
-      await handleImportQueue(batch);
-    }
+    // Step 17: one span per batch, named by queue, with its size.
+    await withSpan("queue.consume", { "queue.name": batch.queue, "queue.messages": batch.messages.length }, async () => {
+      if (/-events(-dlq)?$/.test(batch.queue)) {
+        await handleEventsQueue(batch);
+      } else {
+        await handleImportQueue(batch);
+      }
+    });
   },
 
   // Step 15: the cron trigger (every minute) runs the outbox relay, which

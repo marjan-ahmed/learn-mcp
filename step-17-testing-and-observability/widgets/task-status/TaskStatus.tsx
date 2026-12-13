@@ -49,6 +49,11 @@ const LABEL: Record<Status, string> = {
   cancelled: "Cancelled",
 };
 
+// Publishing can't be undone, so the first approve_report call changes
+// nothing: it answers with a one-time code (src/confirm.ts, step 16). The panel
+// keeps the code and asks the admin to type PUBLISH themselves.
+const CODE = /confirmation_token="([A-Z0-9-]+)"/;
+
 // Poll quickly while it works, slowly while it waits for a person.
 const pollMs = (s: Status) => (s === "queued" || s === "running" ? 4_000 : 12_000);
 
@@ -58,6 +63,8 @@ export function TaskStatus() {
   const [report, setReport] = useState<Report | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [approving, setApproving] = useState<"idle" | "sending" | "sent">("idle");
+  const [code, setCode] = useState<string | null>(null);
+  const [word, setWord] = useState("");
 
   const runId = useMemo(() => (result ? runIdOf(result.structuredContent, result) : null), [result]);
 
@@ -97,11 +104,23 @@ export function TaskStatus() {
     if (!app || !runId) return;
     setApproving("sending");
     try {
-      const res = await app.callServerTool({ name: "approve_report", arguments: { run_id: runId } });
+      const args = code ? { run_id: runId, confirmation_token: code, confirm_text: word } : { run_id: runId };
+      const res = await app.callServerTool({ name: "approve_report", arguments: args });
+      const asked = res.isError ? CODE.exec(textOf(res))?.[1] : undefined;
+      if (asked && !code) {
+        setCode(asked);
+        setProblem(null);
+        setApproving("idle");
+        return;
+      }
       if (res.isError) throw new Error(textOf(res) || "The approval wasn't sent.");
+      setCode(null);
       setApproving("sent");
       void refresh();
     } catch (err) {
+      // A refused code is spent: the next click asks for a new one.
+      setCode(null);
+      setWord("");
       setApproving("idle");
       setProblem(err instanceof Error ? err.message : "The approval wasn't sent.");
     }
@@ -162,12 +181,25 @@ export function TaskStatus() {
       ) : null}
 
       {report.status === "awaiting_approval" ? (
-        <p>
-          <button type="button" className="ts-button" disabled={approving !== "idle"} onClick={approve}>
-            {approving === "sent" ? "Approval sent" : approving === "sending" ? "Sending…" : "Approve and publish"}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void approve();
+          }}
+        >
+          {code ? (
+            <p>
+              <label>
+                Publishing can't be undone. Type PUBLISH to confirm:{" "}
+                <input className="ts-input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoFocus />
+              </label>
+            </p>
+          ) : null}
+          <button type="submit" className="ts-button" disabled={approving !== "idle" || (code !== null && word.trim() === "")}>
+            {approving === "sent" ? "Approval sent" : approving === "sending" ? "Sending…" : code ? "Publish" : "Approve and publish"}
           </button>
           <span className="ts-note"> Only a company admin can approve.</span>
-        </p>
+        </form>
       ) : null}
     </section>
   );

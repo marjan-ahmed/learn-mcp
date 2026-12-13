@@ -1,5 +1,7 @@
 import { isPublicRoutableHost } from "@better-auth/core/utils/host";
 import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
+import { env } from "cloudflare:workers";
+import { EVAL_CLIENT_PATH, evalClientDocument } from "./eval-client";
 
 // How our auth server fetches a Client ID Metadata Document (CIMD).
 //
@@ -31,6 +33,12 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 export const fetchClientMetadataResource: ClientMetadataResourceFetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input.toString());
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+
+  // Step 17: the eval script's client document lives on this server. A Worker
+  // can't fetch its own workers.dev URL, so answer it here, without the network.
+  if (url.origin === new URL(env.BETTER_AUTH_URL).origin && url.pathname === EVAL_CLIENT_PATH) {
+    return evalClientDocument(url.origin);
+  }
 
   if (url.protocol !== "https:") {
     throw new TypeError(`Refusing to fetch client metadata over ${url.protocol} (${url.origin})`);

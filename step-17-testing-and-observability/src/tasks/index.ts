@@ -7,6 +7,7 @@ import { APPROVAL_EVENT, type Approval } from "../reports/params";
 import type { SalesReport } from "../reports/steps";
 import { getTenant, type TenantContext } from "../tenant";
 import { diedSilently, summarize } from "../tools/get-report-status";
+import { withSpan } from "../observability";
 
 // MCP Tasks (the extension io.modelcontextprotocol/tasks, spec 2026-07-28) for
 // the sales report Workflow of step 13.
@@ -236,7 +237,7 @@ export function attachTasks(mcp: McpServer): void {
     }
     if (answer.data.action === "accept" && answer.data.content?.approve === true) {
       const approval: Approval = { approverId: tenant.userId };
-      await (await env.SALES_REPORT.get(taskId)).sendEvent({ type: APPROVAL_EVENT, payload: approval });
+      await withSpan("workflow.send_event", { "workflow.name": "sales-report", "workflow.instance_id": taskId, "workflow.event": APPROVAL_EVENT }, async () => (await env.SALES_REPORT.get(taskId)).sendEvent({ type: APPROVAL_EVENT, payload: approval }));
     } else {
       await cancelRun(tenant, row, "Cancelled: the approver chose not to publish it.");
     }

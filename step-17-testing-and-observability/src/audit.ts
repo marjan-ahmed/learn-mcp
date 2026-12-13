@@ -1,5 +1,6 @@
 import { forTenant } from "./db/tenant";
 import { getTenant } from "./tenant";
+import { toolCallLogLine } from "./observability";
 import { safeDbErrorFields } from "./tools/errors";
 
 // Step 16 (SECURITY.md R9): the audit log, one row per tool call, in Neon's
@@ -33,6 +34,8 @@ export type AuditRow = {
   tool: string;
   outcome: Outcome;
   code: string | null;
+  // Step 17: only for the log line (the class of an exception), not stored.
+  errorType?: string;
   argKeys: string[];
   requestId: string;
   durationMs: number;
@@ -69,19 +72,9 @@ export function argKeysOf(args: unknown): string[] {
 // outage into a full outage. The log line has the same fields as the row, so
 // nothing is lost from the Worker's logs either.
 export async function writeAudit(row: AuditRow): Promise<void> {
-  const line = {
-    audit: true,
-    org_id: row.orgId,
-    actor: row.actor,
-    actor_type: row.actorType,
-    tool: row.tool,
-    outcome: row.outcome,
-    code: row.code,
-    arg_keys: row.argKeys,
-    request_id: row.requestId,
-    duration_ms: row.durationMs,
-  };
-  console.log(JSON.stringify(line));
+  // Step 17: the same fields as the row, plus event and error_type, as one
+  // JSON line (src/observability.ts builds it).
+  console.log(JSON.stringify(toolCallLogLine(row)));
   try {
     await forTenant({ orgId: row.orgId, databaseBinding: row.databaseBinding }, (client) =>
       client.query(

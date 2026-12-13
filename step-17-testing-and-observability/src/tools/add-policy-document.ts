@@ -120,29 +120,25 @@ export function registerAddPolicyDocument(server: McpServer): void {
 
       try {
         await forTenant(tenant, async (client) => {
-          await client.query("BEGIN");
-          try {
+          // forTenant already runs this in one transaction with the company set,
+          // so the document and its passages save together or not at all. No
+          // BEGIN/COMMIT here: a second one would end forTenant's transaction early
+          // (ARCHITECTURE.md R1a).
+          await client.query(
+            `INSERT INTO policy_documents (org_id, document_id, title, updated_at)
+             VALUES ($1, $2, $3, now())
+             ON CONFLICT (org_id, document_id) DO UPDATE SET title = EXCLUDED.title, updated_at = now()`,
+            [tenant.orgId, documentId, title ?? documentId],
+          );
+
+          await client.query(`DELETE FROM policy_passages WHERE org_id = $1 AND document_id = $2`, [tenant.orgId, documentId]);
+
+          for (const [index, rule] of rules.entries()) {
             await client.query(
-              `INSERT INTO policy_documents (org_id, document_id, title, updated_at)
-               VALUES ($1, $2, $3, now())
-               ON CONFLICT (org_id, document_id) DO UPDATE SET title = EXCLUDED.title, updated_at = now()`,
-              [tenant.orgId, documentId, title ?? documentId],
+              `INSERT INTO policy_passages (org_id, document_id, line, content, embedding_model, embedding)
+               VALUES ($1, $2, $3, $4, $5, $6::vector(1024))`,
+              [tenant.orgId, documentId, rule.line, rule.content, model, toVector(vectors[index])],
             );
-
-            await client.query(`DELETE FROM policy_passages WHERE org_id = $1 AND document_id = $2`, [tenant.orgId, documentId]);
-
-            for (const [index, rule] of rules.entries()) {
-              await client.query(
-                `INSERT INTO policy_passages (org_id, document_id, line, content, embedding_model, embedding)
-                 VALUES ($1, $2, $3, $4, $5, $6::vector(1024))`,
-                [tenant.orgId, documentId, rule.line, rule.content, model, toVector(vectors[index])],
-              );
-            }
-
-            await client.query("COMMIT");
-          } catch (err) {
-            await client.query("ROLLBACK").catch(() => {});
-            throw err;
           }
         });
       } catch (err) {
