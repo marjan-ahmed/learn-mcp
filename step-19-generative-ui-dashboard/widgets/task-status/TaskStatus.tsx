@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { confirmationCodeIn } from "../shared/confirmation";
 import { FormActions, Notice, Panel, ReportView, StatusLabel, StepList, type ReportSummary } from "../shared/components";
 import { structuredOrThrow, textOf } from "../shared/tool-result";
 import { useStockroomApp } from "../shared/use-stockroom-app";
@@ -46,10 +47,11 @@ const LABEL: Record<Status, string> = {
 // Publishing can't be undone, so the first approve_report call changes
 // nothing: it answers with a one-time code (src/confirm.ts, step 16). The panel
 // keeps the code and asks the admin to type PUBLISH themselves.
-const CODE = /confirmation_token="([A-Z0-9-]+)"/;
+// The code is read by shared/confirmation.ts, from a result or a thrown error.
 
-// Poll quickly while it works, slowly while it waits for a person.
-const pollMs = (s: Status) => (s === "queued" || s === "running" ? 4_000 : 12_000);
+// Poll quickly while it works, slowly while it waits for a person (an
+// approval can take hours, and every poll is a call to the server).
+const pollMs = (s: Status) => (s === "queued" || s === "running" ? 4_000 : 30_000);
 
 export function TaskStatus() {
   const { app, connectError, input, result, cancelled, hostContext } = useStockroomApp("Stockroom report progress");
@@ -99,8 +101,22 @@ export function TaskStatus() {
     setApproving("sending");
     try {
       const args = code ? { run_id: runId, confirmation_token: code, confirm_text: word } : { run_id: runId };
-      const res = await app.callServerTool({ name: "approve_report", arguments: args });
-      const asked = res.isError ? CODE.exec(textOf(res))?.[1] : undefined;
+      let res: Awaited<ReturnType<typeof app.callServerTool>>;
+      try {
+        res = await app.callServerTool({ name: "approve_report", arguments: args });
+      } catch (err) {
+        // A host that throws the "type PUBLISH" answer (ChatGPT): it is the
+        // first step working, not a failure.
+        const thrown = !code && err instanceof Error ? confirmationCodeIn(err.message) : undefined;
+        if (thrown) {
+          setCode(thrown);
+          setProblem(null);
+          setApproving("idle");
+          return;
+        }
+        throw err;
+      }
+      const asked = res.isError ? confirmationCodeIn(textOf(res)) : undefined;
       if (asked && !code) {
         setCode(asked);
         setProblem(null);
@@ -108,6 +124,14 @@ export function TaskStatus() {
         return;
       }
       if (res.isError) throw new Error(textOf(res) || "The approval wasn't sent.");
+      // Step 19: only an answer that says the approval went (or was already
+      // done) counts. A host that answers with its own confirmation form
+      // (input_required) instead would otherwise read as "Approval sent" while
+      // nothing was approved.
+      const sent = (res.structuredContent as { status?: string } | undefined)?.status;
+      if (sent !== "approval_sent" && sent !== "already_published") {
+        throw new Error("This AI app asked for the confirmation in its own way, so nothing was approved here. Ask in the chat to approve the report, and type PUBLISH when it asks.");
+      }
       setCode(null);
       setApproving("sent");
       void refresh();

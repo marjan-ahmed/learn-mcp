@@ -36,6 +36,7 @@ export function registerApproveReport(server: McpServer): void {
         "Approves a built sales report so it gets published. Use it only when the user, after seeing the report with get_report_status, asks to approve it; never approve on your own. " +
         "The report must be in status awaiting_approval. Publishing happens a moment later, so confirm with get_report_status. " +
         "Publishing can't be undone, so the admin must confirm by typing PUBLISH: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). " +
+        "When the first call returns a confirmation_token, follow its text exactly: if the admin already typed PUBLISH for this report, make the second call straight away in the same reply. " +
         "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry.",
       inputSchema,
       outputSchema,

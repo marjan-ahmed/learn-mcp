@@ -301,13 +301,29 @@ async function ask(ctx: ServerContext, spec: ConfirmSpec): Promise<ConfirmOutcom
   await userState(getTenant()).storeConfirmation(code, spec.tool, digest, Date.now() + CONFIRM_TTL_SECONDS * 1000);
   return {
     ok: false,
+    // Step 19, found in the ChatGPT eval: the admin had already typed PUBLISH,
+    // the model made the first call, read "ask the person", and ended its turn
+    // without the second call, so nothing was published until they asked
+    // again. The text now spells out the second call, and says that a word the
+    // person typed for this very action counts. The model still never types
+    // the word itself, and the server still checks the code and the word.
     result: toolError(
       `Nothing has changed yet. ${spec.action} ` +
-        `Ask the person to confirm by typing ${spec.word}; don't type it for them. ` +
-        `If they do, call ${spec.tool} again within ${minutes} minutes with exactly the same arguments plus ` +
-        `confirmation_token="${showCode(code)}" and confirm_text set to what they typed. If they don't, do nothing.`,
+        `The person must confirm by typing ${spec.word}; don't type it for them. ` +
+        `If the person's own message that asked for this was just ${spec.word}, typed by them for this action, that is their confirmation: make the second call now, in this same reply. ` +
+        `Otherwise show them the sentence above, ask them to type ${spec.word}, and make the second call when they do; if they don't, do nothing. ` +
+        `The second call: ${spec.tool} within ${minutes} minutes with ${sameArgs(spec.args)} plus ` +
+        `confirmation_token="${showCode(code)}" and confirm_text set to what they typed.`,
     ),
   };
+}
+
+// The arguments to send again, spelled out when they are short (a run_id, an
+// email) so the model can't get them wrong; a long CSV is just "the same".
+function sameArgs(args: Record<string, unknown>): string {
+  const { confirmation_token: _t, confirm_text: _c, ...rest } = args;
+  const json = JSON.stringify(rest);
+  return json.length <= 300 ? `exactly these arguments ${json}` : "exactly the same arguments as this call";
 }
 
 // The one call every confirming tool makes after its scope, admin and write
