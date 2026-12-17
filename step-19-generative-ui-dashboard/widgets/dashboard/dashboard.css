@@ -1,0 +1,26 @@
+/* Dashboard: one sheet of panels. Panels and their pieces come from
+   ../shared/components.css; this only sets the sheet's own heading. */
+.db {
+  padding: 14px 14px var(--sr-space-4);
+}
+.db-head {
+  margin-block-end: var(--sr-space-5);
+}
+.db-title {
+  margin: 0;
+  font-size: var(--sr-size-lg);
+  font-weight: var(--font-weight-semibold, 600);
+}
+.db-scope {
+  margin: 2px 0 0;
+  color: var(--sr-muted);
+}
+/* An order at or above the company's attention threshold: an underline in
+   the accent, not a colour alone, so it reads in every theme. */
+.db-flag {
+  font-weight: var(--font-weight-semibold, 600);
+  text-decoration: underline;
+  text-decoration-color: var(--sr-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

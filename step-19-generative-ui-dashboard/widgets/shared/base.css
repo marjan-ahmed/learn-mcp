@@ -5,37 +5,51 @@
   CSS variables, and useHostStyles() puts them on <html>. Every value below
   reads the host's variable first, so a widget looks like it belongs to the
   app it sits in. The second value is our fallback for a host that sends
-  none: a cool, quiet ledger palette, light and dark.
+  none: a stockroom palette (shelf-label paper, carton teal), light and dark.
+
+  Step 19: these tokens are the whole theme of the component library
+  (widgets/shared/components). Components use only --sr-* names, never a raw
+  colour or size, so one change here restyles every widget.
 */
 :root {
   color-scheme: light;
   --sr-bg: var(--color-background-primary, #ffffff);
-  --sr-bg-raised: var(--color-background-secondary, #f4f6f8);
-  --sr-ink: var(--color-text-primary, #1c2430);
-  --sr-muted: var(--color-text-secondary, #5e6b7a);
-  --sr-rule: var(--color-border-tertiary, #e3e7ec);
-  --sr-rule-strong: var(--color-border-secondary, #c9d0d8);
-  --sr-accent: var(--color-text-info, #2f5d8c);
+  --sr-bg-raised: var(--color-background-secondary, #f2f5f4);
+  --sr-ink: var(--color-text-primary, #17211f);
+  --sr-muted: var(--color-text-secondary, #586562);
+  --sr-rule: var(--color-border-tertiary, #e0e6e4);
+  --sr-rule-strong: var(--color-border-secondary, #c3cdca);
+  --sr-accent: var(--color-text-info, #1f6b62);
   --sr-danger: var(--color-text-danger, #a23b2a);
-  --sr-ring: var(--color-ring-primary, #2f5d8c);
+  --sr-ring: var(--color-ring-primary, #1f6b62);
   --sr-radius: var(--border-radius-md, 6px);
+  --sr-radius-sm: var(--border-radius-sm, 3px);
   --sr-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  /* The type scale: 12 / 13 / 15 / 24. The host's sizes win where it sends them. */
+  --sr-size-xs: var(--font-text-xs-size, 12px);
   --sr-size: var(--font-text-sm-size, 13px);
   --sr-size-lg: var(--font-text-md-size, 15px);
+  --sr-size-figure: var(--font-heading-lg-size, 24px);
+  /* Spacing steps, so every panel breathes the same way. */
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-space-5: 24px;
 }
 
 /* The host says dark: our fallbacks follow. Host variables, when sent, win anyway. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --sr-bg: var(--color-background-primary, #1a2029);
-  --sr-bg-raised: var(--color-background-secondary, #212834);
-  --sr-ink: var(--color-text-primary, #e6eaf0);
-  --sr-muted: var(--color-text-secondary, #9aa6b5);
-  --sr-rule: var(--color-border-tertiary, #2c3542);
-  --sr-rule-strong: var(--color-border-secondary, #3b4656);
-  --sr-accent: var(--color-text-info, #7fa8d6);
+  --sr-bg: var(--color-background-primary, #161d1c);
+  --sr-bg-raised: var(--color-background-secondary, #1e2826);
+  --sr-ink: var(--color-text-primary, #e4ebe9);
+  --sr-muted: var(--color-text-secondary, #96a5a1);
+  --sr-rule: var(--color-border-tertiary, #2a3533);
+  --sr-rule-strong: var(--color-border-secondary, #3a4845);
+  --sr-accent: var(--color-text-info, #72c2b5);
   --sr-danger: var(--color-text-danger, #e58b7a);
-  --sr-ring: var(--color-ring-primary, #7fa8d6);
+  --sr-ring: var(--color-ring-primary, #72c2b5);
 }
 
 *,
@@ -85,12 +99,12 @@ button {
    "inverse" colours, which are a strong neutral in every theme, so it never
    fights the host's own accent. */
 :root {
-  --sr-solid: var(--color-background-inverse, #1c2430);
+  --sr-solid: var(--color-background-inverse, #17211f);
   --sr-on-solid: var(--color-text-inverse, #ffffff);
 }
 :root[data-theme="dark"] {
-  --sr-solid: var(--color-background-inverse, #e6eaf0);
-  --sr-on-solid: var(--color-text-inverse, #1a2029);
+  --sr-solid: var(--color-background-inverse, #e4ebe9);
+  --sr-on-solid: var(--color-text-inverse, #161d1c);
 }
 
 .sr-button {

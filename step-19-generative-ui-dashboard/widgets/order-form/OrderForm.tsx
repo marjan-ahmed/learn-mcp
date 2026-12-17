@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { MAX_LINES, MAX_QUANTITY, type CreatedOrder } from "../../src/sales/create-order-schema";
 import type { SalesSummaryOutput } from "../../src/sales/summary-schema";
+import { DataTable, Field, FieldGroup, FormActions, FormAlert, Help, Notice, Panel, type Column } from "../shared/components";
 import { formatAmount, formatDate } from "../shared/format";
 import { plain } from "../shared/untrusted";
 import { textOf } from "../shared/tool-result";
@@ -241,201 +242,155 @@ export function OrderForm() {
 
   // ---- What to show -------------------------------------------------------------
 
-  if (connectError) {
-    return <p className="of-note of-note--error">This form couldn't connect to the chat. Ask the assistant to record the order instead.</p>;
-  }
-  if (cancelled && !created && !formOpen) return <p className="of-note">The order was stopped before it finished.</p>;
-  if (!result && !formOpen && !created) {
-    return (
-      <p className="of-note" role="status">
-        {input ? "Saving order…" : "Waiting for the order…"}
-      </p>
-    );
-  }
+  if (connectError) return <Notice kind="error">This form couldn't connect to the chat. Ask the assistant to record the order instead.</Notice>;
+  if (cancelled && !created && !formOpen) return <Notice kind="note">The order was stopped before it finished.</Notice>;
+  if (!result && !formOpen && !created) return <Notice kind="loading">{input ? "Saving order…" : "Waiting for the order…"}</Notice>;
 
   if (formOpen) {
     const ready = optionsState.kind === "ready" ? optionsState.options : null;
     const chosen = new Set(lines.map((l) => l.productId));
     return (
-      <form className="of" onSubmit={submit} noValidate aria-labelledby="of-title">
-        <h1 id="of-title" className="of-title">
-          New order
-        </h1>
+      <Panel title="New order">
+        <form onSubmit={submit} noValidate aria-label="New order">
+          {refusal && (
+            <FormAlert>
+              <p>{refusal}</p>
+            </FormAlert>
+          )}
 
-        {refusal && (
-          <p className="of-alert" role="alert">
-            {refusal}
-          </p>
-        )}
+          {!canRunTools ? (
+            <Notice kind="error" inline>
+              This AI app can't run tools from a page, so the form can't save. Ask the assistant to record the order instead.
+            </Notice>
+          ) : optionsState.kind === "failed" ? (
+            <FormAlert>
+              <p>{optionsState.message}</p>
+              <button type="button" className="sr-button" onClick={() => void loadOptions()}>
+                Try again
+              </button>
+            </FormAlert>
+          ) : !ready ? (
+            <Notice kind="loading" inline>
+              Loading customers and products…
+            </Notice>
+          ) : (
+            <>
+              <Field label="Customer" htmlFor="of-customer" help={ready.customersTruncated ? "Showing the 24 customers with the most revenue." : undefined}>
+                <select id="of-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} disabled={saving}>
+                  <option value="">Choose a customer</option>
+                  {/* A customer the model named that isn't in the top-24 list still shows. */}
+                  {customerId !== "" && !ready.customers.some((c) => String(c.id) === customerId) && <option value={customerId}>Customer {customerId}</option>}
+                  {ready.customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-        {!canRunTools ? (
-          <p className="of-note of-note--error">This AI app can't run tools from a page, so the form can't save. Ask the assistant to record the order instead.</p>
-        ) : optionsState.kind === "failed" ? (
-          <div className="of-alert" role="alert">
-            <p>{optionsState.message}</p>
-            <button type="button" className="sr-button" onClick={() => void loadOptions()}>
-              Try again
-            </button>
-          </div>
-        ) : !ready ? (
-          <p className="of-note" role="status">
-            Loading customers and products…
-          </p>
-        ) : (
-          <>
-            <div className="of-field">
-              <label htmlFor="of-customer">Customer</label>
-              <select id="of-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} disabled={saving}>
-                <option value="">Choose a customer</option>
-                {/* A customer the model named that isn't in the top-24 list still shows. */}
-                {customerId !== "" && !ready.customers.some((c) => String(c.id) === customerId) && <option value={customerId}>Customer {customerId}</option>}
-                {ready.customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
+              <Field label="Order date" htmlFor="of-date" help="Leave empty for today.">
+                <input id="of-date" className="of-date" type="date" value={orderDate} min={EARLIEST_DATE} max={todayUtc()} onChange={(e) => setOrderDate(e.target.value)} disabled={saving} />
+              </Field>
+
+              <FieldGroup legend="Products" disabled={saving}>
+                {lines.map((line, i) => (
+                  <div className="of-line" key={line.key}>
+                    <select aria-label={`Product, line ${i + 1}`} value={line.productId} onChange={(e) => updateLine(line.key, { productId: e.target.value })}>
+                      <option value="">Choose a product</option>
+                      {line.productId !== "" && !ready.products.some((p) => String(p.id) === line.productId) && <option value={line.productId}>Product {line.productId}</option>}
+                      {ready.products.map((p) => (
+                        // A product already on another line can't be picked twice.
+                        <option key={p.id} value={p.id} disabled={chosen.has(String(p.id)) && line.productId !== String(p.id)}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      aria-label={`Quantity, line ${i + 1}`}
+                      className="of-qty"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_QUANTITY}
+                      step={1}
+                      value={line.quantity}
+                      onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
+                    />
+                    <button type="button" className="sr-button" onClick={() => setLines((c) => c.filter((l) => l.key !== line.key))} disabled={lines.length === 1}>
+                      Remove
+                    </button>
+                  </div>
                 ))}
-              </select>
-              {ready.customersTruncated && <p className="of-help">Showing the 24 customers with the most revenue.</p>}
-            </div>
-
-            <div className="of-field">
-              <label htmlFor="of-date">Order date</label>
-              <input id="of-date" type="date" value={orderDate} min={EARLIEST_DATE} max={todayUtc()} onChange={(e) => setOrderDate(e.target.value)} disabled={saving} />
-              <p className="of-help">Leave empty for today.</p>
-            </div>
-
-            <fieldset className="of-lines" disabled={saving}>
-              <legend>Products</legend>
-              {lines.map((line, i) => (
-                <div className="of-line" key={line.key}>
-                  <select aria-label={`Product, line ${i + 1}`} value={line.productId} onChange={(e) => updateLine(line.key, { productId: e.target.value })}>
-                    <option value="">Choose a product</option>
-                    {line.productId !== "" && !ready.products.some((p) => String(p.id) === line.productId) && <option value={line.productId}>Product {line.productId}</option>}
-                    {ready.products.map((p) => (
-                      // A product already on another line can't be picked twice.
-                      <option key={p.id} value={p.id} disabled={chosen.has(String(p.id)) && line.productId !== String(p.id)}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    aria-label={`Quantity, line ${i + 1}`}
-                    className="of-qty"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_QUANTITY}
-                    step={1}
-                    value={line.quantity}
-                    onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                  />
-                  <button type="button" className="sr-button of-remove" onClick={() => setLines((c) => c.filter((l) => l.key !== line.key))} disabled={lines.length === 1}>
-                    Remove
-                  </button>
-                </div>
-              ))}
-              {ready.productsTruncated && <p className="of-help">Showing the 24 products with the most revenue.</p>}
-              <button
-                type="button"
-                className="sr-button of-add"
-                onClick={() => setLines((c) => [...c, { key: nextKey(), productId: "", quantity: "1" }])}
-                disabled={lines.length >= MAX_LINES}
-              >
-                Add a product
-              </button>
-              <p className="of-help">Each line is charged the product's current catalog price when you save.</p>
-            </fieldset>
-
-            {attempted && problem && (
-              <p className="of-alert" role="alert">
-                {problem}
-              </p>
-            )}
-            {submitError && (
-              <p className="of-alert" role="alert">
-                {submitError}
-              </p>
-            )}
-
-            <div className="of-actions">
-              <button type="submit" className="sr-button sr-button--solid" disabled={saving}>
-                {saving ? "Saving…" : "Save order"}
-              </button>
-              {created && (
-                <button type="button" className="sr-button" onClick={() => setFormOpen(false)} disabled={saving}>
-                  Cancel
+                {ready.productsTruncated && <Help>Showing the 24 products with the most revenue.</Help>}
+                <button
+                  type="button"
+                  className="sr-button of-add"
+                  onClick={() => setLines((c) => [...c, { key: nextKey(), productId: "", quantity: "1" }])}
+                  disabled={lines.length >= MAX_LINES}
+                >
+                  Add a product
                 </button>
+                <Help>Each line is charged the product's current catalog price when you save.</Help>
+              </FieldGroup>
+
+              {attempted && problem && (
+                <FormAlert>
+                  <p>{problem}</p>
+                </FormAlert>
               )}
-            </div>
-          </>
-        )}
-      </form>
+              {submitError && (
+                <FormAlert>
+                  <p>{submitError}</p>
+                </FormAlert>
+              )}
+
+              <FormActions>
+                <button type="submit" className="sr-button sr-button--solid" disabled={saving}>
+                  {saving ? "Saving…" : "Save order"}
+                </button>
+                {created && (
+                  <button type="button" className="sr-button" onClick={() => setFormOpen(false)} disabled={saving}>
+                    Cancel
+                  </button>
+                )}
+              </FormActions>
+            </>
+          )}
+        </form>
+      </Panel>
     );
   }
 
   // The render before the effect above has read the model's result.
-  if (!created) {
-    return (
-      <p className="of-note" role="status">
-        Loading…
-      </p>
-    );
-  }
+  if (!created) return <Notice kind="loading">Loading…</Notice>;
 
   // The receipt of the last saved order.
   const order = created;
+  const columns: Column<CreatedOrder["lines"][number]>[] = [
+    { key: "product", header: "Product", rowHeader: true, cell: (l) => plain(l.product) },
+    { key: "qty", header: "Qty", align: "end", cell: (l) => l.quantity },
+    { key: "price", header: "Price", align: "end", cell: (l) => formatAmount(l.unit_price, locale) },
+    { key: "total", header: "Total", align: "end", cell: (l) => formatAmount(l.line_total, locale) },
+  ];
   return (
-    <section className="of" aria-labelledby="of-title">
-      <h1 id="of-title" className="of-title">
-        Order #{order.order_id} saved
-      </h1>
-      <p className="of-meta">
-        {plain(order.customer)}, {plain(order.city)} on {formatDate(order.order_date, locale)}
-      </p>
-
-      <table className="of-receipt">
-        <caption className="sr-only">Lines on order {order.order_id}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Product</th>
-            <th scope="col" className="of-num">
-              Qty
-            </th>
-            <th scope="col" className="of-num">
-              Price
-            </th>
-            <th scope="col" className="of-num">
-              Total
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {order.lines.map((l) => (
-            <tr key={l.product_id}>
-              <th scope="row">{plain(l.product)}</th>
-              <td className="of-num">{l.quantity}</td>
-              <td className="of-num">{formatAmount(l.unit_price, locale)}</td>
-              <td className="of-num">{formatAmount(l.line_total, locale)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colSpan={3}>
-              Order total
-            </th>
-            <td className="of-num">{formatAmount(order.total, locale)}</td>
-          </tr>
-        </tfoot>
-      </table>
-
-      {canRunTools && (
-        <div className="of-actions">
+    <Panel
+      title={`Order #${order.order_id} saved`}
+      scope={`${plain(order.customer)}, ${plain(order.city)} on ${formatDate(order.order_date, locale)}`}
+      footer={
+        canRunTools ? (
           <button type="button" className="sr-button" onClick={openBlankForm}>
             Record another order
           </button>
-        </div>
-      )}
-    </section>
+        ) : undefined
+      }
+    >
+      <DataTable
+        columns={columns}
+        rows={order.lines}
+        rowKey={(l) => l.product_id}
+        caption={`Lines on order ${order.order_id}`}
+        foot={{ label: "Order total", value: formatAmount(order.total, locale) }}
+      />
+    </Panel>
   );
 }

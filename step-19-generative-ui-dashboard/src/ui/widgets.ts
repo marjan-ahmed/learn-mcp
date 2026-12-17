@@ -37,25 +37,25 @@ type Widget = { name: string; description: string; uri: string; html: string };
 const WIDGETS: Widget[] = [
   {
     name: "Orders table",
-    description: "A table of the signed-in company's orders, newest first, with a button to load more. Shown with list_orders results: use it to browse or find individual orders.",
+    description: "Table component: the signed-in company's individual orders, newest first, with a button to load more. Shown by list_orders. Choose it when the user wants to see or find particular orders (by date, customer or product); for totals, trends or rankings choose the sales chart instead.",
     uri: ORDERS_TABLE_URI,
     html: ordersTableHtml,
   },
   {
     name: "Sales chart",
-    description: "A chart of the signed-in company's sales by month, product or customer. Shown with get_sales_summary results: use it for trends, rankings and comparisons.",
+    description: "KPI cards (revenue, orders, average order) plus a chart component: columns over time for months, ranked bars for products or customers, with the exact figures underneath. Shown by get_sales_summary. Choose it for one trend or one ranking; for several views on one screen choose the sales dashboard.",
     uri: SALES_CHART_URI,
     html: salesChartHtml,
   },
   {
     name: "Order form",
-    description: "A receipt for a saved order, and a form to record another one. Shown with create_order results: use it when the user is recording orders.",
+    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another. Shown by create_order. Choose it only when the user is recording an order; it writes data, so it is never part of a report or dashboard.",
     uri: ORDER_FORM_URI,
     html: orderFormHtml,
   },
   {
     name: "Report progress",
-    description: "The steps of a yearly sales report as they happen, then the finished report with its totals, top products and top customers. Shown with generate_sales_report: use it when the user asks for a yearly report.",
+    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step. Shown by generate_sales_report. Choose it for a saved, year-long report; for a quick look at a period choose the sales chart or dashboard.",
     uri: TASK_STATUS_URI,
     html: taskStatusHtml,
   },

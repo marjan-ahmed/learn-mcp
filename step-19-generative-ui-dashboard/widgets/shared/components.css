@@ -1,0 +1,491 @@
+/*
+  The component library's look (widgets/shared/components). Only --sr-*
+  tokens from base.css; no raw colours. Every widget imports this after
+  base.css. Class names start with sr- so a widget's own CSS can't clash.
+
+  Voice: a stockroom ledger. Quiet rules between rows, numbers that line up,
+  one accent colour for bars. No cards with shadows: panels are separated by
+  space and a single rule, so a dashboard of six reads as one sheet.
+*/
+
+/* ---- Panel ------------------------------------------------------------ */
+.sr-panel--page {
+  padding: var(--sr-space-3) 14px;
+}
+.sr-panel--part + .sr-panel--part {
+  margin-block-start: var(--sr-space-5);
+  padding-block-start: var(--sr-space-4);
+  border-block-start: 1px solid var(--sr-rule-strong);
+}
+.sr-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--sr-space-4);
+  margin-block-end: var(--sr-space-3);
+}
+.sr-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sr-space-1) 10px;
+  margin: 0;
+  font-size: var(--sr-size-lg);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.3;
+}
+.sr-panel--part .sr-panel-title {
+  font-size: var(--sr-size);
+}
+.sr-panel-scope {
+  margin: 0;
+  color: var(--sr-muted);
+}
+.sr-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sr-space-2) 14px;
+  margin-block-start: 10px;
+  color: var(--sr-muted);
+}
+
+/* ---- Notice ----------------------------------------------------------- */
+.sr-notice {
+  margin: 0;
+  padding: var(--sr-space-3) 14px;
+  color: var(--sr-muted);
+}
+.sr-notice--inline {
+  padding: 0;
+  margin-block: var(--sr-space-1);
+}
+.sr-notice--error {
+  color: var(--sr-danger);
+}
+
+/* ---- KPI -------------------------------------------------------------- */
+.sr-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sr-space-4) var(--sr-space-5);
+  margin: 0;
+}
+.sr-kpi {
+  min-inline-size: 0;
+}
+.sr-kpi dd {
+  margin: 0;
+}
+.sr-kpi-label {
+  color: var(--sr-muted);
+}
+.sr-kpi-figure {
+  margin-block: 2px var(--sr-space-2) !important;
+  font-size: var(--sr-size-figure);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sr-kpi-change {
+  display: grid;
+  gap: 5px;
+  color: var(--sr-muted);
+  font-size: var(--sr-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.sr-kpi-change--down {
+  color: var(--sr-danger);
+}
+/* The fill gauge: this period filled, the period before as a tick. */
+.sr-kpi-gauge {
+  position: relative;
+  display: block;
+  block-size: 6px;
+  border-radius: var(--sr-radius-sm);
+  background: var(--sr-bg-raised);
+  box-shadow: inset 0 0 0 1px var(--sr-rule);
+}
+.sr-kpi-gauge-now {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--sr-radius-sm);
+  background: var(--sr-accent);
+}
+.sr-kpi-gauge-then {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--sr-ink);
+}
+
+/* ---- Totals line (quiet: a line, not three big tiles) ---------------- */
+.sr-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sr-space-5);
+  margin: var(--sr-space-2) 0 14px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--sr-rule);
+}
+.sr-totals div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.sr-totals dt {
+  color: var(--sr-muted);
+}
+.sr-totals dd {
+  margin: 0;
+  font-weight: var(--font-weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Table ------------------------------------------------------------ */
+.sr-table-scroll {
+  overflow-x: auto;
+}
+.sr-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sr-table thead th {
+  padding: 6px var(--sr-space-2);
+  text-align: start;
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--sr-muted);
+  border-block-end: 1px solid var(--sr-rule-strong);
+  white-space: nowrap;
+}
+.sr-table tbody th,
+.sr-table td {
+  padding: 7px var(--sr-space-2);
+  text-align: start;
+  vertical-align: top;
+  font-weight: var(--font-weight-normal, 400);
+  border-block-end: 1px solid var(--sr-rule);
+}
+.sr-table tbody tr:last-child th,
+.sr-table tbody tr:last-child td {
+  border-block-end: none;
+}
+.sr-table tfoot th,
+.sr-table tfoot td {
+  padding: var(--sr-space-2);
+  text-align: end;
+  font-weight: var(--font-weight-semibold, 600);
+  border-block-start: 1px solid var(--sr-rule-strong);
+}
+.sr-table th:first-child,
+.sr-table td:first-child {
+  padding-inline-start: 0;
+}
+.sr-table th:last-child,
+.sr-table td:last-child {
+  padding-inline-end: 0;
+}
+.sr-table .sr-num {
+  text-align: end;
+}
+/* Small helpers for cells. */
+.sr-strong {
+  display: block;
+  font-weight: var(--font-weight-medium, 500);
+  white-space: nowrap;
+}
+.sr-quiet {
+  color: var(--sr-muted);
+}
+.sr-block {
+  display: block;
+}
+.sr-nowrap {
+  white-space: nowrap;
+}
+/* The weight bar under a number. */
+.sr-weight {
+  display: flex;
+  justify-content: flex-end;
+  inline-size: 7.5rem;
+  max-inline-size: 100%;
+  margin-block-start: var(--sr-space-1);
+  margin-inline-start: auto;
+  block-size: 3px;
+}
+.sr-weight > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: var(--sr-accent);
+}
+
+/* ---- Chart: columns over time ---------------------------------------- */
+.sr-columns {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  block-size: 190px;
+  margin-block-end: 36px;
+  border-block-end: 1px solid var(--sr-rule-strong);
+}
+.sr-col {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.sr-col-value {
+  margin-block-end: 3px;
+  font-size: 11px;
+  color: var(--sr-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sr-col-bar {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 38px;
+  min-block-size: 2px;
+  max-block-size: calc(100% - 18px);
+  border-radius: 2px 2px 0 0;
+  background: var(--sr-accent);
+}
+.sr-col-label {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--sr-muted);
+  white-space: nowrap;
+}
+.sr-col-year {
+  display: block;
+}
+
+/* ---- Chart: ranked rows ---------------------------------------------- */
+.sr-ranked {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-ranked-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px var(--sr-space-3);
+  align-items: baseline;
+}
+.sr-ranked-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.sr-ranked-sub {
+  margin-inline-start: var(--sr-space-2);
+  color: var(--sr-muted);
+}
+.sr-ranked-value {
+  font-weight: var(--font-weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sr-ranked-track {
+  position: relative;
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 5px;
+  border-radius: 2px;
+  background: var(--sr-bg-raised);
+}
+.sr-ranked-bar {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: var(--sr-accent);
+}
+.sr-ranked-then {
+  position: absolute;
+  inset-block: -2px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--sr-ink);
+}
+
+/* The figures under a chart. */
+.sr-figures {
+  margin-block-start: 14px;
+  color: var(--sr-muted);
+}
+.sr-figures summary {
+  cursor: pointer;
+}
+.sr-figures .sr-table-scroll {
+  margin-block-start: var(--sr-space-2);
+  color: var(--sr-ink);
+}
+
+/* ---- Report and progress ---------------------------------------------- */
+.sr-status {
+  font-size: var(--sr-size);
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--sr-accent);
+}
+.sr-status--ok {
+  color: var(--sr-ink);
+}
+.sr-status--bad {
+  color: var(--sr-danger);
+}
+.sr-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-1) 14px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--sr-muted);
+}
+.sr-steps li::before {
+  content: "○ ";
+}
+.sr-steps .sr-step--done {
+  color: var(--sr-ink);
+}
+.sr-steps .sr-step--done::before {
+  content: "✓ ";
+}
+.sr-steps .sr-step--now {
+  color: var(--sr-accent);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-steps .sr-step--now::before {
+  content: "● ";
+}
+.sr-report-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sr-space-3) var(--sr-space-5);
+}
+.sr-report-list-title {
+  margin: 0 0 var(--sr-space-1);
+  font-size: var(--sr-size);
+  color: var(--sr-muted);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-report-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-report-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sr-space-3);
+  padding: 3px 0;
+  border-block-end: 1px solid var(--sr-rule);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Form ------------------------------------------------------------- */
+.sr-field {
+  display: grid;
+  gap: var(--sr-space-1);
+  margin-block-end: var(--sr-space-3);
+}
+.sr-field label,
+.sr-fieldgroup legend {
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-panel select,
+.sr-panel input {
+  min-inline-size: 0;
+  padding: 6px var(--sr-space-2);
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg);
+  color: var(--sr-ink);
+  font: inherit;
+}
+.sr-panel select:disabled,
+.sr-panel input:disabled {
+  opacity: 0.6;
+}
+.sr-help {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: var(--sr-size-xs);
+}
+.sr-fieldgroup {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: 0 0 var(--sr-space-3);
+  padding: 0;
+  border: 0;
+}
+.sr-fieldgroup legend {
+  margin-block-end: var(--sr-space-1);
+  padding: 0;
+}
+.sr-alert {
+  margin: 0 0 var(--sr-space-3);
+  padding: var(--sr-space-2) 10px;
+  border-inline-start: 3px solid var(--sr-danger);
+  background: var(--sr-bg-raised);
+  color: var(--sr-ink);
+}
+.sr-alert p {
+  margin: 0 0 var(--sr-space-2);
+}
+.sr-alert p:last-child {
+  margin: 0;
+}
+.sr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2);
+  margin-block-start: var(--sr-space-2);
+}
+
+/* ---- Lists of things (jobs, events) ---------------------------------- */
+.sr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--sr-space-3);
+  padding: 7px 0;
+  border-block-end: 1px solid var(--sr-rule);
+}
+.sr-list li:last-child {
+  border-block-end: none;
+}
+.sr-list-detail {
+  grid-column: 1 / -1;
+  color: var(--sr-muted);
+}
+
+/* Phones and narrow side panels: drop optional columns, tighten columns. */
+@media (max-width: 480px) {
+  .sr-optional {
+    display: none;
+  }
+  .sr-weight {
+    inline-size: 4.5rem;
+  }
+  .sr-columns {
+    gap: 3px;
+  }
+}

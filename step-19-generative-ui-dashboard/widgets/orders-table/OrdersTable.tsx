@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ListedOrder, ListOrdersOutput } from "../../src/sales/orders-schema";
+import { DataTable, Notice, Panel, WeightBar, type Column } from "../shared/components";
 import { formatAmount, formatCount, formatDate } from "../shared/format";
 import { plain } from "../shared/untrusted";
 import { textOf } from "../shared/tool-result";
@@ -108,105 +109,76 @@ export function OrdersTable() {
     }
   }
 
-  if (connectError) {
-    return <p className="ot-note ot-note--error">This table couldn't connect to the chat. The orders are in the reply as text.</p>;
-  }
-  if (cancelled) {
-    return <p className="ot-note">The order lookup was stopped before it finished.</p>;
-  }
-  if (!result) {
-    return (
-      <p className="ot-note" role="status">
-        Loading orders…
-      </p>
-    );
-  }
-  if (result.isError) {
-    return (
-      <p className="ot-note ot-note--error" role="alert">
-        {textOf(result) || "The orders couldn't be loaded."}
-      </p>
-    );
-  }
+  if (connectError) return <Notice kind="error">This table couldn't connect to the chat. The orders are in the reply as text.</Notice>;
+  if (cancelled) return <Notice kind="note">The order lookup was stopped before it finished.</Notice>;
+  if (!result) return <Notice kind="loading">Loading orders…</Notice>;
+  if (result.isError) return <Notice kind="error">{textOf(result) || "The orders couldn't be loaded."}</Notice>;
   if (orders.length === 0) {
     const scoped = filters ? describeFilters(filters, locale) : null;
-    return <p className="ot-note">{scoped ? `No orders for ${scoped}.` : "No orders yet."}</p>;
+    return <Notice kind="empty">{scoped ? `No orders for ${scoped}.` : "No orders yet."}</Notice>;
   }
 
   const scope = filters ? describeFilters(filters, locale) : null;
   const full = orders.length >= MAX_ROWS;
   const canLoadMore = cursor !== null && Boolean(app?.getHostCapabilities()?.serverTools);
 
+  // React renders every cell as text, never as HTML, so a customer name like
+  // "<img onerror=...>" shows as those characters; plain() also drops hidden
+  // and reordering characters (shared/untrusted.ts).
+  const columns: Column<ListedOrder>[] = [
+    { key: "date", header: "Date", cell: (o) => <span className="sr-nowrap">{formatDate(o.order_date, locale)}</span> },
+    { key: "id", header: "Order", cell: (o) => <span className="sr-nowrap sr-quiet">#{o.order_id}</span> },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (o) => (
+        <>
+          <span className="sr-block">{plain(o.customer)}</span>
+          <span className="sr-block sr-quiet">{plain(o.city)}</span>
+        </>
+      ),
+    },
+    { key: "lines", header: "Products", align: "end", optional: true, cell: (o) => formatCount(o.lines, locale) },
+    { key: "units", header: "Units", align: "end", optional: true, cell: (o) => formatCount(o.units, locale) },
+    {
+      key: "total",
+      header: "Total",
+      align: "end",
+      cell: (o) => (
+        <>
+          <span className="sr-strong">{formatAmount(o.total, locale)}</span>
+          <WeightBar share={largest > 0 ? Math.max(2, (o.total / largest) * 100) : 0} />
+        </>
+      ),
+    },
+  ];
+
   return (
-    <section className="ot" aria-labelledby="ot-title">
-      <header className="ot-head">
-        <h1 id="ot-title" className="ot-title">
-          {formatCount(orders.length, locale)} {orders.length === 1 ? "order" : "orders"}, newest first
-        </h1>
-        {scope && <p className="ot-scope">{scope}</p>}
-      </header>
-
-      <div className="ot-scroll">
-        <table className="ot-table">
-          <caption className="sr-only">Your company's orders, newest first. The bar under each total compares it with the largest order shown.</caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Order</th>
-              <th scope="col">Customer</th>
-              <th scope="col" className="ot-num ot-wide">
-                Products
-              </th>
-              <th scope="col" className="ot-num ot-wide">
-                Units
-              </th>
-              <th scope="col" className="ot-num">
-                Total
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => (
-              <tr key={o.order_id}>
-                <td className="ot-date">{formatDate(o.order_date, locale)}</td>
-                <td className="ot-id">#{o.order_id}</td>
-                <td>
-                  {/* React renders these as text, never as HTML, so a customer
-                      name like "<img onerror=...>" shows as those characters. */}
-                  <span className="ot-customer">{plain(o.customer)}</span>
-                  <span className="ot-city">{plain(o.city)}</span>
-                </td>
-                <td className="ot-num ot-wide">{formatCount(o.lines, locale)}</td>
-                <td className="ot-num ot-wide">{formatCount(o.units, locale)}</td>
-                <td className="ot-num">
-                  <span className="ot-total">{formatAmount(o.total, locale)}</span>
-                  <span className="ot-weight" aria-hidden="true">
-                    <span style={{ inlineSize: `${largest > 0 ? Math.max(2, (o.total / largest) * 100) : 0}%` }} />
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <footer className="ot-foot">
-        {canLoadMore && (
-          <button type="button" className="ot-more" onClick={loadMore} disabled={load.kind === "loading"}>
-            {load.kind === "loading" ? "Loading…" : `Load ${pageSize} more`}
-          </button>
-        )}
-        {!cursor && !full && <span className="ot-end">That's every order{scope ? " for this filter" : ""}.</span>}
-        {full && <span className="ot-end">Showing the first {MAX_ROWS}. Ask for a shorter date range to see older orders.</span>}
-        <span className="sr-only" role="status">
-          {load.kind === "loading" ? "Loading more orders" : ""}
-        </span>
-        {load.kind === "failed" && (
-          <span className="ot-fail" role="alert">
-            {load.message}
+    <Panel
+      title={`${formatCount(orders.length, locale)} ${orders.length === 1 ? "order" : "orders"}, newest first`}
+      scope={scope}
+      footer={
+        <>
+          {canLoadMore && (
+            <button type="button" className="sr-button" onClick={loadMore} disabled={load.kind === "loading"}>
+              {load.kind === "loading" ? "Loading…" : `Load ${pageSize} more`}
+            </button>
+          )}
+          {!cursor && !full && <span>That's every order{scope ? " for this filter" : ""}.</span>}
+          {full && <span>Showing the first {MAX_ROWS}. Ask for a shorter date range to see older orders.</span>}
+          <span className="sr-only" role="status">
+            {load.kind === "loading" ? "Loading more orders" : ""}
           </span>
-        )}
-      </footer>
-    </section>
+          {load.kind === "failed" && <Notice kind="error" inline>{load.message}</Notice>}
+        </>
+      }
+    >
+      <DataTable
+        columns={columns}
+        rows={orders}
+        rowKey={(o) => o.order_id}
+        caption="Your company's orders, newest first. The bar under each total compares it with the largest order shown."
+      />
+    </Panel>
   );
 }

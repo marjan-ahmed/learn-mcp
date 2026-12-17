@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatAmount, formatCount } from "../shared/format";
-import { plain } from "../shared/untrusted";
+import { FormActions, Notice, Panel, ReportView, StatusLabel, StepList, type ReportSummary } from "../shared/components";
 import { structuredOrThrow, textOf } from "../shared/tool-result";
 import { useStockroomApp } from "../shared/use-stockroom-app";
 
@@ -20,12 +19,7 @@ type Report = {
   finished: boolean;
   current_step: string | null;
   error: string | null;
-  summary: {
-    totals: { orders: number; units: number; revenue: number };
-    best_month: { month: string; orders: number; revenue: number } | null;
-    top_products: { product: string; units: number; revenue: number }[];
-    top_customers: { customer: string; orders: number; revenue: number }[];
-  } | null;
+  summary: ReportSummary | null;
 };
 
 const isReport = (d: unknown): d is Report => typeof d === "object" && d !== null && typeof (d as Report).run_id === "string" && typeof (d as Report).status === "string";
@@ -126,62 +120,33 @@ export function TaskStatus() {
     }
   }
 
-  if (connectError) return <p className="ts-note ts-note--error">This panel couldn't connect to the chat. Ask for the report's status in the chat instead.</p>;
-  if (cancelled) return <p className="ts-note">The report request was stopped before it started.</p>;
-  if (!result) return <p className="ts-note" role="status">Starting the report…</p>;
-  if (result.isError) return <p className="ts-note ts-note--error" role="alert">{textOf(result) || "The report couldn't be started."}</p>;
-  if (!runId) return <p className="ts-note ts-note--error">No report was started. The reply in the chat says why.</p>;
-  if (!report) return <p className="ts-note" role="status">{problem ?? "Checking the report…"}</p>;
+  if (connectError) return <Notice kind="error">This panel couldn't connect to the chat. Ask for the report's status in the chat instead.</Notice>;
+  if (cancelled) return <Notice kind="note">The report request was stopped before it started.</Notice>;
+  if (!result) return <Notice kind="loading">Starting the report…</Notice>;
+  if (result.isError) return <Notice kind="error">{textOf(result) || "The report couldn't be started."}</Notice>;
+  if (!runId) return <Notice kind="error">No report was started. The reply in the chat says why.</Notice>;
+  if (!report) return <Notice kind="loading">{problem ?? "Checking the report…"}</Notice>;
 
   const year = report.year || (input?.arguments as { year?: number } | undefined)?.year;
   const steps = ["start-run", "reading orders", "save-report", "wait-for-approval", "publish"] as const;
   const at = report.status === "published" ? 5 : report.status === "awaiting_approval" ? 3 : report.current_step === "save-report" ? 2 : report.status === "running" ? 1 : 0;
   const ended = ["refused", "failed", "cancelled"].includes(report.status);
-  const s = report.summary;
 
   return (
-    <section className="ts" aria-labelledby="ts-title">
-      <h2 id="ts-title" className="ts-title">
-        {year ? `${year} sales report` : "Sales report"}
-        <span className={`ts-badge ts-badge--${ended ? "bad" : report.status === "published" ? "ok" : "work"}`}>{LABEL[report.status]}</span>
-      </h2>
+    <Panel
+      title={year ? `${year} sales report` : "Sales report"}
+      aside={<StatusLabel tone={ended ? "bad" : report.status === "published" ? "ok" : "work"}>{LABEL[report.status]}</StatusLabel>}
+    >
+      {!report.finished || report.status === "awaiting_approval" ? <StepList steps={steps} current={at} /> : null}
+      {report.current_step && !report.finished ? <Notice kind="note" inline>Now: {report.current_step}</Notice> : null}
+      {report.error ? <Notice kind="error" inline>{report.error}</Notice> : null}
+      {problem ? <Notice kind="error" inline>{problem}</Notice> : null}
 
-      {!report.finished || report.status === "awaiting_approval" ? (
-        <ol className="ts-steps" aria-label="Progress">
-          {steps.map((name, i) => (
-            <li key={name} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>
-              {name}
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      {report.current_step && !report.finished ? <p className="ts-note">Now: {report.current_step}</p> : null}
-      {report.error ? <p className="ts-note ts-note--error">{report.error}</p> : null}
-      {problem ? <p className="ts-note ts-note--error" role="alert">{problem}</p> : null}
-
-      {s ? (
-        <>
-          <dl className="ts-totals">
-            <div><dt>Orders</dt><dd>{formatCount(s.totals.orders, locale)}</dd></div>
-            <div><dt>Units</dt><dd>{formatCount(s.totals.units, locale)}</dd></div>
-            <div><dt>Revenue</dt><dd>{formatAmount(s.totals.revenue, locale)}</dd></div>
-            {s.best_month ? <div><dt>Best month</dt><dd>{s.best_month.month}</dd></div> : null}
-          </dl>
-          <div className="ts-lists">
-            <div>
-              <h3>Top products</h3>
-              <ol>{s.top_products.map((p) => <li key={p.product}><span>{plain(p.product)}</span><span>{formatAmount(p.revenue, locale)}</span></li>)}</ol>
-            </div>
-            <div>
-              <h3>Top customers</h3>
-              <ol>{s.top_customers.map((c) => <li key={c.customer}><span>{plain(c.customer)}</span><span>{formatAmount(c.revenue, locale)}</span></li>)}</ol>
-            </div>
-          </div>
-        </>
-      ) : null}
+      {report.summary ? <ReportView summary={report.summary} locale={locale} /> : null}
 
       {report.status === "awaiting_approval" ? (
         <form
+          className="ts-approve"
           onSubmit={(e) => {
             e.preventDefault();
             void approve();
@@ -191,16 +156,18 @@ export function TaskStatus() {
             <p>
               <label>
                 Publishing can't be undone. Type PUBLISH to confirm:{" "}
-                <input className="ts-input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoFocus />
+                <input value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoFocus />
               </label>
             </p>
           ) : null}
-          <button type="submit" className="ts-button" disabled={approving !== "idle" || (code !== null && word.trim() === "")}>
-            {approving === "sent" ? "Approval sent" : approving === "sending" ? "Sending…" : code ? "Publish" : "Approve and publish"}
-          </button>
-          <span className="ts-note"> Only a company admin can approve.</span>
+          <FormActions>
+            <button type="submit" className="sr-button sr-button--solid" disabled={approving !== "idle" || (code !== null && word.trim() === "")}>
+              {approving === "sent" ? "Approval sent" : approving === "sending" ? "Sending…" : code ? "Publish" : "Approve and publish"}
+            </button>
+            <span className="sr-help ts-who">Only a company admin can approve.</span>
+          </FormActions>
         </form>
       ) : null}
-    </section>
+    </Panel>
   );
 }

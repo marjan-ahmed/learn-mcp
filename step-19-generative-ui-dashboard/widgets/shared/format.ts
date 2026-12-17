@@ -44,3 +44,12 @@ export function formatMonth(month: string, locale: string | undefined): string {
 export function formatCompact(value: number, locale: string | undefined): string {
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
+
+// A date range in words: "1 Oct 2026 to 31 Dec 2026", "From ...", "All time".
+// Every panel's scope line uses this, so the wording is the same everywhere.
+export function formatPeriod(period: { from: string | null; to: string | null }, locale: string | undefined): string {
+  if (period.from && period.to) return `${formatDate(period.from, locale)} to ${formatDate(period.to, locale)}`;
+  if (period.from) return `From ${formatDate(period.from, locale)}`;
+  if (period.to) return `Up to ${formatDate(period.to, locale)}`;
+  return "All time";
+}
