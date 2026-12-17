@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rpc } from "./mcp";
-import { PANEL_NAMES } from "../src/sales/dashboard-schema";
+import { PANEL_NAMES, PERIOD_PRESETS } from "../src/sales/dashboard-schema";
 
 // Skills over MCP, read the way a client reads it: skills/list for the
 // catalogue, skills/get for one entry, resources/read for the files, and the
@@ -73,6 +73,8 @@ describe("Skills over MCP", () => {
     const tools = new Set((await rpc("tools/list", {})).result.tools.map((t: { name: string }) => t.name));
     // Step 19: the skill also names show_sales_dashboard's panels; each must be a real one.
     for (const panel of PANEL_NAMES) tools.add(panel);
+    // Step 19: the dashboard's named periods are real values too.
+    for (const preset of PERIOD_PRESETS) tools.add(preset);
     const read = await rpc("resources/read", { uri: REVIEW_URI }, REVIEW_URI);
     const text: string = read.result.contents[0].text;
     const mentioned = [...new Set([...text.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!))].filter((n) => n.includes("_") && !["group_by", "customer_id", "product_id", "sales_threshold", "fiscal_year_start_month", "nextCursor", "compare_to_previous"].includes(n));

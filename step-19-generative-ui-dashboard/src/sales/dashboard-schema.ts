@@ -195,13 +195,24 @@ const PANEL_GUIDE = PANEL_NAMES.map((n) => `${n}: ${PANELS[n].description}`).joi
 
 // Strict: an argument this tool doesn't have (a company ID, SQL, a column) is
 // refused, not dropped. No free text anywhere: dates, a flag and panel names.
+// Named periods the server works out itself, in the company's fiscal year.
+export const PERIOD_PRESETS = ["this_month", "last_month", "this_quarter", "last_quarter", "this_year", "last_year"] as const;
+export type PeriodPreset = (typeof PERIOD_PRESETS)[number];
+
 export const dashboardInputSchema = z.strictObject({
-  from: z.iso.date().optional().describe("First day of the period, YYYY-MM-DD. Leave out both from and to for the last full calendar month."),
-  to: z.iso.date().optional().describe("Last day of the period, YYYY-MM-DD."),
+  period: z
+    .enum(PERIOD_PRESETS)
+    .optional()
+    .describe(
+      "A named period, worked out by the server in the company's fiscal year: this_month, this_quarter and this_year run to today; last_month, last_quarter and last_year are the whole period before. " +
+        "Use it whenever the user names a period like these ('last quarter', 'this month', 'this year'); give from and to only for other dates. Leave out period, from and to for the last full calendar month.",
+    ),
+  from: z.iso.date().optional().describe("First day of the period, YYYY-MM-DD, only for dates that no named period covers. Not with period."),
+  to: z.iso.date().optional().describe("Last day of the period, YYYY-MM-DD. Not with period."),
   compare_to_previous: z
     .boolean()
     .default(true)
-    .describe("Compare kpis, top_products and top_customers with the period just before, of the same length (a month with the month before, a quarter with the quarter before). Needs both from and to, or neither."),
+    .describe("Compare kpis, top_products and top_customers with the period before: a whole month, quarter or year with the one before, and 'this month so far' with the same days of last month. Needs a period, both from and to, or none of them."),
   panels: z
     .array(z.enum(PANEL_NAMES))
     .min(1)

@@ -5,7 +5,7 @@ import { eventsAfter } from "../events/outbox";
 import { LIST_ORDERS_SQL } from "./orders";
 import { QUESTIONS } from "./questions";
 import { SUMMARY_SQL, TOTALS_SQL } from "./summary";
-import { MAX_PANEL_ROWS, PANELS, type DashboardOutput, type DashboardPanel, type PanelName } from "./dashboard-schema";
+import { MAX_PANEL_ROWS, PANELS, type DashboardOutput, type DashboardPanel, type PanelName, type PeriodPreset } from "./dashboard-schema";
 
 // show_sales_dashboard: one fixed query (or two, for a comparison) per panel.
 //
@@ -313,6 +313,12 @@ export function previousPeriod(from: string, to: string): { from: string; to: st
   const t = new Date(`${to}T00:00:00Z`);
   const nextAfterTo = new Date(t.getTime() + DAY_MS);
   const wholeMonths = f.getUTCDate() === 1 && nextAfterTo.getUTCDate() === 1;
+  // Month to date (1 to 17 Dec): the same days of the month before (1 to 17
+  // Nov), which is what "this month against last month" means. Found in the
+  // ChatGPT eval: counting back 17 days compared Dec 1-17 with Nov 14-30.
+  if (!wholeMonths && f.getUTCDate() === 1 && f.getUTCMonth() === t.getUTCMonth() && f.getUTCFullYear() === t.getUTCFullYear()) {
+    return { from: day(shiftMonths(f, -1)), to: day(shiftMonths(t, -1)) };
+  }
   if (wholeMonths) {
     const months = (nextAfterTo.getUTCFullYear() - f.getUTCFullYear()) * 12 + (nextAfterTo.getUTCMonth() - f.getUTCMonth());
     const start = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - months, 1));
@@ -321,4 +327,56 @@ export function previousPeriod(from: string, to: string): { from: string; to: st
   const length = Math.round((t.getTime() - f.getTime()) / DAY_MS) + 1;
   const end = new Date(f.getTime() - DAY_MS);
   return { from: day(new Date(end.getTime() - (length - 1) * DAY_MS)), to: day(end) };
+}
+
+// The same day n months away, kept inside the month (31 Mar - 1 month = 28 Feb).
+function shiftMonths(d: Date, n: number): Date {
+  const first = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d.getUTCDate(), lastDay)));
+}
+
+// Step 19: named periods, so the model never works out dates or fiscal
+// quarters itself (the ChatGPT eval: one tool call instead of a settings call
+// plus date arithmetic). "this_*" runs to today; "last_*" is the whole
+// period before. Quarters and years follow the company's fiscal year.
+
+export function resolvePreset(preset: PeriodPreset, fiscalStartMonth: number, today: Date = new Date()): { from: string; to: string } {
+  const y = today.getUTCFullYear();
+  const m = today.getUTCMonth(); // 0-11
+  const start = fiscalStartMonth - 1; // 0-11
+  const monthStart = (year: number, month: number) => new Date(Date.UTC(year, month, 1));
+  const endBefore = (d: Date) => new Date(d.getTime() - DAY_MS);
+  const todayDay = new Date(Date.UTC(y, m, today.getUTCDate()));
+
+  // The first month of the current fiscal quarter and year.
+  const sinceYearStart = (m - start + 12) % 12;
+  const yearStart = monthStart(y, m - sinceYearStart);
+  const quarterStart = monthStart(y, m - (sinceYearStart % 3));
+  const thisMonth = monthStart(y, m);
+
+  switch (preset) {
+    case "this_month":
+      return { from: day(thisMonth), to: day(todayDay) };
+    case "last_month":
+      return { from: day(monthStart(y, m - 1)), to: day(endBefore(thisMonth)) };
+    case "this_quarter":
+      return { from: day(quarterStart), to: day(todayDay) };
+    case "last_quarter":
+      return { from: day(shiftMonths(quarterStart, -3)), to: day(endBefore(quarterStart)) };
+    case "this_year":
+      return { from: day(yearStart), to: day(todayDay) };
+    case "last_year":
+      return { from: day(shiftMonths(yearStart, -12)), to: day(endBefore(yearStart)) };
+  }
+}
+
+// What the period before a named one is: the whole period before for "last_*",
+// and the same stretch of the period before for "this_*" (1-17 Dec -> 1-17 Nov).
+export function previousOfPreset(preset: PeriodPreset, period: { from: string; to: string }): { from: string; to: string } {
+  const months = preset.endsWith("month") ? 1 : preset.endsWith("quarter") ? 3 : 12;
+  const f = new Date(`${period.from}T00:00:00Z`);
+  const t = new Date(`${period.to}T00:00:00Z`);
+  if (preset.startsWith("last_")) return { from: day(shiftMonths(f, -months)), to: day(new Date(f.getTime() - DAY_MS)) };
+  return { from: day(shiftMonths(f, -months)), to: day(shiftMonths(t, -months)) };
 }
