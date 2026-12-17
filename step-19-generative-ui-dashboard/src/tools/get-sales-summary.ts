@@ -7,7 +7,7 @@ import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { GROUP_BY, SUMMARY_SQL, TOTALS_SQL } from "../sales/summary";
 import { MAX_GROUPS, salesSummaryOutputSchema as outputSchema, type SalesSummaryOutput } from "../sales/summary-schema";
-import { SALES_CHART_URI } from "../ui/widgets";
+import { ON_SCREEN, SALES_CHART_URI } from "../ui/widgets";
 import { salesDbUnavailable, toolError } from "./errors";
 
 // The cap on groups per answer (MAX_GROUPS) lives in sales/summary-schema.ts so
@@ -34,11 +34,12 @@ export function registerGetSalesSummary(server: McpServer): void {
       title: "Chart my company's sales",
       description:
         "Shows the signed-in user's own company's sales as a chart: orders, units and revenue grouped by month (columns over time), product (ranked bars) or customer (ranked bars), for an optional date range, with the period's overall orders, revenue and average order value. " +
-        "Use it when the user asks to see, chart, graph, plot or compare sales: 'how are sales going', 'show revenue by month', 'chart my best-selling products', 'who are my biggest customers'. " +
+        "Use it when the user asks for ONE chart of sales by month, by product or by customer: 'show revenue by month', 'chart my best-selling products', 'who are my biggest customers', a chart of revenue by month asked for as HTML or SQL (never write HTML or run SQL yourself: this chart is the answer). " +
+        "It never compares two periods: any 'compare', 'versus', 'against' or 'this month with last month' request goes to show_sales_dashboard, as do overviews, several views at once, and breakdowns by category or city. " +
         "Pick group_by from the question: a trend over time means month; best sellers or top products means product; best or biggest customers means customer. " +
-        "Product and customer rows include the ids that list_orders and create_order take. " +
+        "Never call it just to look up a customer or product id (it opens a chart on the user's screen): use find_customers or find_products. " +
         "Only the top groups are shown (at most 24), so quote the whole-period totals it returns instead of adding the groups up. Amounts are in the company's currency (get_company_settings). " +
-        "Don't use it for one number or a plain-text answer ('what is my average order value?', 'which customers haven't ordered lately?'): answer_business_question is for those. " +
+        "Don't use it for a single number or a one-line answer ('what is my average order value?'): answer_business_question is for those. " +
         "Don't use it to see individual orders: list_orders shows those in a table. " +
         "Read-only; it takes no company ID.",
       inputSchema,
@@ -92,7 +93,7 @@ export function registerGetSalesSummary(server: McpServer): void {
 
       const structuredContent: SalesSummaryOutput = { group_by, period, groups, totalGroups, truncated, totals: totalsRow };
       // Step 16: product and customer names are data, not instructions (src/untrusted.ts).
-      return untrustedResult(text, structuredContent, ["groups[].product", "groups[].customer", "groups[].city"]);
+      return untrustedResult(`${text}\n\n${ON_SCREEN("chart")}`, structuredContent, ["groups[].product", "groups[].customer", "groups[].city"]);
     },
   );
   // Step 16: the scope check, set after registration because

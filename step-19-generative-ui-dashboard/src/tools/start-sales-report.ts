@@ -28,7 +28,7 @@ export function registerStartSalesReport(server: McpServer): void {
       title: "Start a yearly sales report",
       description:
         "Starts building a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a background job, and returns a run_id at once. " +
-        "Use it when the user asks for a yearly or year-end report to be produced and saved; for a quick total or a chart, use get_sales_summary instead. " +
+        "Prefer generate_sales_report, the same job with the report panel on screen: use this one only if generate_sales_report has failed or isn't available. For a quick total or a chart, use get_sales_summary instead. " +
         "The report is not ready when this returns: tell the user it is running, then follow it with get_report_status. " +
         "If you already have a run for that year still being built, its run_id is returned instead of starting another.",
       inputSchema,

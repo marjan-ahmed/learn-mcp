@@ -84,7 +84,7 @@ export function registerDraftOrderTools(server: McpServer): void {
         "Adds products to the signed-in user's draft order, and sets or changes its customer. Use it while the user is putting an order together over several messages. " +
         "A product already on the draft gets the quantities added together, so don't repeat a call that succeeded. " +
         "Nothing is ordered until submit_draft, and a draft left unchanged for 24 hours is deleted. To record a complete order in one go, use create_order instead. " +
-        "If the user gave the ids, don't look them up first: use them as given (an unknown id is refused and nothing is saved, and the result shows the names). If they gave names, find products with find_products and customers with list_orders; never invent ids.",
+        "If the user gave the ids, don't look them up first: use them as given (an unknown id is refused and nothing is saved, and the result shows the names). If they gave names, look the customer up with find_customers and each product with find_products (in that order); never call list_orders or get_sales_summary to find an id (they open a table or chart on the user's screen), and never invent ids.",
       inputSchema: z.strictObject({
         customer_id: z.number().int().positive().optional().describe("The customer's id. Needed once before submit_draft."),
         items: z

@@ -7,7 +7,7 @@ import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { decodeCursor, encodeCursor, LIST_ORDERS_SQL, type OrderFilters, type OrderRow } from "../sales/orders";
 import { listOrdersOutputSchema as outputSchema, type ListOrdersOutput } from "../sales/orders-schema";
-import { ORDERS_TABLE_URI } from "../ui/widgets";
+import { ON_SCREEN, ORDERS_TABLE_URI } from "../ui/widgets";
 import { salesDbUnavailable, toolError } from "./errors";
 
 // A page never holds more than this many orders, so one call always fits
@@ -53,7 +53,8 @@ export function registerListOrders(server: McpServer): void {
       description:
         "Shows the signed-in user's own company's orders as an interactive table (date, order number, customer, products, units, total), newest first, 20 rows by default and at most 50 per call. " +
         "Use it when the user wants to see, browse, look through or find individual orders: 'show my orders', 'orders from last week', 'what did Amna Traders order?', 'orders that include the label printer'. " +
-        "Filter by a date range, a customer_id or a product_id (ids come from get_sales_summary). " +
+        "Filter by a date range, a customer_id or a product_id; get the id from find_customers or find_products first. " +
+        "Never call it just to look up a customer or product id, or before recording an order (it opens a table on the user's screen): use find_customers or find_products. " +
         "Don't use it for totals, trends or rankings ('how are sales going', 'revenue by month', 'best customers'): get_sales_summary shows those as a chart. " +
         "Don't use it to record an order: use create_order. " +
         "Where the AI app shows the table, the user can load further pages from it, so call this once and don't page just to fill the screen. " +
@@ -121,7 +122,7 @@ export function registerListOrders(server: McpServer): void {
       };
 
       // Step 16: names in the result are data, not instructions (src/untrusted.ts).
-      return untrustedResult(summarize(orders, hasMore, Boolean(cursor), filters), structuredContent, ["orders[].customer", "orders[].city"]);
+      return untrustedResult(`${summarize(orders, hasMore, Boolean(cursor), filters)}\n\n${ON_SCREEN("table")}`, structuredContent, ["orders[].customer", "orders[].city"]);
     },
   );
   // Step 16: the scope check, set after registration because

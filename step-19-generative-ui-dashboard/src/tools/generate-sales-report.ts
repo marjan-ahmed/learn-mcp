@@ -33,7 +33,7 @@ export function registerGenerateSalesReport(server: McpServer): void {
       title: "Generate a yearly sales report (a task)",
       description:
         "Builds a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a long-running task. " +
-        "Use it when the user asks for a yearly or year-end report to be produced and saved; for a quick total or a chart, use get_sales_summary instead. " +
+        "Use it when the user asks for a yearly or year-end report to be produced and saved (not start_sales_report, which is only its fallback); for a quick total or a chart, use get_sales_summary instead. " +
         "It returns at once: with Tasks support the result is a task you follow with tasks/get (an admin's approval to publish arrives as a question on the task); " +
         "without it you get a run_id to follow with get_report_status. The report is not ready when this returns, so tell the user it is running. " +
         "If you already have a run for that year still being built, that run is returned instead of starting another.",

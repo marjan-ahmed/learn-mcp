@@ -53,6 +53,19 @@ describe("show_sales_dashboard", { timeout: 120_000 }, () => {
     }
   });
 
+  it("works out a named period itself, and tells the model not to redraw the figures", async () => {
+    useToken(seeded.token);
+    const { out, text } = await dashboard({ period: "last_month", panels: ["kpis"] });
+    const now = new Date();
+    const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+    expect(out.period.from).toBe(first);
+    expect(out.previous_period).not.toBeNull();
+    expect(text).toContain("don't redraw them");
+    const both = await callTool("show_sales_dashboard", { period: "this_month", from: "2026-01-01", to: "2026-01-31", panels: ["kpis"] });
+    expect(both.isError).toBe(true);
+    expect(both.content[0]!.text).toContain("not both");
+  });
+
   it("compares a quarter with the quarter before, and fills the figures", async () => {
     useToken(seeded.token);
     const { out, text } = await dashboard({ ...Q1, panels: ["kpis", "revenue_trend", "top_products", "top_customers"] });

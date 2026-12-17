@@ -84,3 +84,9 @@ export function registerWidgetResources(server: McpServer): void {
     );
   }
 }
+
+// Step 19, found in the ChatGPT eval: after a widget showed the figures, the
+// model drew them again as its own charts and tables. Every tool with a page
+// ends its text with this, so the model summarises instead of redrawing.
+export const ON_SCREEN = (what: string) =>
+  `Where the AI app shows this ${what}, the user already sees every figure above: don't redraw them as your own chart, table, image or HTML, and don't list them again. Reply with a short summary (two or three sentences, no table) of what stands out.`;

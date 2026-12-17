@@ -53,9 +53,9 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
       title: "Answer a sales question about my company",
       description:
         "Answers one of ten named sales questions (revenue by month, best products, best customers, revenue by category or city, average order value, how often customers order, slow-moving products, inactive customers, largest orders) from the signed-in user's own company's data, optionally for a date range, as a short answer in words. " +
-        "Use it for a single figure or a short list ('what is my average order value?', 'which customers haven't ordered in 90 days?', 'which products are slow-moving?', 'what are my largest orders?'): pick the closest question and say which you used. " +
-        "Revenue by month, best products and best customers are better shown as a chart: when the user asks to see, chart or compare those, use get_sales_summary instead, and use this tool for them only when the user wants a plain-text answer. " +
-        "When the user wants to see several of these at once, or an overview on screen, use show_sales_dashboard instead. " +
+        "Use it only when the user wants a single number or a one-line answer in words: 'what is my average order value?', 'which city brings in the most revenue? one line', 'just the number'. Pick the closest question and say which you used. " +
+        "Never use it for slow-moving products, inactive or quiet customers, or comparisons between periods: those go on show_sales_dashboard. " +
+        "Anything to look at goes on screen instead: lists, rankings, breakdowns ('where do our sales come from', 'revenue by city'), comparisons, overviews and 'show me' requests use show_sales_dashboard, and one chart of sales by month, product or customer uses get_sales_summary. " +
         "For individual orders use list_orders. " +
         "If none of the ten questions fits, tell the user which questions are available rather than guessing. " +
         "It never accepts SQL, reads only, and always uses the user's own company (it takes no company ID).",
