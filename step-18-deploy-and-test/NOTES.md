@@ -56,8 +56,25 @@ The other rows of `CLIENT-TEST-PLAN.md` are not tested.
 
 Production, staging and development each have their own sign-in database, KV, queues and Neon database, and their own secrets. Inside each, the company comes only from the verified token and row-level security is forced on every business table.
 
+## Practice questions: 
+
+- 1 C
+- 2 A
+- 3 B
+- 4 C
+- 5 B
+- 6 C, A
+- 7 B, D
+- 8 B, C
+- 9 C, D
+- 10 A
+- 11 B, A
+- 12 B
+- 13 B
+- 14 A, D
+
 ## Reflection
 
-- **What I learned**:
-- **What was hard, and how I got past it**:
-- **What I will learn next on my own**:
+- **What I learned**: I learn how to make a production ready mcp server, why to use staging and production env, how to release it without any errors for customers, how we can add gradual rollback and rollout to ensure client's smooth experience
+- **What was hard, and how I got past it**: my claude API tokens are ended, so staging environment will be saying its failed, but when you see it in the server, it was passed on the previous commits, but now it will fail because CI runs it, and i dont have credits.
+- **What I will learn next on my own**: I will try to use openrouter free model for it if it works, I will learn how and from which platform to buy and host custom domain for the connector
