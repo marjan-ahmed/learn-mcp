@@ -94,6 +94,34 @@ export const SEARCH_PASSAGES_SQL = `
 // description with the current model, which is what keeps this side honest.
 // $1 is the company again: products IS one of the business tables the source
 // scanner reads, so an org_id tied to any other parameter fails the guard.
+// The words of a search, for the name match: lower case, no little words, and
+// a plural "s" dropped ("reams" finds "ream"). Splitting on anything that is
+// not a letter or digit also drops LIKE's % and _, so a search can only ever
+// be matched as plain text.
+const LITTLE = new Set(["a", "an", "the", "of", "for", "and", "with", "some", "any", "our", "my"]);
+export function nameWords(search: string): string[] {
+  return search
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 0 && !LITTLE.has(w))
+    .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
+    .slice(0, 8);
+}
+
+// Step 19, found in the ChatGPT eval: a company whose descriptions were never
+// embedded got no products at all, so the model looked ids up with list_orders
+// and get_sales_summary and opened a table and a chart nobody asked for. When
+// the meaning search finds nothing, every word of the search must appear in
+// the name ("A4 paper" -> "Copy Paper A4 (ream)"). $2 is a text[] of words.
+export const NAME_MATCH_PRODUCTS_SQL = `
+  SELECT product_id, name, COALESCE(description, '') AS description
+    FROM products
+   WHERE org_id = $1
+     AND NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w WHERE products.name NOT ILIKE '%' || w || '%')
+   ORDER BY name
+   LIMIT $3
+`;
+
 export const SEARCH_PRODUCTS_SQL = `
   SELECT product_id,
          name,

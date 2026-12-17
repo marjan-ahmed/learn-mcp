@@ -7,7 +7,7 @@ import { singleLineText } from "../validation";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db/tenant";
 import { embed, embeddingModel } from "../embed";
-import { MAX_PRODUCTS, SEARCH_PRODUCTS_SQL, toVector } from "../search";
+import { MAX_PRODUCTS, NAME_MATCH_PRODUCTS_SQL, nameWords, SEARCH_PRODUCTS_SQL, toVector } from "../search";
 import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 
 // Search the signed-in company's product descriptions by meaning (book lessons
@@ -60,7 +60,8 @@ export function registerFindProducts(server: McpServer): void {
       title: "Find my company's products by meaning",
       description:
         `Searches the signed-in user's own company's product descriptions by meaning and returns up to ${MAX_PRODUCTS} nearest products, each with its id, name, description and similarity. ` +
-        "Use it when the user describes what they want ('something for counting stock in a warehouse') rather than naming a product; use list_orders to see orders for a product id. " +
+        "Use it to find a product's id, whether the user names it ('label printers', 'A4 paper') or describes it ('something for counting stock in a warehouse'): before create_order, add_to_draft or a product filter on list_orders. When no description is close it matches the product name word by word. It shows nothing on screen. " +
+        "Never use list_orders or get_sales_summary to look up a product. " +
         "Quote the description of any product you recommend and pass its product_id to list_orders. " +
         "If the list is empty, say that no product matches and suggest a different description; never invent a product that is not in the list. " +
         "Read-only; it takes no company ID.",
@@ -77,31 +78,44 @@ export function registerFindProducts(server: McpServer): void {
       const tenant = getTenant();
       const model = embeddingModel(env);
 
-      let vector: number[];
+      let vector: number[] | null = null;
       try {
         [vector] = await embed(env, [search]);
       } catch (err) {
+        // The name match below still works without the embedding model.
         console.error(JSON.stringify({ event: "embed_error", tool: "find_products", ...safeDbErrorFields(err) }));
-        return toolError("The embedding model didn't answer just now, so nothing was searched. Try find_products again in a moment.");
       }
 
       let products: { product_id: number; name: string; description: string; similarity: number }[];
       try {
-        const { rows } = await forTenant(tenant, (client) =>
-          client.query<{ product_id: number; name: string; description: string; similarity: number }>(SEARCH_PRODUCTS_SQL, [
-            tenant.orgId,
-            toVector(vector),
-            limit,
-          ]),
-        );
-        products = rows.map((row) => ({
-          product_id: row.product_id,
-          name: row.name,
-          description: row.description,
-          similarity: Math.round(Number(row.similarity) * 1000) / 1000,
-        }));
+        products = await forTenant(tenant, async (client) => {
+          if (vector) {
+            const { rows } = await client.query<{ product_id: number; name: string; description: string; similarity: number }>(SEARCH_PRODUCTS_SQL, [
+              tenant.orgId,
+              toVector(vector),
+              limit,
+            ]);
+            if (rows.length > 0) {
+              return rows.map((row) => ({
+                product_id: row.product_id,
+                name: row.name,
+                description: row.description,
+                similarity: Math.round(Number(row.similarity) * 1000) / 1000,
+              }));
+            }
+          }
+          // No embedded descriptions (or no embedding model): match the name.
+          const words = nameWords(search);
+          if (words.length === 0) return [];
+          const { rows } = await client.query<{ product_id: number; name: string; description: string }>(NAME_MATCH_PRODUCTS_SQL, [tenant.orgId, words, limit]);
+          // A name match is an exact hit on every word, so it counts as 1.
+          return rows.map((row) => ({ ...row, similarity: 1 }));
+        });
       } catch (err) {
         return salesDbUnavailable("find_products", err);
+      }
+      if (!vector && products.length === 0) {
+        return toolError("The embedding model didn't answer just now and no product name has all of those words. Try find_products again in a moment, or with the product's name.");
       }
 
       if (products.length === 0) {
@@ -111,7 +125,7 @@ export function registerFindProducts(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `No product of yours could be matched to "${search}": your company has no embedded product descriptions. Load them once in the step folder: npm run embed -- ${tenant.orgId}  Then ask again, or ask for the products by name with list_orders.`,
+              text: `No product of yours could be matched to "${search}": no embedded product description is close. If none are loaded, load them once in the step folder: npm run embed -- ${tenant.orgId}  No product name has all of those words either: try the product's name (like "label printer"), and never look products up with list_orders or get_sales_summary.`,
             },
           ],
           structuredContent: { search, products: [], model },
