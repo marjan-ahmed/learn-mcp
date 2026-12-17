@@ -3,6 +3,9 @@
 // npm run evals -- --live-only
 // npm run evals:gate          both parts, and exit 1 if either scores below
 //                             evals/baseline.json (step 18, used by CI)
+// npm run evals -- --cases evals/dashboard-cases.json
+//                             step 19: the 20 dashboard cases instead of the
+//                             step 17 set (results are named dashboard-cases-...)
 //
 // Step 17, prompt 4: does the MODEL pick the right tool, with the right
 // arguments, from this server's own descriptions? Tests can't answer that: every
@@ -45,7 +48,10 @@ type Case = {
   id: number;
   role: Role;
   prompt: string;
-  expect: { tool: string[]; args: Record<string, unknown> };
+  // tool: the one right first call (step 19: exactly one); "(none)" means
+  // answering without a tool is right. then: the later calls the case needs,
+  // checked in the manual pass. panels: what show_sales_dashboard must include.
+  expect: { tool: string[]; then?: string[]; args: Record<string, unknown>; panels?: string[] };
   widget: string | null;
   live: boolean;
 };
@@ -71,7 +77,10 @@ type Row = {
   model?: string;
 };
 
-const { today, cases } = JSON.parse(readFileSync("evals/cases.json", "utf8")) as { today: string; cases: Case[] };
+// --cases <file> picks another case set in the same format (step 19).
+const casesFile = process.argv.includes("--cases") ? process.argv[process.argv.indexOf("--cases") + 1]! : "evals/cases.json";
+const setName = casesFile.replace(/^.*[\\/]/, "").replace(/\.json$/, "");
+const { today, cases } = JSON.parse(readFileSync(casesFile, "utf8")) as { today: string; cases: Case[] };
 
 const url = process.env.EVAL_MCP_URL ?? "";
 const token = process.env.EVAL_MCP_TOKEN ?? "";
@@ -170,23 +179,28 @@ function compare(expected: unknown, actual: unknown, path: string, problems: str
 }
 
 function judge(c: Case, chosen: string | undefined, input: unknown, tools: McpTool[], note: string): Row {
-  const toolOk = chosen !== undefined && c.expect.tool.includes(chosen);
+  const toolOk = c.expect.tool.includes(chosen ?? "(none)");
   const argProblems: string[] = [];
-  if (toolOk) compare(c.expect.args, input, "", argProblems);
+  if (toolOk && chosen !== undefined) compare(c.expect.args, input, "", argProblems);
+  // Step 19: the dashboard's panels, in any order; extra panels are allowed.
+  if (toolOk && chosen === "show_sales_dashboard" && c.expect.panels) {
+    const sent = ((input as { panels?: unknown })?.panels ?? []) as unknown[];
+    const missing = c.expect.panels.filter((p) => !sent.includes(p));
+    if (missing.length > 0) argProblems.push(`panels: missing ${missing.join(", ")} (sent ${JSON.stringify(sent)})`);
+  }
   const widget = tools.find((t) => t.name === chosen)?._meta?.ui?.resourceUri ?? null;
   return {
     id: c.id,
     role: c.role,
     prompt: c.prompt,
-    expected: c.expect.tool.join(" or "),
+    expected: [...c.expect.tool, ...(c.expect.then ?? [])].join(" then "),
     chosen: chosen ?? "(no tool)",
     args: input ?? null,
     toolOk,
     argsOk: toolOk && argProblems.length === 0,
     argProblems,
-    // When several tools are right, the widget depends on which one was chosen,
-    // so the case's single widget can't be checked: the manual pass does it.
-    widgetOk: toolOk && c.expect.tool.length === 1 ? widget === c.widget : null,
+    // A chain (then) ends on a later tool's page, which only the manual pass sees.
+    widgetOk: toolOk && c.expect.tool.length === 1 && !c.expect.then?.length ? widget === c.widget : null,
     note,
   };
 }
@@ -297,7 +311,8 @@ function report(part: string, rows: Row[]): void {
     "",
   ];
   mkdirSync("evals/results", { recursive: true });
-  const stem = `evals/results/${new Date().toISOString().slice(0, 10)}-${part}`;
+  const prefix = setName === "cases" ? "" : `${setName}-`;
+  const stem = `evals/results/${new Date().toISOString().slice(0, 10)}-${prefix}${part}`;
   writeFileSync(`${stem}.md`, lines.join("\n"));
   writeFileSync(`${stem}.json`, JSON.stringify(rows, null, 2));
   console.log(`${part}: ${passed}/${rows.length} passed. Table: ${stem}.md`);
