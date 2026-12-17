@@ -11,26 +11,26 @@ You are preparing a short review of one month or one quarter of the signed-in co
 
 ## 1. Pick the period
 
-- **A month.** Use the month the user named. With "last month", "this month" or nothing, say which month you are using. With no month given, use the last full calendar month. Work out its first and last day as YYYY-MM-DD (for example 2026-11-01 and 2026-11-30).
-- **A quarter.** Call `get_company_settings` and read `fiscal_year_start_month` (1 = January). Quarter 1 starts in that month, and each quarter is the next three months. For example, with 4 (April): Q1 is April to June, Q2 July to September, Q3 October to December, Q4 January to March. "Last quarter" is the last full quarter before today. Use its first and last day, and say which quarter and which dates you used.
-- **A fiscal year** follows the same rule: twelve months from `fiscal_year_start_month`.
+- **A named period.** For "this month", "last month", "this quarter", "last quarter", "this year" or "last year", pass `period` to `show_sales_dashboard` (`this_month`, `last_month`, `this_quarter`, `last_quarter`, `this_year`, `last_year`) and no dates. The server works out the dates in the company's fiscal year and returns them, so don't work out a quarter yourself or call `get_company_settings` for it. Say which dates the dashboard used.
+- **Other dates.** For named months ("July to September") or a date range, pass `from` and `to` as YYYY-MM-DD instead.
+- **Nothing said.** Leave out `period`, `from` and `to`: the dashboard shows the last full calendar month.
 
 ## 2. Read the company's settings
 
-Call `get_company_settings` once (you may already have it from step 1). Keep:
+Call `get_company_settings` once, only when you write the summary. Keep:
 
 - `currency`: write every amount in this currency.
 - `sales_threshold`: an order total that needs attention. 0 means it is not set. The dashboard's `largest_orders` panel marks orders at or above it.
 
 ## 3. Show the review: one dashboard
 
-Call `show_sales_dashboard` once, with `from` and `to` set to the period and `compare_to_previous: true` (it compares a month with the month before, and a quarter with the quarter before). Use these panels, in this order:
+Call `show_sales_dashboard` once, with the period from step 1 and `compare_to_previous: true` (a whole month, quarter or year is compared with the one before; this month so far with the same days of last month). Use these panels, in this order:
 
 `kpis`, `revenue_trend`, `top_products`, `top_customers`, `largest_orders`
 
 For one month, leave out `revenue_trend` (one column is not a trend). Take at most 6 panels, each once.
 
-If the AI app shows the dashboard, don't repeat all of its rows in your reply. If it shows nothing, use the text the tool returned. Only if the user asks "why" about one customer or product, call `list_orders` with that `customer_id` or `product_id` and the same dates. The ids are in the panel rows' `key`. Never guess an id.
+If the AI app shows the dashboard, the user already sees every figure: don't redraw it as your own chart, table, image or HTML, and don't repeat its rows; write two or three sentences on what stands out. If it shows nothing, use the text the tool returned. Only if the user asks "why" about one customer or product, call `list_orders` with that `customer_id` or `product_id` and the same dates. The ids are in the panel rows' `key`. Never guess an id.
 
 If the tool returns no sales, say so plainly ("No sales were recorded in <period>"). Don't fill the gap from another period.
 
@@ -41,10 +41,12 @@ You never pick a widget directly. The tool you call decides what the AI app show
 | The user wants | Call | Screen |
 | --- | --- | --- |
 | An overview, or several views at once | `show_sales_dashboard` with the panels below | Dashboard |
-| One trend or one ranking | `get_sales_summary` (`group_by` month, product or customer) | Sales chart |
+| One chart of one view, with no comparison | `get_sales_summary` (`group_by` month, product or customer) | Sales chart |
+| Any comparison between periods ("compare", "versus", "against") | `show_sales_dashboard` with `compare_to_previous: true` | Dashboard |
 | To browse or find particular orders | `list_orders` (filters: dates, `customer_id`, `product_id`) | Orders table |
-| One number or a "what/which" answer in words | `answer_business_question` | Text |
-| To record an order | `find_products`, then `create_order` (it asks the user to confirm) | Order form |
+| A single number or a one-line answer in words | `answer_business_question` | Text |
+| A customer's or product's id | `find_customers` or `find_products` | Nothing on screen |
+| To record an order | `find_customers`, then `find_products`, then `create_order` (it asks the user to confirm) | Order form |
 | To build an order over several messages | `add_to_draft`, `view_draft`, then `submit_draft` | Order form (draft) |
 | A saved yearly report | `generate_sales_report`; `get_report_status` to check it; an admin's `approve_report` to publish | Report panel |
 
@@ -65,18 +67,18 @@ Dashboard panels, and when to use each:
 
 The ten questions users ask most, and what to call:
 
-1. "How did we do last quarter?" Quarter from step 1, then `show_sales_dashboard`: `kpis, revenue_trend, top_products, top_customers`.
-2. "Give me my morning overview." `show_sales_dashboard` from the first of this month to today: `kpis, recent_orders, running_jobs, recent_events`.
-3. "Compare this month with last month by product." `show_sales_dashboard` for this month with `compare_to_previous: true`: `kpis, top_products`.
+1. "How did we do last quarter?" `show_sales_dashboard` with `period: "last_quarter"`: `kpis, revenue_trend, top_products, top_customers`.
+2. "Give me my morning overview." `show_sales_dashboard` with `period: "this_month"`: `kpis, recent_orders, running_jobs, recent_events`.
+3. "Compare this month with last month by product." `show_sales_dashboard` with `period: "this_month"` and `compare_to_previous: true`: `kpis, top_products`.
 4. "Where do our sales come from?" `show_sales_dashboard`: `revenue_by_category, revenue_by_city`.
 5. "Which products aren't selling, and what's our clearance policy?" `show_sales_dashboard`: `slow_movers`, then `search_sales_policy` for the policy, and quote what it cites.
 6. "Which customers have gone quiet?" `show_sales_dashboard`: `inactive_customers`. If they ask why about one, `list_orders` with that customer.
-7. "Show me Harbor Foods' orders from last week." `get_sales_summary` with `group_by: "customer"` to find the id, then `list_orders` with `customer_id` and the dates.
-8. "Create an order for 10 boxes of A4 paper for Harbor Foods." `find_products`, then `create_order`. Confirm the customer and lines with the user first.
-9. "Add 5 more to my draft, then show it." `add_to_draft`, then `view_draft`.
+7. "Show me Harbor Foods' orders from last week." `find_customers` for the id (it shows nothing), then `list_orders` with `customer_id` and the dates.
+8. "Create an order for 10 boxes of A4 paper for Harbor Foods." `find_customers`, then `find_products`, then `create_order`. Confirm the customer and lines with the user first.
+9. "Add 5 more label printers to my draft, then show it." `find_products`, then `add_to_draft`, then `view_draft`.
 10. "Build this year's report, then approve it." `generate_sales_report`. Publishing needs a company admin's `approve_report`, and the admin confirms it themselves. Never approve on the user's behalf.
 
-Use `answer_business_question` instead of the dashboard when the user wants a sentence, not a screen ("what's our average order value?", "who is our biggest customer?"). Never put a tool that writes (`create_order`, the draft tools, `approve_report`) into a review or a dashboard.
+Use `answer_business_question` instead of the dashboard only when the user wants a single number or a one-line answer in words ("what's our average order value? just the number"). Lists, rankings, breakdowns and anything to look at go on the dashboard, and one chart of sales by month, product or customer is `get_sales_summary`. To find a customer's or product's id, use `find_customers` or `find_products`; never `list_orders` or `get_sales_summary`, which open a table or chart the user didn't ask for. Never put a tool that writes (`create_order`, the draft tools, `approve_report`) into a review or a dashboard.
 
 ## 5. Write the summary
 
