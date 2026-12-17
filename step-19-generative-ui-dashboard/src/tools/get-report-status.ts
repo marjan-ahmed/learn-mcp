@@ -1,4 +1,6 @@
-import { readScope } from "../scope";
+import { readScope, scopeAppTool } from "../scope";
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import { TASK_STATUS_URI } from "../ui/widgets";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -69,18 +71,21 @@ export async function diedSilently(runId: string): Promise<boolean> {
 }
 
 export function registerGetReportStatus(server: McpServer): void {
-  server.registerTool(
+  // Step 19: linked to a page (MCP Apps), so it goes through registerAppTool,
+  // and its scope check is set after registration (src/scope.ts).
+  const getTool = registerAppTool(
+    server,
     "get_report_status",
     {
-      scopeChallenge: readScope(),
       title: "Check a sales report",
       description:
-        "Shows how a report started with start_sales_report is going: its status, the step it is on, any error, and once built a short summary (totals, best month, top products and customers). " +
+        "Shows how a report started with start_sales_report is going (the AI app can show it in the report panel, which keeps checking by itself): its status, the step it is on, any error, and once built a short summary (totals, best month, top products and customers). " +
         "Use it with the run_id from start_sales_report. If finished is false, tell the user it is still being built and check again later (wait at least 10 seconds between checks, and don't check in a tight loop). " +
         "Only reports of the signed-in user's company are shown; any other run_id answers 'not found'. It changes nothing.",
       inputSchema,
       outputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: { ui: { resourceUri: TASK_STATUS_URI } },
     },
     async ({ run_id }) => {
       const tenant = getTenant();
@@ -120,4 +125,5 @@ export function registerGetReportStatus(server: McpServer): void {
       ]);
     },
   );
+  scopeAppTool(getTool, readScope());
 }

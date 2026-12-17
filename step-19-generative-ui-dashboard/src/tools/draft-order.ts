@@ -1,4 +1,6 @@
-import { readScope } from "../scope";
+import { readScope, scopeAppTool } from "../scope";
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import { ORDER_FORM_URI } from "../ui/widgets";
 import { writeScope } from "../scope";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -6,6 +8,7 @@ import { quote, untrustedResult } from "../untrusted";
 import { forTenant } from "../db/tenant";
 import { ORDER_SQL, saveOrder, sumLines } from "../sales/create-order";
 import { createOrderOutputSchema, EARLIEST_DATE, MAX_LINES, MAX_QUANTITY, todayUtc } from "../sales/create-order-schema";
+import { draftOutputSchema, type DraftView } from "../sales/draft-schema";
 import { userState, type Draft } from "../state/user-state";
 import { publishEvents } from "../events/publish";
 import { getTenant, tenantEnvelope, type TenantContext } from "../tenant";
@@ -18,23 +21,7 @@ import { writeLimit } from "./write-limit";
 // UserState object (src/state/user-state.ts); an order exists only after
 // submit_draft saves it in Neon. No tool takes a user, company or draft ID.
 
-const draftOutputSchema = z.object({
-  status: z
-    .enum(["empty", "open", "unfinished_submit"])
-    .describe("unfinished_submit: a submit didn't finish. Call submit_draft again (it can't create a second order)."),
-  customer: z.object({ customer_id: z.number().int(), name: z.string(), city: z.string() }).nullable(),
-  lines: z.array(
-    z.object({
-      product_id: z.number().int(),
-      product: z.string(),
-      quantity: z.number().int(),
-      unit_price: z.number().describe("Today's catalog price. The order copies the price when it is submitted."),
-      line_total: z.number(),
-    }),
-  ),
-  total: z.number(),
-});
-type DraftView = z.infer<typeof draftOutputSchema>;
+// The draft's shape lives in sales/draft-schema.ts, shared with the order form widget.
 
 // Adds the customer's and products' names and today's prices to the stored IDs.
 async function describeDraft(tenant: TenantContext, draft: Draft | null): Promise<DraftView> {
@@ -155,16 +142,19 @@ export function registerDraftOrderTools(server: McpServer): void {
     },
   );
 
-  server.registerTool(
+  // Step 19: linked to a page (MCP Apps), so it goes through registerAppTool,
+  // and its scope check is set after registration (src/scope.ts).
+  const viewTool = registerAppTool(
+    server,
     "view_draft",
     {
-      scopeChallenge: readScope(),
       title: "View the draft order",
       description:
-        "Shows the signed-in user's draft order: customer, lines and an estimated total at today's prices. Use it before submit_draft so the user can confirm. For saved orders use list_orders.",
+        "Shows the signed-in user's draft order (the AI app can show it in the order form, marked not saved yet): customer, lines and an estimated total at today's prices. Use it after add_to_draft when the user wants to see the draft, and before submit_draft so the user can confirm. For saved orders use list_orders.",
       inputSchema: z.strictObject({}),
       outputSchema: draftOutputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: { ui: { resourceUri: ORDER_FORM_URI } },
     },
     async () => {
       const tenant = getTenant();
@@ -175,6 +165,7 @@ export function registerDraftOrderTools(server: McpServer): void {
       }
     },
   );
+  scopeAppTool(viewTool, readScope());
 
   server.registerTool(
     "clear_draft",

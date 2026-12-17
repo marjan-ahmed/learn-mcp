@@ -1,6 +1,6 @@
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
-import { ORDER_FORM_URI, ORDERS_TABLE_URI, SALES_CHART_URI, TASK_STATUS_URI } from "../src/ui/widgets";
+import { DASHBOARD_URI, ORDER_FORM_URI, ORDERS_TABLE_URI, SALES_CHART_URI, TASK_STATUS_URI } from "../src/ui/widgets";
 import { rpc } from "./mcp";
 
 // The MCP Apps wiring, read the way a host reads it: each tool names a ui://
@@ -18,6 +18,10 @@ const WIDGETS = [
   { tool: "get_sales_summary", uri: SALES_CHART_URI },
   { tool: "create_order", uri: ORDER_FORM_URI },
   { tool: "generate_sales_report", uri: TASK_STATUS_URI },
+  // Step 19: the dashboard, and two read-only tools that reuse a page.
+  { tool: "show_sales_dashboard", uri: DASHBOARD_URI },
+  { tool: "view_draft", uri: ORDER_FORM_URI },
+  { tool: "get_report_status", uri: TASK_STATUS_URI },
 ] as const;
 
 describe("MCP Apps widgets", () => {
@@ -48,6 +52,13 @@ describe("MCP Apps widgets", () => {
       expect(page, uri).toBeDefined();
       expect(page.mimeType).toBe(RESOURCE_MIME_TYPE);
     }
+  });
+
+  it("never links a tool that writes to the dashboard page", async () => {
+    const reply = await rpc("tools/list", {});
+    const onDashboard = reply.result.tools.filter((t: { _meta?: { ui?: { resourceUri?: string } } }) => t._meta?.ui?.resourceUri === DASHBOARD_URI);
+    expect(onDashboard.map((t: { name: string }) => t.name)).toEqual(["show_sales_dashboard"]);
+    expect(onDashboard[0].annotations.readOnlyHint).toBe(true);
   });
 
   it.each(WIDGETS)("serves $uri as one self-contained HTML page that loads nothing from outside", async ({ uri }) => {

@@ -187,3 +187,26 @@ export const dashboardOutputSchema = z.object({
 export type DashboardOutput = z.infer<typeof dashboardOutputSchema>;
 export type DashboardPanel = DashboardOutput["panels"][number];
 export type PanelData = z.infer<typeof panelDataSchema>;
+
+// ---- What the model sends ------------------------------------------------------
+
+// The panel list, described for the model: each name with when to choose it.
+const PANEL_GUIDE = PANEL_NAMES.map((n) => `${n}: ${PANELS[n].description}`).join(" | ");
+
+// Strict: an argument this tool doesn't have (a company ID, SQL, a column) is
+// refused, not dropped. No free text anywhere: dates, a flag and panel names.
+export const dashboardInputSchema = z.strictObject({
+  from: z.iso.date().optional().describe("First day of the period, YYYY-MM-DD. Leave out both from and to for the last full calendar month."),
+  to: z.iso.date().optional().describe("Last day of the period, YYYY-MM-DD."),
+  compare_to_previous: z
+    .boolean()
+    .default(true)
+    .describe("Compare kpis, top_products and top_customers with the period just before, of the same length (a month with the month before, a quarter with the quarter before). Needs both from and to, or neither."),
+  panels: z
+    .array(z.enum(PANEL_NAMES))
+    .min(1)
+    .max(MAX_PANELS)
+    .refine((p) => new Set(p).size === p.length, "Name each panel once.")
+    .describe(`1 to ${MAX_PANELS} panels, each at most once, in the order to show them. ${PANEL_GUIDE}`),
+});
+export type DashboardInput = z.infer<typeof dashboardInputSchema>;

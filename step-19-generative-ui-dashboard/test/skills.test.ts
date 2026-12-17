@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rpc } from "./mcp";
+import { PANEL_NAMES } from "../src/sales/dashboard-schema";
 
 // Skills over MCP, read the way a client reads it: skills/list for the
 // catalogue, skills/get for one entry, resources/read for the files, and the
@@ -68,11 +69,13 @@ describe("Skills over MCP", () => {
     }
   });
 
-  it("names only tools that exist, so the skill can't send the model to a tool the server lacks", async () => {
+  it("names only tools and dashboard panels that exist, so the skill can't send the model to one the server lacks", async () => {
     const tools = new Set((await rpc("tools/list", {})).result.tools.map((t: { name: string }) => t.name));
+    // Step 19: the skill also names show_sales_dashboard's panels; each must be a real one.
+    for (const panel of PANEL_NAMES) tools.add(panel);
     const read = await rpc("resources/read", { uri: REVIEW_URI }, REVIEW_URI);
     const text: string = read.result.contents[0].text;
-    const mentioned = [...new Set([...text.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!))].filter((n) => n.includes("_") && !["group_by", "customer_id", "product_id", "sales_threshold", "fiscal_year_start_month", "nextCursor"].includes(n));
+    const mentioned = [...new Set([...text.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!))].filter((n) => n.includes("_") && !["group_by", "customer_id", "product_id", "sales_threshold", "fiscal_year_start_month", "nextCursor", "compare_to_previous"].includes(n));
     expect(mentioned.length).toBeGreaterThan(0);
     for (const name of mentioned) expect(tools.has(name), name).toBe(true);
   });

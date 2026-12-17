@@ -55,6 +55,7 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
         "Answers one of ten named sales questions (revenue by month, best products, best customers, revenue by category or city, average order value, how often customers order, slow-moving products, inactive customers, largest orders) from the signed-in user's own company's data, optionally for a date range, as a short answer in words. " +
         "Use it for a single figure or a short list ('what is my average order value?', 'which customers haven't ordered in 90 days?', 'which products are slow-moving?', 'what are my largest orders?'): pick the closest question and say which you used. " +
         "Revenue by month, best products and best customers are better shown as a chart: when the user asks to see, chart or compare those, use get_sales_summary instead, and use this tool for them only when the user wants a plain-text answer. " +
+        "When the user wants to see several of these at once, or an overview on screen, use show_sales_dashboard instead. " +
         "For individual orders use list_orders. " +
         "If none of the ten questions fits, tell the user which questions are available rather than guessing. " +
         "It never accepts SQL, reads only, and always uses the user's own company (it takes no company ID).",

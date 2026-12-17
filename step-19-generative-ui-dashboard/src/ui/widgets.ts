@@ -4,6 +4,7 @@ import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/e
 // self-contained HTML file per widget, React and all, with no outside requests.
 // Wrangler imports .html files as text, so the page ships inside the Worker:
 // no Assets binding, no extra fetch, and the page can't drift from the code.
+import dashboardHtml from "../../dist/widgets/dashboard.html";
 import orderFormHtml from "../../dist/widgets/order-form.html";
 import ordersTableHtml from "../../dist/widgets/orders-table.html";
 import salesChartHtml from "../../dist/widgets/sales-chart.html";
@@ -15,8 +16,11 @@ import taskStatusHtml from "../../dist/widgets/task-status.html";
 // caches must not keep (Claude Desktop caches these pages hard).
 export const ORDERS_TABLE_URI = "ui://stockroom/orders-table-v1.html";
 export const SALES_CHART_URI = "ui://stockroom/sales-chart-v1.html";
-export const ORDER_FORM_URI = "ui://stockroom/order-form-v1.html";
+// v2 (step 19): the form also shows a draft order, for view_draft.
+export const ORDER_FORM_URI = "ui://stockroom/order-form-v2.html";
 export const TASK_STATUS_URI = "ui://stockroom/task-status-v2.html";
+// Step 19: the panels show_sales_dashboard chose (DESIGN.md).
+export const DASHBOARD_URI = "ui://stockroom/dashboard-v1.html";
 
 // Every widget page is the same static file for every company: it holds no
 // data at all. Data reaches it only through tool results, and every tool call
@@ -49,15 +53,21 @@ const WIDGETS: Widget[] = [
   },
   {
     name: "Order form",
-    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another. Shown by create_order. Choose it only when the user is recording an order; it writes data, so it is never part of a report or dashboard.",
+    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another, or a draft order that isn't saved yet. Shown by create_order and view_draft. Choose it only when the user is recording or building an order; it is never part of a report or dashboard.",
     uri: ORDER_FORM_URI,
     html: orderFormHtml,
   },
   {
     name: "Report progress",
-    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step. Shown by generate_sales_report. Choose it for a saved, year-long report; for a quick look at a period choose the sales chart or dashboard.",
+    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step. Shown by generate_sales_report and get_report_status. Choose it for a saved, year-long report; for a quick look at a period choose the sales chart or dashboard.",
     uri: TASK_STATUS_URI,
     html: taskStatusHtml,
+  },
+  {
+    name: "Sales dashboard",
+    description: "Approved panels on one screen: KPI cards compared with the period before, charts (months as columns, rankings as bars), tables (slow movers, quiet customers, largest and recent orders) and lists (jobs in progress, recent events). Shown by show_sales_dashboard. Choose it for an overview or several views at once; the model picks the panels, the server runs every query.",
+    uri: DASHBOARD_URI,
+    html: dashboardHtml,
   },
 ];
 

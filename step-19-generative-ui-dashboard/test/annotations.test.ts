@@ -53,6 +53,7 @@ describe("tool annotations", () => {
     "list_orders",
     "list_recent_events",
     "search_sales_policy",
+    "show_sales_dashboard",
     "view_draft",
   ]);
 
@@ -81,6 +82,7 @@ describe("tool annotations", () => {
       "list_recent_events",
       "remove_member",
       "search_sales_policy",
+      "show_sales_dashboard",
       "start_sales_report",
       "submit_draft",
       "update_company_playbook",

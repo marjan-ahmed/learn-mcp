@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { MAX_LINES, MAX_QUANTITY, type CreatedOrder } from "../../src/sales/create-order-schema";
+import type { DraftView } from "../../src/sales/draft-schema";
 import type { SalesSummaryOutput } from "../../src/sales/summary-schema";
 import { DataTable, Field, FieldGroup, FormActions, FormAlert, Help, Notice, Panel, type Column } from "../shared/components";
 import { formatAmount, formatDate } from "../shared/format";
@@ -25,6 +26,13 @@ function readCreatedOrder(result: ToolResult): CreatedOrder | null {
   const d = result.structuredContent as Partial<CreatedOrder> | undefined;
   if (!d || typeof d.order_id !== "number" || !Array.isArray(d.lines) || typeof d.total !== "number") return null;
   return d as CreatedOrder;
+}
+
+// view_draft's answer (step 19): a draft has a status and no order_id.
+function readDraft(result: ToolResult): DraftView | null {
+  const d = result.structuredContent as Partial<DraftView> & { order_id?: unknown } | undefined;
+  if (!d || d.order_id !== undefined || typeof d.status !== "string" || !Array.isArray(d.lines) || typeof d.total !== "number") return null;
+  return d as DraftView;
 }
 
 function readSummary(result: ToolResult): SalesSummaryOutput | null {
@@ -73,6 +81,8 @@ export function OrderForm() {
 
   // What is on screen: the receipt of the last saved order, or the form.
   const [created, setCreated] = useState<CreatedOrder | null>(null);
+  // view_draft: the draft order, shown read-only until it is submitted.
+  const [draft, setDraft] = useState<DraftView | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   // Why the model's own call failed, shown above the prefilled form.
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -98,6 +108,11 @@ export function OrderForm() {
   // attempt.
   useEffect(() => {
     if (!result) return;
+    const shownDraft = result.isError ? null : readDraft(result);
+    if (shownDraft) {
+      setDraft(shownDraft);
+      return;
+    }
     const order = result.isError ? null : readCreatedOrder(result);
     if (order) {
       setCreated(order);
@@ -244,6 +259,7 @@ export function OrderForm() {
 
   if (connectError) return <Notice kind="error">This form couldn't connect to the chat. Ask the assistant to record the order instead.</Notice>;
   if (cancelled && !created && !formOpen) return <Notice kind="note">The order was stopped before it finished.</Notice>;
+  if (draft && !formOpen && !created) return <DraftPanel draft={draft} locale={locale} />;
   if (!result && !formOpen && !created) return <Notice kind="loading">{input ? "Saving order…" : "Waiting for the order…"}</Notice>;
 
   if (formOpen) {
@@ -390,6 +406,43 @@ export function OrderForm() {
         rowKey={(l) => l.product_id}
         caption={`Lines on order ${order.order_id}`}
         foot={{ label: "Order total", value: formatAmount(order.total, locale) }}
+      />
+    </Panel>
+  );
+}
+
+// A draft order (view_draft): read-only. It is saved only when the user asks
+// the assistant to submit it (submit_draft), so the page offers no save button
+// of its own.
+function DraftPanel({ draft, locale }: { draft: DraftView; locale: string | undefined }) {
+  if (draft.status === "empty" || draft.lines.length === 0) {
+    return <Notice kind="empty">The draft order is empty. Ask the assistant to add products to it.</Notice>;
+  }
+  type DraftLine = DraftView["lines"][number];
+  const columns: Column<DraftLine>[] = [
+    { key: "product", header: "Product", rowHeader: true, cell: (l) => plain(l.product) },
+    { key: "qty", header: "Qty", align: "end", cell: (l) => l.quantity },
+    { key: "price", header: "Price today", align: "end", cell: (l) => formatAmount(l.unit_price, locale) },
+    { key: "total", header: "Total", align: "end", cell: (l) => formatAmount(l.line_total, locale) },
+  ];
+  return (
+    <Panel
+      title="Draft order, not saved yet"
+      scope={draft.customer ? `${plain(draft.customer.name)}, ${plain(draft.customer.city)}` : "No customer chosen yet"}
+      footer={
+        <span>
+          {draft.status === "unfinished_submit"
+            ? "A submit didn't finish. Ask the assistant to submit the draft again; it can't record the order twice."
+            : "Prices are today's catalog prices. Ask the assistant to submit the draft to save it as an order."}
+        </span>
+      }
+    >
+      <DataTable
+        columns={columns}
+        rows={draft.lines}
+        rowKey={(l) => l.product_id}
+        caption="Lines on the draft order"
+        foot={{ label: "Estimated total", value: formatAmount(draft.total, locale) }}
       />
     </Panel>
   );

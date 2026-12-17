@@ -20,6 +20,7 @@ import { registerListOrders } from "./tools/list-orders";
 import { registerListRecentEvents } from "./tools/list-recent-events";
 import { registerRemoveMember } from "./tools/remove-member";
 import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerShowSalesDashboard } from "./tools/show-sales-dashboard";
 import { registerGenerateSalesReport } from "./tools/generate-sales-report";
 import { registerStartSalesReport } from "./tools/start-sales-report";
 import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
@@ -148,6 +149,8 @@ export function createServer(): McpServer {
   // Step 9: list_orders also names the OrdersTable widget (src/ui/widgets.ts).
   registerListOrders(server);
   registerGetSalesSummary(server);
+  // Step 19: the intent-driven dashboard: approved panels the model combines.
+  registerShowSalesDashboard(server);
   // Step 8: search by meaning (the question and the products' descriptions are
   // embedded, then compared with pgvector). Both are read-only and scoped to
   // the caller's company, like every other read here.

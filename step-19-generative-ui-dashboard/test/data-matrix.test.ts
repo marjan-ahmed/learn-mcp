@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withClient } from "../src/db/client";
 import { QUESTION_NAMES } from "../src/sales/questions";
 import { GROUP_BY } from "../src/sales/summary";
+import { PANEL_NAMES } from "../src/sales/dashboard-schema";
 import { createTestUser, type TestUser } from "./auth";
 import { callTool, rpc, useToken, type ToolResult } from "./mcp";
 import { BUSINESS_TABLES, deleteCompanies, PROBE, requireDatabase, seedFromDemo, seedProbe, withOwner } from "./neon";
@@ -63,6 +64,8 @@ const NEON_TOOLS = [
   "submit_draft",
   // Step 15: reads the event outbox.
   "list_recent_events",
+  // Step 19: every dashboard panel, in one transaction.
+  "show_sales_dashboard",
 ] as const;
 // Tools that never touch Neon (D1, or the user's Durable Object).
 const NOT_NEON_TOOLS = ["list_company_members", "list_my_companies", "invite_member", "remove_member", "clear_draft"] as const;
@@ -260,6 +263,26 @@ describe("data matrix: tools (forTenant + SQL + policies, end to end)", () => {
       expectNoneOf(`get_sales_summary ${group_by} as B`, json(b), A_MARKERS);
     }
   }, 120_000);
+
+  it("show_sales_dashboard, all twelve panels: A's panels hold only A's rows; B's only B's", async () => {
+    // Wide enough for every order of both companies; two calls of six panels.
+    const everything = { from: "2000-01-01", to: "2099-12-31", compare_to_previous: false };
+    for (const [token, others, who] of [[A.token, B_MARKERS, "A"], [B.token, A_MARKERS, "B"]] as const) {
+      useToken(token);
+      for (const panels of [PANEL_NAMES.slice(0, 6), PANEL_NAMES.slice(6)]) {
+        const r = await callTool("show_sales_dashboard", { ...everything, panels });
+        expect(r.isError, `${who} ${panels.join(",")}`).toBeFalsy();
+        expectNoneOf(`show_sales_dashboard ${panels.join(",")} as ${who}`, json(r), others);
+      }
+    }
+    // And each company's own figures, the same as every other tool reports.
+    for (const [token, totals] of [[A.token, A_TOTALS], [B.token, B_TOTALS]] as const) {
+      useToken(token);
+      const r = await callTool("show_sales_dashboard", { ...everything, panels: ["kpis"] });
+      const items = (r.structuredContent.panels as { data: { items: { value: number }[] } }[])[0]!.data.items;
+      expect(items.map((k) => k.value)).toEqual([totals.revenue, totals.orders, totals.average_order_value]);
+    }
+  });
 
   it("create_order: A's order lands in A and B's in B, each numbered in its own company", async () => {
     useToken(A.token);
