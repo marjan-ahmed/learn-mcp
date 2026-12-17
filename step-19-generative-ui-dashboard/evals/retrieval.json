@@ -1,0 +1,78 @@
+{
+  "version": "1",
+  "description": "Retrieval evals for step 8 semantic search. 12 questions: 6 per company (5 answerable + 1 off-topic). Each expects a specific document and line, or 'abstain'.",
+  "companies": [
+    {
+      "name": "blue-harbor",
+      "orgIdEnv": "BLUE_HARBOR_ORG_ID",
+      "questions": [
+        {
+          "id": "bh-01",
+          "question": "How many days do I have to return stock?",
+          "expected": { "document": "returns", "line": 3 }
+        },
+        {
+          "id": "bh-02",
+          "question": "What is the restocking fee for accepted returns?",
+          "expected": { "document": "returns", "line": 5 }
+        },
+        {
+          "id": "bh-03",
+          "question": "What discount does an order of 500 or more get?",
+          "expected": { "document": "discounts", "line": 4 }
+        },
+        {
+          "id": "bh-04",
+          "question": "What is the maximum discount a manager can approve on one order?",
+          "expected": { "document": "discounts", "line": 6 }
+        },
+        {
+          "id": "bh-05",
+          "question": "What is the starting credit limit for a new trade account?",
+          "expected": { "document": "credit-terms", "line": 5 }
+        },
+        {
+          "id": "bh-06",
+          "question": "What is the warranty period for electronics?",
+          "expected": "abstain"
+        }
+      ]
+    },
+    {
+      "name": "kestrel",
+      "orgIdEnv": "KESTREL_ORG_ID",
+      "questions": [
+        {
+          "id": "ke-01",
+          "question": "How many days do I have to return goods after purchase?",
+          "expected": { "document": "returns", "line": 3 }
+        },
+        {
+          "id": "ke-02",
+          "question": "Can I return an opened item?",
+          "expected": { "document": "returns", "line": 4 }
+        },
+        {
+          "id": "ke-03",
+          "question": "What discount do loyalty members get?",
+          "expected": { "document": "discounts", "line": 4 }
+        },
+        {
+          "id": "ke-04",
+          "question": "What is the maximum discount a store manager can approve on one receipt?",
+          "expected": { "document": "discounts", "line": 5 }
+        },
+        {
+          "id": "ke-05",
+          "question": "How many days do trade customers have to pay an invoice?",
+          "expected": { "document": "credit-terms", "line": 4 }
+        },
+        {
+          "id": "ke-06",
+          "question": "What is the return policy for digital products?",
+          "expected": "abstain"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+/* OrderForm: a receipt, and a form that reads like filling in a ledger line.
+   One filled button (Save order); everything else is quiet. */
+
+.of {
+  padding: 12px 14px 14px;
+  max-inline-size: 640px;
+}
+
+.of-title {
+  margin: 0 0 4px;
+  font-size: var(--sr-size-lg);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.of-meta {
+  margin: 0 0 10px;
+  color: var(--sr-muted);
+}
+
+.of-field {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 12px;
+}
+
+.of-field label,
+.of-lines legend {
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.of select,
+.of input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg);
+  color: var(--sr-ink);
+  font: inherit;
+}
+
+.of-field input[type="date"] {
+  max-inline-size: 11rem;
+}
+
+.of-help {
+  margin: 0;
+  color: var(--sr-muted);
+}
+
+.of-lines {
+  margin: 14px 0 0;
+  padding: 0;
+  border: none;
+  min-inline-size: 0;
+}
+
+.of-lines legend {
+  padding: 0;
+  margin-block-end: 6px;
+}
+
+.of-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+
+.of-line .of-qty {
+  text-align: end;
+}
+
+.of-add {
+  margin-block-start: 2px;
+}
+
+.of-lines .of-help {
+  margin-block-start: 8px;
+}
+
+.of-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+.of-alert {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-inline-start: 3px solid var(--sr-danger);
+  background: var(--sr-bg-raised);
+  color: var(--sr-ink);
+}
+
+.of-alert p {
+  margin: 0 0 8px;
+}
+
+.of-note {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--sr-muted);
+}
+
+.of-note--error {
+  color: var(--sr-danger);
+}
+
+/* The receipt. */
+.of-receipt {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.of-receipt th,
+.of-receipt td {
+  padding: 6px 8px;
+  text-align: start;
+  border-block-end: 1px solid var(--sr-rule);
+}
+
+.of-receipt thead th {
+  color: var(--sr-muted);
+  font-weight: var(--font-weight-medium, 500);
+  border-block-end-color: var(--sr-rule-strong);
+}
+
+.of-receipt tbody th {
+  font-weight: var(--font-weight-normal, 400);
+}
+
+.of-receipt .of-num {
+  text-align: end;
+}
+
+.of-receipt tfoot th {
+  text-align: end;
+  font-weight: var(--font-weight-medium, 500);
+  border-block-end: none;
+}
+
+.of-receipt tfoot td {
+  font-weight: var(--font-weight-semibold, 600);
+  border-block-end: none;
+}
+
+.of-receipt th:first-child,
+.of-receipt td:first-child {
+  padding-inline-start: 0;
+}
+
+.of-receipt th:last-child,
+.of-receipt td:last-child {
+  padding-inline-end: 0;
+}
+
+@media (max-width: 480px) {
+  .of-line {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+  }
+  .of-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
