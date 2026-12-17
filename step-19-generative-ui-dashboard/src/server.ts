@@ -8,6 +8,7 @@ import { registerCompareDesigns } from "./tools/compare-designs";
 import { registerCreateOrder } from "./tools/create-order";
 import { registerDescribeSchema } from "./tools/describe-schema";
 import { registerDraftOrderTools } from "./tools/draft-order";
+import { registerFindCustomers } from "./tools/find-customers";
 import { registerFindProducts } from "./tools/find-products";
 import { registerGetCompanySettings } from "./tools/get-company-settings";
 import { registerGetImportStatus } from "./tools/get-import-status";
@@ -156,6 +157,8 @@ export function createServer(): McpServer {
   // the caller's company, like every other read here.
   registerSearchSalesPolicy(server);
   registerFindProducts(server);
+  // Step 19: look a customer up by name, with nothing on screen (the ChatGPT eval).
+  registerFindCustomers(server);
   // Admin-only: add or replace a policy document (split into passages, embedded, transactional).
   registerAddPolicyDocument(server);
   // Records an order and its lines in one transaction.

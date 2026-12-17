@@ -66,6 +66,8 @@ const NEON_TOOLS = [
   "list_recent_events",
   // Step 19: every dashboard panel, in one transaction.
   "show_sales_dashboard",
+  // Step 19: the customer lookup that replaced list_orders as an id finder.
+  "find_customers",
 ] as const;
 // Tools that never touch Neon (D1, or the user's Durable Object).
 const NOT_NEON_TOOLS = ["list_company_members", "list_my_companies", "invite_member", "remove_member", "clear_draft"] as const;
@@ -282,6 +284,25 @@ describe("data matrix: tools (forTenant + SQL + policies, end to end)", () => {
       const items = (r.structuredContent.panels as { data: { items: { value: number }[] } }[])[0]!.data.items;
       expect(items.map((k) => k.value)).toEqual([totals.revenue, totals.orders, totals.average_order_value]);
     }
+  });
+
+  it("find_customers: A finds only its own customers; B only its one", async () => {
+    useToken(A.token);
+    const a = await callTool("find_customers", { search: "traders", limit: 10 });
+    expect(a.isError).toBeFalsy();
+    expect(a.structuredContent.customers.map((c: { name: string }) => c.name)).toContain("Amna Traders");
+    expectNoneOf("find_customers as A", json(a), B_MARKERS);
+    // A's search for B's customer by its exact name finds nothing.
+    const probe = await callTool("find_customers", { search: PROBE.customer });
+    expect(probe.structuredContent.customers).toEqual([]);
+
+    useToken(B.token);
+    const b = await callTool("find_customers", { search: PROBE.customer });
+    expect(b.structuredContent.customers).toHaveLength(1);
+    expect(b.structuredContent.customers[0].name).toBe(PROBE.customer);
+    const bA = await callTool("find_customers", { search: "amna traders" });
+    expect(bA.structuredContent.customers).toEqual([]);
+    expectNoneOf("find_customers as B", json(bA), A_MARKERS);
   });
 
   it("create_order: A's order lands in A and B's in B, each numbered in its own company", async () => {

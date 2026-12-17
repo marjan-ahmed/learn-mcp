@@ -50,6 +50,8 @@ const EXPECTED_TOOLS = [
   "compare_designs",
   "create_order",
   "describe_schema",
+  // Step 19: the customer lookup (no widget).
+  "find_customers",
   "find_products",
   "generate_sales_report",
   "get_company_settings",
@@ -64,6 +66,8 @@ const EXPECTED_TOOLS = [
   "list_recent_events",
   "remove_member",
   "search_sales_policy",
+  // Step 19: the dashboard, every panel from one transaction.
+  "show_sales_dashboard",
   "start_sales_report",
   "submit_draft",
   "update_company_playbook",
@@ -87,6 +91,10 @@ function validArgs(tool: string): Record<string, unknown> {
       return { filename: "returns.md", content: "# Returns\n\n1. Goods may be returned within 30 days of purchase.\n" };
     case "find_products":
       return { search: "a widget for counting stock" };
+    case "find_customers":
+      return { search: "traders" };
+    case "show_sales_dashboard":
+      return { panels: ["kpis", "top_customers", "recent_orders"] };
     case "get_sales_summary":
       return { group_by: "customer" };
     case "invite_member":
