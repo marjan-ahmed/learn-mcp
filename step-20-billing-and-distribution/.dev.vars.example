@@ -10,6 +10,13 @@ BETTER_AUTH_SECRET=replace-with-a-long-random-value
 # with: npx cf workers secrets update CONFIRM_STATE_KEY
 CONFIRM_STATE_KEY=replace-with-a-long-random-value
 
+# Step 20: Stripe, from a SANDBOX (test mode), never live. The key: in the sandbox's API keys page,
+# a restricted key (rk_test_...) that may write Checkout Sessions and Customer portal, and read
+# Subscriptions. The signing secret (whsec_...) belongs to the webhook endpoint. The deployed Worker
+# gets each with: npx cf workers secrets update STRIPE_SECRET_KEY (and STRIPE_WEBHOOK_SECRET)
+STRIPE_SECRET_KEY=rk_test_replace-me
+STRIPE_WEBHOOK_SECRET=whsec_replace-me
+
 # No BETTER_AUTH_URL here: cloudflare.config.ts sets http://localhost:8787 for `npm run dev`.
 
 # Optional, local only: set to true so the MCP Inspector can sign in during `npm run dev`

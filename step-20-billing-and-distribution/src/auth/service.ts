@@ -24,6 +24,15 @@ export const OUTBOX_RELAY: ServiceIdentity = {
   may: ["outbox:read-unpublished", "outbox:prune-expired", "events-queue:send-publish"],
 };
 
+// Step 20: Stripe's webhook (src/billing/webhook.ts). No person is behind it: it
+// acts on Stripe's signature, and only on the paying company's plan. The admin
+// who paid may have left since; the company still gets what it paid for.
+export const STRIPE_WEBHOOK: ServiceIdentity = {
+  id: "service:stripe-webhook",
+  purpose: "Set a company's plan to match its Stripe subscription.",
+  may: ["billing:find-company", "billing:write-plan"],
+};
+
 // One structured log line per service action, marked audit: true so it can be
 // found in Workers Logs, with the same actor fields as an audit_log row. An
 // action that changed a company's data also writes a row (src/audit.ts).

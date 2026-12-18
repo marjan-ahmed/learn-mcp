@@ -71,3 +71,19 @@ export async function forTenant<T>(ctx: TenantScope, fn: (client: Client) => Pro
     }, ctx.databaseBinding),
   );
 }
+
+// Step 20: the only two queries that run with NO company set. A Stripe webhook
+// has no signed-in user, so the company has to be found first. Each calls one
+// database function (db/neon/0021) that returns the company for one exact
+// Stripe ID and nothing else. The caller then uses forTenant as usual.
+export function companyForCheckoutSession(sessionId: string): Promise<string | null> {
+  return lookUpCompany("SELECT company_for_checkout_session($1) AS org_id", sessionId);
+}
+
+export function companyForSubscription(subscriptionId: string): Promise<string | null> {
+  return lookUpCompany("SELECT company_for_subscription($1) AS org_id", subscriptionId);
+}
+
+function lookUpCompany(sql: string, stripeId: string): Promise<string | null> {
+  return withClient(async (client) => (await client.query<{ org_id: string | null }>(sql, [stripeId])).rows[0]?.org_id ?? null);
+}
