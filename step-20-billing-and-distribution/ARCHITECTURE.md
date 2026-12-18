@@ -29,9 +29,12 @@ A secret read in one place can be reviewed in one place.
 | --- | --- |
 | `BETTER_AUTH_SECRET` | `src/auth/index.ts` |
 | `CONFIRM_STATE_KEY` | `src/confirm.ts` |
+| `STRIPE_SECRET_KEY` | `src/billing/stripe.ts` |
+| `STRIPE_WEBHOOK_SECRET` | `src/billing/stripe.ts` |
 
 - **R3a.** Each secret in `.dev.vars.example` is read only in its file in the table. A name in `.dev.vars.example` that is not in the table fails the check, so a new secret can't slip in without an owner. *Checked.*
 - **R3b.** Only `src/db/client.ts` may read `connectionString`, or look up an `env` value by a name held in a variable (`env[name]`). It refuses any name that is not a Hyperdrive binding. *Checked.*
+- **R3c.** Only `src/billing/stripe.ts` imports the `stripe` package at run time (type-only imports are fine). One file builds the client and checks webhook signatures, so one file decides that only test-mode keys are accepted. *Checked.*
 
 ## R4. Which folders may import which
 

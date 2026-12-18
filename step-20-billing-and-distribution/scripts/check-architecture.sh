@@ -80,6 +80,7 @@ secret_owner() {
   case "$1" in
     BETTER_AUTH_SECRET) echo '^src/auth/index\.ts$' ;;
     CONFIRM_STATE_KEY)  echo '^src/confirm\.ts$' ;;
+    STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET) echo '^src/billing/stripe\.ts$' ;;
     *) echo "" ;;
   esac
 }
@@ -97,6 +98,10 @@ done
 # R3b. Only src/db/client.ts reads a connection string or env by a variable name.
 search R3b "reads a database connection string" "connectionString" '^src/db/client\.ts$' src widgets
 search R3b "reads env by a name held in a variable" "\benv\[|\benv[[:space:]]+as[[:space:]][^;]*\)\[" '^src/db/client\.ts$' src
+
+# R3c. Only src/billing/stripe.ts imports the stripe package at run time.
+EXCLUDE='^import[[:space:]]+type[[:space:]]' \
+  search R3c "imports the Stripe package" "${FROM}stripe[\"']|import\([\"']stripe[\"']\)" '^src/billing/stripe\.ts$' src widgets
 
 # R4a. Only src/db/tenant.ts imports src/db/client.ts.
 search R4a "imports the database client directly" "${FROM}[^\"']*db/client[\"']" '^$' src
@@ -143,4 +148,4 @@ if [ "$FAIL" -ne 0 ]; then
   echo "Architecture check failed. Each rule is explained in ARCHITECTURE.md."
   exit 1
 fi
-echo "Architecture check passed: R1a-b, R2a-c, R3a-b, R4a-f."
+echo "Architecture check passed: R1a-b, R2a-c, R3a-c, R4a-f."
