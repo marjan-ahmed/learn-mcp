@@ -1,0 +1,40 @@
+/* PlanUsage: the rest comes from ../shared/components.css. */
+.pu-price {
+  margin-inline-start: var(--sr-space-2);
+  font-size: var(--sr-size);
+  font-weight: 400;
+  color: var(--sr-muted);
+}
+.pu-meters {
+  display: grid;
+  gap: var(--sr-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pu-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sr-space-3);
+  font-size: var(--sr-size);
+}
+.pu-full {
+  color: var(--sr-danger);
+}
+.pu-bar {
+  margin-block-start: var(--sr-space-1);
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--sr-rule);
+}
+.pu-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--sr-accent);
+}
+.pu-next {
+  margin: 0;
+  font-size: var(--sr-size);
+  color: var(--sr-muted);
+}

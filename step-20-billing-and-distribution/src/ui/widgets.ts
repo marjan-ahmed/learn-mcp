@@ -7,6 +7,7 @@ import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/e
 import dashboardHtml from "../../dist/widgets/dashboard.html";
 import orderFormHtml from "../../dist/widgets/order-form.html";
 import ordersTableHtml from "../../dist/widgets/orders-table.html";
+import planUsageHtml from "../../dist/widgets/plan-usage.html";
 import salesChartHtml from "../../dist/widgets/sales-chart.html";
 import taskStatusHtml from "../../dist/widgets/task-status.html";
 
@@ -21,6 +22,8 @@ export const ORDER_FORM_URI = "ui://stockroom/order-form-v2.html";
 export const TASK_STATUS_URI = "ui://stockroom/task-status-v2.html";
 // Step 19: the panels show_sales_dashboard chose (DESIGN.md).
 export const DASHBOARD_URI = "ui://stockroom/dashboard-v1.html";
+// Step 20: the plan and the month's usage, with no checkout inside it.
+export const PLAN_USAGE_URI = "ui://stockroom/plan-usage-v1.html";
 
 // Every widget page is the same static file for every company: it holds no
 // data at all. Data reaches it only through tool results, and every tool call
@@ -68,6 +71,12 @@ const WIDGETS: Widget[] = [
     description: "Approved panels on one screen: KPI cards compared with the period before, charts (months as columns, rankings as bars), tables (slow movers, quiet customers, largest and recent orders) and lists (jobs in progress, recent events). Shown by show_sales_dashboard. Choose it for an overview or several views at once; the model picks the panels, the server runs every query.",
     uri: DASHBOARD_URI,
     html: dashboardHtml,
+  },
+  {
+    name: "Plan and usage",
+    description: "Meters component: the company's plan and how much of this month's tool calls, yearly reports and imported rows it has used, with the date the count starts again. Shown by get_my_plan. It only shows numbers: nothing in it pays or upgrades, which happens on Stripe's own page.",
+    uri: PLAN_USAGE_URI,
+    html: planUsageHtml,
   },
 ];
 
