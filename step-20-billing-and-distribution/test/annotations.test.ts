@@ -47,6 +47,7 @@ describe("tool annotations", () => {
     "find_products",
     "get_company_settings",
     "get_import_status",
+    "get_my_plan",
     "get_report_status",
     "get_sales_summary",
     "list_company_members",
@@ -75,6 +76,7 @@ describe("tool annotations", () => {
       "generate_sales_report",
       "get_company_settings",
       "get_import_status",
+      "get_my_plan",
       "get_report_status",
       "get_sales_summary",
       "invite_member",
@@ -89,6 +91,7 @@ describe("tool annotations", () => {
       "submit_draft",
       "update_company_playbook",
       "update_company_settings",
+      "upgrade_plan",
       "view_draft",
     ]);
 
@@ -105,6 +108,15 @@ describe("tool annotations", () => {
         openWorldHint: false,
       });
     }
+  });
+
+  it("marks upgrade_plan as a write that reaches an outside service", async () => {
+    expect((await listTools()).get("upgrade_plan")?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    });
   });
 
   it("marks create_order as a write that only adds and is not safe to repeat", async () => {

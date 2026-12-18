@@ -72,6 +72,10 @@ const EXPECTED_TOOLS = [
   "submit_draft",
   "update_company_playbook",
   "update_company_settings",
+  // Step 20: a payment link for the caller's own company.
+  "upgrade_plan",
+  // Step 20: the caller's own company's plan and usage.
+  "get_my_plan",
   "view_draft",
 ];
 
@@ -105,6 +109,10 @@ function validArgs(tool: string): Record<string, unknown> {
       return { question: "How much of a discount can a manager approve?" };
     case "update_company_playbook":
       return { sales_targets: ["Reach 10 orders a week"] };
+    case "upgrade_plan":
+      return { plan: "pro" };
+    case "get_my_plan":
+      return {};
     case "update_company_settings":
       return { sales_threshold: 5 };
     // Step 11: the caller's own customer and product, so the draft is real.

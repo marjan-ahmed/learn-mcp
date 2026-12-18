@@ -31,6 +31,7 @@ const WRITES: Record<string, Record<string, unknown>> = {
   start_sales_report: { year: 2026 },
   generate_sales_report: { year: 2026 },
   approve_report: { run_id: "00000000-0000-4000-8000-000000000000" },
+  upgrade_plan: { plan: "pro" },
 };
 
 // The calls are dated a few minutes ahead, so they can't expire while a slow

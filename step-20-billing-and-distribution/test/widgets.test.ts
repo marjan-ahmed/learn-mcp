@@ -1,6 +1,6 @@
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
-import { DASHBOARD_URI, ORDER_FORM_URI, ORDERS_TABLE_URI, SALES_CHART_URI, TASK_STATUS_URI } from "../src/ui/widgets";
+import { DASHBOARD_URI, ORDER_FORM_URI, ORDERS_TABLE_URI, PLAN_USAGE_URI, SALES_CHART_URI, TASK_STATUS_URI } from "../src/ui/widgets";
 import { rpc } from "./mcp";
 
 // The MCP Apps wiring, read the way a host reads it: each tool names a ui://
@@ -22,6 +22,8 @@ const WIDGETS = [
   { tool: "show_sales_dashboard", uri: DASHBOARD_URI },
   { tool: "view_draft", uri: ORDER_FORM_URI },
   { tool: "get_report_status", uri: TASK_STATUS_URI },
+  // Step 20: the plan and the month's usage. It only shows numbers.
+  { tool: "get_my_plan", uri: PLAN_USAGE_URI },
 ] as const;
 
 describe("MCP Apps widgets", () => {
@@ -74,6 +76,14 @@ describe("MCP Apps widgets", () => {
     // Deny-all content security policy, declared where hosts read it.
     expect(item._meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: [] });
     expect(new TextEncoder().encode(item.text).length).toBeLessThan(PAGE_BUDGET_BYTES);
+  });
+
+  it("the plan page has no checkout inside it", async () => {
+    const reply = await rpc("resources/read", { uri: PLAN_USAGE_URI }, PLAN_USAGE_URI);
+    const html: string = reply.result.contents[0].text;
+    // It only shows numbers: no form, field or button for paying, no call to the
+    // upgrade tool and no Stripe address. Paying happens on Stripe's own page.
+    expect(html).not.toMatch(/<form|<input|<button|stripe\.com|upgrade_plan/i);
   });
 
   it("refuses a widget address it doesn't serve", async () => {

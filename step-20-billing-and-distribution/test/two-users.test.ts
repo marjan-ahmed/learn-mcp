@@ -107,6 +107,7 @@ describe("a member can't use an admin's tools", () => {
     ["update_company_playbook", { sales_targets: ["Sell more"] }],
     ["add_policy_document", { filename: "t17.md", content: "# Test\n1. A rule." }],
     ["approve_report", { run_id: crypto.randomUUID() }],
+    ["upgrade_plan", { plan: "pro" }],
     ["bulk_import_orders", { csv: `order_ref,order_date,customer_id,product_id,quantity\nT17-2,2026-11-03,${A_ID},${A_ID},1\n` }],
   ];
 

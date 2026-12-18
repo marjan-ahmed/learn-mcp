@@ -30,7 +30,7 @@ const TABLES = BUSINESS_TABLES; // categories, customers, products, orders, orde
 // the router) and each company's settings. The guard below makes sure they get
 // the same row-level security, even though the data matrix doesn't seed them.
 // Step 15 adds the event outbox.
-const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports", "event_outbox", "audit_log"] as const; // audit_log: step 16 (0020)
+const OPERATIONAL_TABLES = ["tenants", "company_settings", "company_playbooks", "imports", "import_rows", "reports", "event_outbox", "audit_log", "company_plans", "checkout_sessions", "stripe_events"] as const; // audit_log: step 16 (0020); the last three: step 20 (0021)
 // Prompt 4 added the policy documents and the one-passage-per-rule rows that
 // search_sales_policy reads. Also not sales data, so the matrix doesn't seed
 // them, but the guard must still insist they carry the tenant policy: a search
@@ -68,6 +68,10 @@ const NEON_TOOLS = [
   "show_sales_dashboard",
   // Step 19: the customer lookup that replaced list_orders as an id finder.
   "find_customers",
+  // Step 20: reads the plan and records the Checkout session.
+  "upgrade_plan",
+  // Step 20: reads the plan, and the company's usage object.
+  "get_my_plan",
 ] as const;
 // Tools that never touch Neon (D1, or the user's Durable Object).
 const NOT_NEON_TOOLS = ["list_company_members", "list_my_companies", "invite_member", "remove_member", "clear_draft"] as const;
