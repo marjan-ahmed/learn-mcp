@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { currentRole } from "../auth/caller";
+import { planStillIncludes } from "../billing/runtime";
 import { forTenant } from "../db/tenant";
 import { resolveTenantConfig } from "../tenant/config";
 import type { SalesReportParams } from "./params";
@@ -31,6 +32,16 @@ export class StopRun extends Error {
 async function inTenant<T>(orgId: string, fn: (client: Client) => Promise<T>): Promise<T> {
   const config = await resolveTenantConfig(orgId);
   return forTenant({ orgId, databaseBinding: config.databaseBinding }, fn);
+}
+
+// Step 20: before each page, the save and the publish: is the company still on
+// a plan with reports? A cancellation while the run is queued or waiting for an
+// approval stops it here, instead of finishing on a plan it no longer has.
+async function requirePlanWithReports(orgId: string): Promise<void> {
+  const config = await resolveTenantConfig(orgId);
+  if (!(await planStillIncludes(orgId, config.tier, "reports"))) {
+    throw new StopRun("refused", "The company's plan no longer includes reports (its subscription ended), so this report was stopped. Upgrade the plan and start it again.");
+  }
 }
 
 // Step "start-run".
@@ -84,6 +95,7 @@ export async function readPage(
   pageSize = PAGE_SIZE,
 ): Promise<Page> {
   const { orgId } = envelope;
+  await requirePlanWithReports(orgId);
   return inTenant(orgId, async (client) => {
     await client.query("UPDATE reports SET current_step = $3 WHERE org_id = $1 AND report_id = $2", [orgId, reportId, `read-page-${pageNo}`]);
 
@@ -157,6 +169,7 @@ const best = (group: Record<string, Sums>): [number, Sums][] =>
 // report), with values computed only from the saved page results.
 export async function saveReport({ envelope, reportId, year }: SalesReportParams, pages: Totals[]): Promise<Line> {
   const { orgId } = envelope;
+  await requirePlanWithReports(orgId);
   const all = mergeTotals(pages);
   const products = best(all.products);
   const customers = best(all.customers);
@@ -201,6 +214,7 @@ export async function saveReport({ envelope, reportId, year }: SalesReportParams
 // Safe to repeat: a report that is already published is left exactly as it is.
 export async function publishReport({ envelope, reportId }: SalesReportParams, approverId: string): Promise<void> {
   const { orgId, userId: starterId } = envelope;
+  await requirePlanWithReports(orgId);
   const approverRole = await currentRole(approverId, orgId);
   const starterRole = await currentRole(starterId, orgId);
 

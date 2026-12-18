@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { currentRole } from "../auth/caller";
+import { planStillIncludes } from "../billing/runtime";
 import { forTenant } from "../db/tenant";
 import { publishEvents } from "../events/publish";
 import { saveOrder } from "../sales/create-order";
@@ -64,6 +65,10 @@ async function processImportMessage(raw: unknown): Promise<Outcome> {
   // after the transaction below has committed.
   const eventIds: string[] = [];
 
+  // Step 20: asked right before the transaction, so a cancellation that has
+  // reached Neon stops the work here (src/billing/runtime.ts).
+  const planIncluded = await planStillIncludes(orgId, config.tier, "importRows");
+
   const outcome = await forTenant({ orgId, databaseBinding: config.databaseBinding }, async (client): Promise<Outcome> => {
     // RLS only shows this company's imports, so another company's import ID is
     // simply "not found". FOR UPDATE makes this import's messages take turns,
@@ -81,6 +86,16 @@ async function processImportMessage(raw: unknown): Promise<Outcome> {
     // they started the import, so ask D1 NOW, right before writing. The rule is
     // the same as the tool's: company admins only.
     const role = await currentRole(userId, orgId);
+    // Step 20: and the same for the plan. The company may have cancelled since
+    // the import was queued, and imports are not part of the Free plan.
+    if (role === "admin" && !planIncluded) {
+      await client.query("UPDATE imports SET status = 'refused', refused_reason = $3, finished_at = now() WHERE org_id = $1 AND import_id = $2", [
+        orgId,
+        importId,
+        "The company's plan no longer includes imports (its subscription ended), so this import was stopped before more orders were written. Upgrade the plan and import the rest again.",
+      ]);
+      return "refused";
+    }
     if (role !== "admin") {
       await client.query("UPDATE imports SET status = 'refused', refused_reason = $3, finished_at = now() WHERE org_id = $1 AND import_id = $2", [
         orgId,
