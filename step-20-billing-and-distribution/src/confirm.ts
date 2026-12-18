@@ -194,6 +194,15 @@ export function clientSupportsFormElicitation(ctx: Pick<ServerContext, "mcpReq">
   return "form" in e || !("url" in e);
 }
 
+// Step 20: can this client open a page for the person (URL mode)? Declared as
+// `elicitation: { url: {} }`. A client that declared only a form can't, and gets
+// the plain link in the answer's text instead.
+export function clientSupportsUrlElicitation(ctx: Pick<ServerContext, "mcpReq">): boolean {
+  const caps = (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[CLIENT_CAPABILITIES_META_KEY] as { elicitation?: { url?: unknown } } | undefined;
+  const e = caps?.elicitation;
+  return !!e && typeof e === "object" && "url" in e;
+}
+
 // Harmless differences are forgiven: spaces, case, and quotes or a full stop
 // around the word ("CLEAR", `clear`, CLEAR.). Anything else is a mismatch.
 function cleanTyped(text: string): string {
