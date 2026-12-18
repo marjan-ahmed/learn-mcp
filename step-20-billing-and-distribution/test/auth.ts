@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getAuth } from "../src/auth";
 import { ORG_CLAIM } from "../src/auth/claims";
+import { grantPlan } from "./neon";
 
 // Test users and tokens, without a browser.
 //
@@ -19,7 +20,13 @@ let counter = 0;
 
 // Creates a user who belongs to a company with the given role.
 // Pass orgId to add the user to an existing company instead of a new one.
-export async function createTestUser(role: "admin" | "member" = "admin", orgId?: string): Promise<TestUser> {
+//
+// Step 20: a NEW company gets the Team plan unless a test asks for "free", so
+// the older tests (hundreds of calls, reports, imports) don't run into the
+// Free plan's limits. Billing tests pass "free" or "pro" on purpose. Joining an
+// existing company (orgId given) never changes its plan.
+export async function createTestUser(role: "admin" | "member" = "admin", orgId?: string, plan: "free" | "pro" | "team" = "team"): Promise<TestUser> {
+  const newCompany = orgId === undefined;
   const n = `${Date.now().toString(36)}${counter++}`;
   const userId = `user_${n}`;
   const now = new Date().toISOString();
@@ -49,6 +56,7 @@ export async function createTestUser(role: "admin" | "member" = "admin", orgId?:
     ),
   );
   await env.DB.batch(statements);
+  if (newCompany && plan !== "free") await grantPlan(orgId, plan);
   return { userId, orgId, token: await signAccessToken({ sub: userId, [ORG_CLAIM]: orgId }) };
 }
 

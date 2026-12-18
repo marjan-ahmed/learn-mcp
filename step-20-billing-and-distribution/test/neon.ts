@@ -59,6 +59,22 @@ export async function withOwner<T>(fn: (client: Client) => Promise<T>): Promise<
   }
 }
 
+// Step 20: puts a company on a paid plan, the way Stripe's webhook would have
+// (the server alone writes company_plans, so a test uses the owner's connection).
+// Quietly does nothing when no database is configured, so tests that never
+// reach Neon can still create users.
+export async function grantPlan(orgId: string, plan: "pro" | "team"): Promise<void> {
+  if (!env.TEST_OWNER_DATABASE_URL) return;
+  await withOwner((owner) =>
+    owner.query(
+      `INSERT INTO company_plans (org_id, plan, status, stripe_customer_id, stripe_subscription_id, last_event_at)
+       VALUES ($1, $2, 'active', $3, $4, now())
+       ON CONFLICT (org_id) DO UPDATE SET plan = excluded.plan, status = 'active', updated_at = now()`,
+      [orgId, plan, `cus_test_${orgId}`, `sub_test_${orgId}`],
+    ),
+  );
+}
+
 // Copying one company into another under row-level security. One statement
 // can't read company A and write company B any more (the policy shows only
 // the company set for the transaction), so, in ONE transaction:
@@ -159,6 +175,10 @@ export async function deleteCompanies(orgIds: string[], databaseBinding?: string
     await owner.query("DELETE FROM reports WHERE org_id = ANY($1::text[])", [orgIds]);
     // The event outbox (0018): saveOrder writes it with every new order.
     await owner.query("DELETE FROM event_outbox WHERE org_id = ANY($1::text[])", [orgIds]);
+    // Billing (0021, step 20): the server never deletes these either.
+    await owner.query("DELETE FROM company_plans WHERE org_id = ANY($1::text[])", [orgIds]);
+    await owner.query("DELETE FROM checkout_sessions WHERE org_id = ANY($1::text[])", [orgIds]);
+    await owner.query("DELETE FROM stripe_events WHERE org_id = ANY($1::text[])", [orgIds]);
     // The audit log (0020, step 16) is append-only for the connector role, so
     // only the owner can clear a throwaway company's rows.
     await owner.query("DELETE FROM audit_log WHERE org_id = ANY($1::text[])", [orgIds]);

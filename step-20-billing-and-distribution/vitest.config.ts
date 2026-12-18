@@ -79,6 +79,9 @@ export default defineConfig(async () => {
             BETTER_AUTH_URL: "http://localhost:8787",
             // Step 16: a fixed test key for sealing confirmations (src/confirm.ts).
             CONFIRM_STATE_KEY: "test-only-confirm-state-key-not-used-anywhere-0000",
+            // Step 20: fixed fakes. The tests stand in for Stripe and never call it.
+            STRIPE_SECRET_KEY: "rk_test_vitest",
+            STRIPE_WEBHOOK_SECRET: "whsec_vitest",
             // .dev.vars may turn on DCR for the Inspector; the tests check the deployed setting.
             ALLOW_DCR: "false",
             // Overrides cloudflare.config.ts's EMBEDDER var: the tests embed with the
