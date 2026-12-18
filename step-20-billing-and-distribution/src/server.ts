@@ -26,6 +26,9 @@ import { registerGenerateSalesReport } from "./tools/generate-sales-report";
 import { registerStartSalesReport } from "./tools/start-sales-report";
 import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
 import { registerUpdateCompanySettings } from "./tools/update-company-settings";
+import { registerUpgradePlan } from "./tools/upgrade-plan";
+import { registerGetMyPlan } from "./tools/get-my-plan";
+import { planCheck } from "./billing/enforce";
 import { attachEvents } from "./events/handlers";
 import { argKeysOf, auditCaller, classify, writeAudit } from "./audit";
 import { errorType, withSpan } from "./observability";
@@ -76,6 +79,8 @@ const EXTRA_LIMITS: Record<string, RateKind> = {
 // tool can be added without it. For each call it:
 //   1. takes the caller's rate-limit slots, and refuses with a clear,
 //      recoverable error when one is used up (the tool doesn't run);
+//   1b. step 20: checks the company's plan and counts the call in its usage
+//      (src/billing/enforce.ts), refusing when the month's allowance is used up;
 //   2. runs the tool;
 //   3. writes one audit row (src/audit.ts): user, tool, time, outcome, code,
 //      request ID and argument NAMES, never values.
@@ -108,7 +113,10 @@ function limitAndAudit(server: McpServer): void {
             break;
           }
         }
-        if (result === undefined) result = await handler(...a);
+        // Step 20: then the company's plan: counts this call against the month's
+        // allowance, and refuses with the way out when it is used up.
+        if (result === undefined) result = await planCheck(name);
+        if (result === undefined || result === null) result = await handler(...a);
       } catch (err) {
         await writeAudit({ ...row, outcome: "error", code: "exception", errorType: errorType(err), durationMs: Date.now() - started });
         throw err;
@@ -187,6 +195,10 @@ export function createServer(): McpServer {
   registerListMyCompanies(server);
   registerGetCompanySettings(server);
   registerUpdateCompanySettings(server);
+  // Step 20: the Stripe link where an admin pays. Admins only.
+  registerUpgradePlan(server);
+  // ...and any member can see the plan and this month's use (never counted).
+  registerGetMyPlan(server);
   // Step 10: the admin-only way to change the playbook the company-playbook skill shows.
   registerUpdateCompanyPlaybook(server);
   registerInviteMember(server);

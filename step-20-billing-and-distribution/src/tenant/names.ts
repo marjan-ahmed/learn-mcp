@@ -11,6 +11,7 @@ import type { TenantContext } from "./context";
 //   tenantKey(ctx, "settings")  ->  org:<orgId>:settings
 //   tenantObjectName(ctx)       ->  org:<orgId>:user:<userId>
 //   companyObjectName(ctx, "events") -> org:<orgId>:events   (step 15)
+//   companyObjectName(ctx)           -> org:<orgId>          (step 20: usage)
 // Only the company is read, so background work that holds just a tenant
 // envelope ({ orgId, userId, requestId }) can build names too.
 export function tenantKey(ctx: Pick<TenantContext, "orgId">, ...parts: string[]): string {
@@ -46,6 +47,8 @@ export function tenantObjectName(ctx: TenantContext): string {
 // its event subscriptions). Built from the company only, so every member's
 // request and every queue message for that company reaches the same object,
 // and no other company's.
-export function companyObjectName(ctx: Pick<TenantContext, "orgId">, purpose: string): string {
-  return tenantKey(ctx, purpose);
+// With no purpose the name is just org:<orgId> (step 20: the company's usage
+// counter, src/billing/usage.ts), the one object that exists once per company.
+export function companyObjectName(ctx: Pick<TenantContext, "orgId">, purpose?: string): string {
+  return purpose === undefined ? tenantKey(ctx) : tenantKey(ctx, purpose);
 }

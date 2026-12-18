@@ -100,6 +100,10 @@ export default defineConfig(({ mode }) => {
         // to each (src/events/company-events.ts). Why per company and not per
         // user: NOTES.md.
         CompanyEvents: exports.durableObject({ storage: "sqlite" }),
+        // Step 20: one object per company, named org:<orgId>, counting the
+        // month's tool calls, reports and imported rows against the plan
+        // (src/billing/usage.ts).
+        CompanyUsage: exports.durableObject({ storage: "sqlite" }),
         // generate_sales_report (src/reports/workflow.ts). Deploying this Worker
         // creates the Workflow; there is nothing to create beforehand.
         SalesReportWorkflow: exports.workflow({ name: salesReportWorkflow }),
@@ -123,6 +127,12 @@ export default defineConfig(({ mode }) => {
         // never touches the other. .dev.vars locally; when deployed
         // `npx cf workers secrets update CONFIRM_STATE_KEY` (you run that one).
         CONFIRM_STATE_KEY: bindings.secret(),
+        // Step 20: Stripe, test mode only (src/billing/stripe.ts). A restricted
+        // key for Checkout, and the signing secret of the /stripe/webhook
+        // endpoint. .dev.vars locally; when deployed you run
+        // `npx cf workers secrets update <NAME>` and paste each value.
+        STRIPE_SECRET_KEY: bindings.secret(),
+        STRIPE_WEBHOOK_SECRET: bindings.secret(),
         // Company identity providers Stockroom has approved for single sign-on
         // (OIDC discovery), comma-separated https origins:
         //   - Acme ID, the pretend company IdP in step-04-auth/dev/acme-idp (step 4's
@@ -170,6 +180,8 @@ export default defineConfig(({ mode }) => {
         // Step 15: reached only through companyEvents() (src/events/company-events.ts),
         // which names the object from the verified company, never from input.
         COMPANY_EVENTS: bindings.durableObject({ worker: name, exportName: "CompanyEvents" }),
+        // Step 20: reached only through companyUsage() (src/billing/usage.ts).
+        COMPANY_USAGE: bindings.durableObject({ worker: name, exportName: "CompanyUsage" }),
 
         // How the server starts and looks up report runs (step 13). The tools
         // that use it call env.SALES_REPORT.create(...) and .get(id).

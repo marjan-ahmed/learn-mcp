@@ -7,6 +7,8 @@ import { acceptInvitationPage } from "./auth/accept-invitation";
 import { consentPage, signInPage } from "./auth/pages";
 import { selectCompanyPage } from "./auth/select-company";
 import { CHALLENGE_SCOPES, scopesFromClaims } from "./auth/scopes";
+import { billingCancelledPage, billingDonePage } from "./billing/pages";
+import { stripeWebhook } from "./billing/webhook";
 import { handleEventsQueue } from "./events/consumer";
 import { EVAL_CLIENT_PATH, evalClientDocument } from "./auth/eval-client";
 import { runOutboxRelay } from "./events/relay";
@@ -22,6 +24,7 @@ export { UserState } from "./state/user-state";
 export { SalesReportWorkflow } from "./reports/workflow";
 // Step 15: one object per company with its event subscriptions.
 export { CompanyEvents } from "./events/company-events";
+export { CompanyUsage } from "./billing/usage";
 
 // Created once, when the Worker starts. The handler itself holds no request
 // data: for each request it calls createServer() to get a fresh MCP server.
@@ -139,6 +142,12 @@ export default {
     if (pathname === "/accept-invitation") return acceptInvitationPage(request);
     // Step 17: the eval script's client document (src/auth/eval-client.ts).
     if (pathname === EVAL_CLIENT_PATH && request.method === "GET") return evalClientDocument(env.BETTER_AUTH_URL);
+
+    // Step 20: Stripe reports payments here (its signature is the only proof of
+    // who is calling), and sends the browser to one of these pages afterwards.
+    if (pathname === "/stripe/webhook") return stripeWebhook(request);
+    if (pathname === "/billing/done" && request.method === "GET") return billingDonePage();
+    if (pathname === "/billing/cancelled" && request.method === "GET") return billingCancelledPage();
 
     if (pathname === "/mcp") {
       // CORS preflights carry no token by design, so they skip the check.
