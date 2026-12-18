@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 // The Worker's own secrets, as the tests configure them (vitest.config.ts).
-const workerSecrets = () => [env.BETTER_AUTH_SECRET, env.CONFIRM_STATE_KEY].filter((s): s is string => typeof s === "string" && s.length > 0);
+const workerSecrets = () => [env.BETTER_AUTH_SECRET, env.CONFIRM_STATE_KEY, env.STRIPE_SECRET_KEY, env.STRIPE_WEBHOOK_SECRET].filter((s): s is string => typeof s === "string" && s.length > 0);
 
 function expectClean(text: string, extra: string[] = []): void {
   for (const shape of SECRET_SHAPES) expect(text, String(shape)).not.toMatch(shape);

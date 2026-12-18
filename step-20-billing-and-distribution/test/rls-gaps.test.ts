@@ -168,15 +168,20 @@ describe("19.10 b: nothing the connector role can reach runs with the owner's ri
   // Everything else counts, extension-owned functions included.
   const SYSTEM = "n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp\\_%'";
 
-  it("no SECURITY DEFINER function it can EXECUTE", async () => {
+  // Step 20 allows exactly two, each returning one company ID for one exact
+  // Stripe ID, because a webhook has no signed-in user (db/neon/0021). A third
+  // one fails here until someone reviews it.
+  const LOOKUPS = ["public.company_for_checkout_session", "public.company_for_subscription"];
+
+  it("no SECURITY DEFINER function it can EXECUTE, except the two Stripe lookups", async () => {
     const rows = await withOwner(async (o) =>
       (await o.query(`SELECT n.nspname || '.' || p.proname AS fn
          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
          WHERE p.prosecdef AND ${SYSTEM}
            AND has_schema_privilege('stockroom_app', n.oid, 'USAGE')
-           AND has_function_privilege('stockroom_app', p.oid, 'EXECUTE')`)).rows,
+           AND has_function_privilege('stockroom_app', p.oid, 'EXECUTE') ORDER BY 1`)).rows,
     );
-    expect(rows).toEqual([]);
+    expect(rows).toEqual(LOOKUPS.map((fn) => ({ fn })));
   });
 
   it("no view it can SELECT unless the view is security_invoker", async () => {
