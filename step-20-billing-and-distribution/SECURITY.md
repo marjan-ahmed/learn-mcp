@@ -49,7 +49,7 @@ Ranked by the harm if they leak or are changed.
 
 | # | Entry point | Who can reach it | What guards it today |
 | --- | --- | --- | --- |
-| E1 | `POST /mcp` tools (27, listed in `test/tenancy/surfaces.test.ts`) | Any holder of a valid token | Audience-bound JWT, tenant resolved from the token, role from D1 per request, Zod input schemas, `requireAdmin` on admin tools, `writeLimit` on every write, forced RLS in Neon |
+| E1 | `POST /mcp` tools (31, listed in `test/tenancy/surfaces.test.ts`) | Any holder of a valid token | Audience-bound JWT, tenant resolved from the token, role from D1 per request, Zod input schemas, `requireAdmin` on admin tools, `writeLimit` on every write, the company's plan checked and counted on every call (step 20), forced RLS in Neon |
 | E2 | `/mcp` resources: four `ui://` widgets (`src/ui/widgets.ts`) and skills over MCP (`src/skills`: the shared `monthly-sales-review` skill and each company's playbook skill) | Token holders | Same tenant context; skill lists and reads returned with `cacheScope: "private"` |
 | E3 | `/mcp` prompts | Nobody: this server registers no prompts (skills replaced them, step 10) | Nothing to guard; a test should keep `prompts/list` empty |
 | E4 | `/mcp` Tasks (`tasks/get`, `tasks/result`, `tasks/cancel`, `input_required` for report approval) | Token holders | Task row read under RLS; caller must still be a member (`src/tasks/index.ts`) |
@@ -63,6 +63,7 @@ Ranked by the harm if they leak or are changed.
 | E12 | Cron outbox relay | Cloudflare only | Runs with no user; publishes rows already written under RLS |
 | E13 | Operator scripts (`db:migrate`, `tenant:set-tier`, `sso:register`, seeds) | The learner's terminal | Owner credentials from git-ignored `.env.migrations` |
 | E14 | Outbound fetches: webhooks, CIMD documents, SSO discovery, DNS-over-HTTPS | Triggered by T5 and T6 input | https only, public hosts only, no redirects, `global_fetch_strictly_public` |
+| E15 | `POST /stripe/webhook` (step 20) | Anyone | Stripe's signature over the raw body, test-mode events only, each event handled once, older events ignored. The company comes from our own record of the Checkout session or subscription, never from the event's metadata (`src/billing/webhook.ts`, `test/billing.test.ts`) |
 
 ## 5. Top risks, ranked
 
@@ -214,6 +215,10 @@ What `requireScopes` checks is only that: the scopes on a token this server has 
 
 One wrapper in `src/server.ts` (`limitAndAudit`) takes the read and class slots for every tool before it runs; it is installed before the first tool registers, so a new tool can't skip it. Over the limit the tool doesn't run, and the answer says so with the seconds to wait. **Tests:** `test/audit-and-limits.test.ts` (over the limit refused with a retry time and audited; another user of the same company and a user of another company unaffected; the window opens again; other classes counted apart; confirmation attempts limited).
 
+**Plan limits (step 20, prompt 4, 18 December 2026).** The same wrapper checks the company's plan after the rate limits (`planCheck`, `src/billing/enforce.ts`): it reads the plan Stripe's webhook wrote to Neon, and counts the call in the company's own `CompanyUsage` Durable Object (named `org:<orgId>` with `companyObjectName`, from the verified token, never from tool input). Free allows 200 calls, 0 reports and 0 imported rows a month; Pro 5,000, 20 and 20,000; Team 25,000, 100 and 100,000; an enterprise company's plan is its contract and is not counted. Every limit is per company and per calendar month (UTC), so one company can never use up another's. A refused call says nothing was done, how much was used, when the count starts again and the way out: an admin gets a Stripe link (shared for half an hour, so a loop of refused calls makes one Checkout session), a member is told to ask an admin. `get_my_plan` and `upgrade_plan` are never counted or refused, so a company at its limit can still see why and fix it. If the plan or the counter can't be read, the call is refused rather than let through (fail closed, like `writeLimit`). A report or an import is counted when it really starts, and given back if starting fails. A report or import that would use 5% or more of the month asks first, with the sealed confirmation of step 16, and says how much of the month it uses. Upgrading from the chat opens Stripe's page through a URL-mode question (never a form) and says the plan has not changed until the webhook has written it.
+
+**Still open (plan limits):** the check covers tool calls only, not `resources/read`, `skills/get` or the events methods; a call counts when it starts, so a call that fails afterwards is still counted (except a report or an import that could not start); and Stripe sessions made from the chat are not rate-limited beyond the write limit (20 a minute per user).
+
 **Still open:** no test of malformed JSON-RPC or oversized request bodies; a call refused by the schema (bad arguments) doesn't count against a limit, because the SDK refuses it before the wrapper runs.
 
 ### R9. No audit log
@@ -290,6 +295,9 @@ No values here, ever. "You" means Marjan: secret values are typed only by you, a
 | JWT signing key | Signs the access tokens `/mcp` checks | D1 `jwks` table, private part encrypted with `BETTER_AUTH_SECRET` (the Worker) |
 | OAuth access and refresh tokens | Prove a client may call `/mcp` | Held by Claude or ChatGPT; refresh tokens in D1 (the Worker) |
 | `CONFIRM_STATE_KEY` | Seals confirmations (R2) | Worker secret; `.dev.vars` locally |
+| `STRIPE_SECRET_KEY` (step 20) | Makes Checkout and portal links, and reads subscriptions. Test mode only: the Worker refuses any other key | Worker secret; `.dev.vars` locally |
+| `STRIPE_WEBHOOK_SECRET` (step 20) | Proves a webhook came from Stripe | Worker secret; `.dev.vars` locally |
+| `STRIPE_SETUP_KEY` (step 20) | Creates the products and prices | `.env.stripe` only, never the Worker |
 | Neon connector password (`stockroom_app`) | The Worker's database login | Inside each Hyperdrive config (Cloudflare); `.env` for local runs and tests |
 | Neon owner password | Migrations, seeding, test clean-up | `.env.migrations` only, never the Worker |
 | Enterprise database passwords | The same two roles for each dedicated database | Its Hyperdrive config; `.env`, `.env.migrations` |
@@ -309,6 +317,12 @@ No values here, ever. "You" means Marjan: secret values are typed only by you, a
   - Steps: generate a value of at least 32 bytes, then run `npx cf workers secrets update CONFIRM_STATE_KEY` yourself.
   - What breaks: confirmations still open fail closed, and the person confirms again. Nothing else.
   - Check: a confirmation made after the change works.
+- **`STRIPE_SECRET_KEY`.**
+  - Steps: rotate the key on the sandbox's API keys page, then run `npx cf workers secrets update STRIPE_SECRET_KEY` yourself.
+  - What breaks: upgrade links and webhook deliveries fail until the new key is in. Stripe sends failed deliveries again.
+- **`STRIPE_WEBHOOK_SECRET`.**
+  - Steps: roll the signing secret on the webhook endpoint's page, then run `npx cf workers secrets update STRIPE_WEBHOOK_SECRET` yourself.
+  - What breaks: deliveries signed with the new secret are refused until the Worker has it, and Stripe sends them again.
 - **Neon connector password.**
   - Steps: in the Neon console, reset the `stockroom_app` role's password on branch `step-16` (each branch has its own). Then Claude updates the Hyperdrive config's origin password with the `cf hyperdrive` update command, and you approve it. Then put the new string in `.env` yourself.
   - What breaks: database calls fail between the reset and the Hyperdrive update, so do both back to back.
@@ -337,7 +351,7 @@ The one-table summary of sections 5 and 8. **Result** is from the step 16 runs o
 | R5 Data out through webhooks | Admins only; admin role re-checked per delivery. **Open:** secrets in plain text (see R10) | `events.test.ts`: "refuses a member who tries to add a webhook", "…demoted to member mid-run" | Pass |
 | R6 Every token can call every tool | `mcp:read` / `mcp:write` per tool, 403 `insufficient_scope` | `scope.test.ts` | Pass |
 | R7 Token for another server, passthrough | Audience, issuer and signature checked; no token sent downstream | `auth.test.ts` (audience), `security.test.ts` ("refuses a token from another issuer"), `scope.test.ts` ("signed by another key"), `risks.test.ts` ("a webhook delivery carries … never the user's token") | Pass |
-| R8 Malformed input, abuse and cost | Strict schemas; plain-text rules; per-user limits for every class; 413 over 1 MB | `input-validation.test.ts`, `audit-and-limits.test.ts` (rate limits), `write-limit.test.ts`, `risks.test.ts` ("malformed JSON", "over 1 MB with 413") | Pass |
+| R8 Malformed input, abuse and cost | Strict schemas; plain-text rules; per-user limits for every class; 413 over 1 MB | `input-validation.test.ts`, `audit-and-limits.test.ts` (rate limits), `usage.test.ts` (plan limits), `write-limit.test.ts`, `risks.test.ts` ("malformed JSON", "over 1 MB with 413") | Pass |
 | R9 No audit log | `audit_log` in Neon, append-only, every tool call | `audit-and-limits.test.ts` ("the audit log": ok, refused, failed, no values, other company, append-only, cron identity) | Pass |
 | R10 Secrets leak | Scan clean; `redact()` on error messages. **Open:** webhook secrets stored in plain text, a documented limit | `no-secrets.test.ts` | Pass |
 | R11 SSRF | URL checks at subscribe and before every POST; CIMD fetcher rules | `events.test.ts` ("webhook URL checks"), `security.test.ts` | Pass |
