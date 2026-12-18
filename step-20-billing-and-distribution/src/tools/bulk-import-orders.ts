@@ -5,6 +5,7 @@ import { z } from "zod";
 import { forTenant } from "../db/tenant";
 import { parseOrderImport, packOrders } from "../imports/csv";
 import { BATCH_ROWS, CSV_COLUMNS, MAX_CSV_BYTES, MAX_IMPORT_ROWS, SEND_CHUNK, type ImportBatch } from "../imports/message";
+import { chargeUsage, refundUsage, shareOf } from "../billing/enforce";
 import { confirm, confirmationInputs } from "../confirm";
 import { getTenant } from "../tenant";
 import { tenantEnvelope } from "../tenant/envelope";
@@ -79,6 +80,11 @@ export function registerBulkImportOrders(server: McpServer): void {
       const parsed = parseOrderImport(csv);
       if (!parsed.ok) return toolError(`Nothing was imported. ${parsed.error}`);
 
+      // Step 20: how much of the month's imported rows this uses. It is refused
+      // here if the plan's rows are used up, and the question below says how much it uses.
+      const share = await shareOf("bulk_import_orders", "importRows", parsed.rows);
+      if (share.refusal) return share.refusal;
+
       // Step 16: imported orders can't be deleted by any tool, and a repeat
       // imports them twice, so the admin confirms by typing the order count.
       // A confirmation works once (src/confirm.ts), so it can't start a second import.
@@ -88,11 +94,14 @@ export function registerBulkImportOrders(server: McpServer): void {
           tool: "bulk_import_orders",
           args: { csv },
           word: String(parsed.orders.length),
-          action: `This imports ${parsed.orders.length} order(s) (${parsed.rows} CSV rows) into your company's sales data, in the background. No tool can delete them afterwards.`,
+          action: `This imports ${parsed.orders.length} order(s) (${parsed.rows} CSV rows) into your company's sales data, in the background. No tool can delete them afterwards.${share.sentence ? ` ${share.sentence}` : ""}`,
         },
         { confirmation_token, confirm_text },
       );
       if (!confirmed.ok) return confirmed.result;
+      // Counted now, after the confirmation, so a question nobody answered costs nothing.
+      const charged = await chargeUsage("bulk_import_orders", "importRows", parsed.rows);
+      if (charged) return charged;
 
       const importId = crypto.randomUUID();
       const groups = packOrders(parsed.orders);
@@ -107,6 +116,7 @@ export function registerBulkImportOrders(server: McpServer): void {
           ),
         );
       } catch (err) {
+        await refundUsage("importRows", parsed.rows);
         return salesDbUnavailable("bulk_import_orders", err);
       }
 
@@ -133,6 +143,7 @@ export function registerBulkImportOrders(server: McpServer): void {
             "The rows could not be put on the queue.",
           ]),
         ).catch(() => {});
+        await refundUsage("importRows", parsed.rows);
         return toolError("Nothing was imported: the rows could not be put on the queue. Try bulk_import_orders again in a moment with the same CSV.");
       }
 

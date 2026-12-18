@@ -16,10 +16,16 @@ import { withSpan } from "../observability";
 
 export type StartOutcome = { ok: true; reportId: string; alreadyRunning: boolean } | { ok: false; error: ToolError };
 
-export async function startReport(tenant: TenantContext, year: number): Promise<StartOutcome> {
+// Step 20: `charge` is called once, only when a NEW run is about to be created
+// (not when one is already running), and may refuse it: the plan's reports for
+// the month are used up. `refund` gives the report back if the run could not be started.
+export type ReportBilling = { charge: () => Promise<ToolError | null>; refund: () => Promise<void> };
+
+export async function startReport(tenant: TenantContext, year: number, billing?: ReportBilling): Promise<StartOutcome> {
   const newId = crypto.randomUUID();
 
   let reportId: string;
+  const plan: { refused: ToolError | null } = { refused: null };
   try {
     reportId = await forTenant(tenant, async (client) => {
       // Two calls at the same moment take turns here, so they can't both start a run.
@@ -34,6 +40,9 @@ export async function startReport(tenant: TenantContext, year: number): Promise<
         [tenant.orgId, tenant.userId, year],
       );
       if (running.rows[0]) return running.rows[0].report_id;
+      // Counted while holding the lock, so two admins can't both take the last report.
+      plan.refused = (await billing?.charge()) ?? null;
+      if (plan.refused) return newId;
       await client.query("INSERT INTO reports (org_id, report_id, started_by, request_id, year) VALUES ($1, $2, $3, $4, $5)", [
         tenant.orgId,
         newId,
@@ -47,6 +56,7 @@ export async function startReport(tenant: TenantContext, year: number): Promise<
     return { ok: false, error: salesDbUnavailable("start_sales_report", err) };
   }
 
+  if (plan.refused) return { ok: false, error: plan.refused };
   const alreadyRunning = reportId !== newId;
   if (!alreadyRunning) {
     // The envelope comes from the verified token, never from tool input.
@@ -62,6 +72,7 @@ export async function startReport(tenant: TenantContext, year: number): Promise<
           "The background job could not be started.",
         ]),
       ).catch(() => {});
+      await billing?.refund();
       return { ok: false, error: toolError("No report was started: the background job could not be created. Try again in a moment.") };
     }
   }

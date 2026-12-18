@@ -2,6 +2,8 @@ import { scopeAppTool, writeScope } from "../scope";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
+import { confirmationInputs } from "../confirm";
+import { confirmReportShare, reportBilling } from "../billing/spend-confirm";
 import { startReport } from "../reports/start";
 import { clientSupportsTasks } from "../tasks";
 import { getTenant } from "../tenant";
@@ -16,6 +18,9 @@ import { writeLimit } from "./write-limit";
 
 const inputSchema = z.strictObject({
   year: z.number().int().min(2000).max(2100).describe("The calendar year to report on, e.g. 2026."),
+  // Step 20: the two-call confirmation for clients without elicitation, used
+  // when the report would use a large share of the month's plan (src/confirm.ts).
+  ...confirmationInputs,
 });
 
 const outputSchema = z.object({
@@ -36,17 +41,21 @@ export function registerGenerateSalesReport(server: McpServer): void {
         "Use it when the user asks for a yearly or year-end report to be produced and saved (not start_sales_report, which is only its fallback); for a quick total or a chart, use get_sales_summary instead. " +
         "It returns at once: with Tasks support the result is a task you follow with tasks/get (an admin's approval to publish arrives as a question on the task); " +
         "without it you get a run_id to follow with get_report_status. The report is not ready when this returns, so tell the user it is running. " +
-        "If you already have a run for that year still being built, that run is returned instead of starting another.",
+        "If you already have a run for that year still being built, that run is returned instead of starting another. " +
+        "Each report counts against the company's plan; when it would use a large share of the month's reports, the first call changes nothing and asks the person to type the year (a form, or a confirmation_token to send back with confirm_text).",
       inputSchema,
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       _meta: { ui: { resourceUri: TASK_STATUS_URI } },
     },
-    async ({ year }, ctx) => {
+    async ({ year, confirmation_token, confirm_text }, ctx) => {
       const limited = await writeLimit("generate_sales_report");
       if (limited) return limited;
       const tenant = getTenant();
-      const started = await startReport(tenant, year);
+      // Step 20: a report that uses a large share of the plan's month asks first.
+      const asked = await confirmReportShare(ctx, "generate_sales_report", year, { confirmation_token, confirm_text });
+      if (asked) return asked;
+      const started = await startReport(tenant, year, reportBilling("generate_sales_report"));
       if (!started.ok) return started.error;
       const { reportId, alreadyRunning } = started;
 
