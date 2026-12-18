@@ -26,6 +26,7 @@
     "evals": "node --env-file=.env.evals scripts/evals.ts",
     "evals:gate": "node --env-file-if-exists=.env.evals scripts/evals.ts --gate",
     "eval:retrieval": "npm run build:widgets && vitest run evals/retrieval.test.ts",
+    "stripe:setup": "node --env-file=.env.migrations --env-file=.env.stripe scripts/stripe-setup.ts",
     "check:architecture": "bash scripts/check-architecture.sh"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "stripe": "23.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
