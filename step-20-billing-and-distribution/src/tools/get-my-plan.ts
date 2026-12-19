@@ -48,8 +48,7 @@ export function registerGetMyPlan(server: McpServer): void {
       title: "Show my company's plan and this month's usage",
       description:
         "Shows which plan the signed-in user's company is on and how much of this month's allowance it has used: tool calls, yearly sales reports and imported order rows, with the date the count starts again. " +
-        "Use it when the user asks about their plan, their limits or how much they have used, and after an upgrade to see whether the plan has changed. It changes nothing, costs nothing, and still works when the company is at its limit. " +
-        "To upgrade, use upgrade_plan (admins only). The plan changes only when Stripe confirms a payment, so after an upgrade this tool is the way to find out whether it has happened.",
+        "It changes nothing, costs nothing, and still works when the company is at its limit. A plan changes only when Stripe confirms a payment.",
       inputSchema,
       outputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

@@ -37,7 +37,9 @@ export function registerUpgradePlan(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Get a link to upgrade the company's plan (admins only)",
       description:
-        "Creates a Stripe link where a company admin pays for the Pro or Team plan, or changes or cancels a plan the company already has. Use it only when the user asks to upgrade, change or cancel their plan. Only admins may use it; for anyone else it returns a 403 error, which you should pass on plainly. A client that can open pages shows the person Stripe's page to open; any other gets the link in the text, which you give the user to open themselves. Never ask for card details in the chat. The plan has NOT changed when this tool returns: it changes after the payment, when Stripe confirms it, so never say the upgrade is done: use get_my_plan to see whether it has. Each call makes a new link and closes the earlier ones.",
+        "Creates a Stripe link where a company admin pays for the Pro or Team plan, or changes or cancels a plan the company already has (admins only). " +
+        "A client that can open pages shows the person Stripe's page; any other gets the link in the text. The tool never takes card details. " +
+        "The plan has not changed when this returns: it changes after the payment, when Stripe confirms it. Each call makes a new link and closes the earlier ones.",
       inputSchema,
       outputSchema,
       annotations: {
