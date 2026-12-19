@@ -6,7 +6,7 @@ import { z } from "zod";
 export const draftOutputSchema = z.object({
   status: z
     .enum(["empty", "open", "unfinished_submit"])
-    .describe("unfinished_submit: a submit didn't finish. Call submit_draft again (it can't create a second order)."),
+    .describe("unfinished_submit: a submit did not finish; repeating it cannot create a second order."),
   customer: z.object({ customer_id: z.number().int(), name: z.string(), city: z.string() }).nullable(),
   lines: z.array(
     z.object({

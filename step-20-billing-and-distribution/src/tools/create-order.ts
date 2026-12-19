@@ -26,7 +26,7 @@ const inputSchema = z.strictObject({
     .number()
     .int()
     .positive()
-    .describe("The customer's id in the user's company. Use the id the user gave; for a name, find it in list_orders rows. Never guess one."),
+    .describe("The customer's id in the user's company."),
   order_date: z.iso
     .date()
     .optional()
@@ -34,7 +34,7 @@ const inputSchema = z.strictObject({
   items: z
     .array(
       z.strictObject({
-        product_id: z.number().int().positive().describe("The product's id. Use the id the user gave; for a name, find it with find_products."),
+        product_id: z.number().int().positive().describe("The product's id."),
         quantity: z.number().int().min(1).max(MAX_QUANTITY).describe(`How many units, 1 to ${MAX_QUANTITY}.`),
       }),
     )
@@ -54,13 +54,10 @@ export function registerCreateOrder(server: McpServer): void {
     {
       title: "Record a sales order",
       description:
-        "Records a new sales order for one of the signed-in user's own customers: the customer, an optional date (default today) and the products with quantities. " +
-        "Use it only when the user clearly asks to record, place, enter or add an order ('record an order for Amna Traders: 5 label printers'), and confirm the customer and lines with them first, because each call creates a new order (calling it twice records two orders). " +
-        "If the user is still building the order over several messages ('start an order', 'add 3 more later'), use add_to_draft instead. " +
-        "If the user gave the ids, don't look them up first: confirm the ids and quantities with the user and use them as given (an unknown id is refused and nothing is saved, and the result shows the names). If they gave names, look the customer up with find_customers and each product with find_products (in that order); never call list_orders or get_sales_summary to find an id (they open a table or chart on the user's screen), and never invent ids. " +
+        "Records a new sales order for one of the signed-in user's own customers: the customer, an optional date (default today) and the products with quantities. Each call creates a new order. " +
+        "An unknown customer or product id is refused and nothing is saved, and the result shows the names. " +
         "Each line is charged the product's current catalog price, copied onto the order, so later price changes never alter it; the order and all its lines are saved together or not at all. " +
-        "Where the AI app can display it, the result appears as a receipt with a form beside it, so the user can record further orders themselves without asking you. " +
-        "Don't use it to look at existing orders (list_orders) or to total sales (get_sales_summary). " +
+        "Where the client can display it, the result appears as a receipt with a form beside it. " +
         "Always uses the user's own company (it takes no company ID).",
       inputSchema,
       outputSchema,

@@ -81,12 +81,12 @@ export function registerDraftOrderTools(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Add to the draft order",
       description:
-        "Adds products to the signed-in user's draft order, and sets or changes its customer. Use it while the user is putting an order together over several messages. " +
-        "A product already on the draft gets the quantities added together, so don't repeat a call that succeeded. " +
-        "Nothing is ordered until submit_draft, and a draft left unchanged for 24 hours is deleted. To record a complete order in one go, use create_order instead. " +
-        "If the user gave the ids, don't look them up first: use them as given (an unknown id is refused and nothing is saved, and the result shows the names). If they gave names, look the customer up with find_customers and each product with find_products (in that order); never call list_orders or get_sales_summary to find an id (they open a table or chart on the user's screen), and never invent ids.",
+        "Adds products to the signed-in user's draft order, and sets or changes its customer. " +
+        "A product already on the draft gets the quantities added together. " +
+        "Nothing is ordered until the draft is submitted, and a draft left unchanged for 24 hours is deleted. " +
+        "An unknown customer or product id is refused and nothing is saved, and the result shows the names.",
       inputSchema: z.strictObject({
-        customer_id: z.number().int().positive().optional().describe("The customer's id. Needed once before submit_draft."),
+        customer_id: z.number().int().positive().optional().describe("The customer's id. Required before the draft can be submitted."),
         items: z
           .array(
             z.strictObject({
@@ -150,7 +150,7 @@ export function registerDraftOrderTools(server: McpServer): void {
     {
       title: "View the draft order",
       description:
-        "Shows the signed-in user's draft order (the AI app can show it in the order form, marked not saved yet): customer, lines and an estimated total at today's prices. Use it after add_to_draft when the user wants to see the draft, and before submit_draft so the user can confirm. For saved orders use list_orders.",
+        "Shows the signed-in user's draft order (the client can show it in the order form, marked not saved yet): customer, lines and an estimated total at today's prices. Read-only.",
       inputSchema: z.strictObject({}),
       outputSchema: draftOutputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -173,8 +173,8 @@ export function registerDraftOrderTools(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Throw away the draft order",
       description:
-        "Deletes the signed-in user's whole draft order. Use it only when the user asks to cancel, clear or start over. It does not change any saved order. " +
-        "When there is a draft, the user must confirm by typing CLEAR: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text).",
+        "Deletes the signed-in user's whole draft order. It does not change any saved order. " +
+        "When there is a draft, the user confirms by typing CLEAR: the first call changes nothing and returns a confirmation request.",
       // Step 16: only the two-call confirmation inputs (src/confirm.ts).
       inputSchema: z.strictObject(confirmationInputs),
       outputSchema: z.object({ lines_removed: z.number().int() }),
@@ -216,8 +216,8 @@ export function registerDraftOrderTools(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Submit the draft order",
       description:
-        "Saves the signed-in user's draft as a real sales order, then clears the draft. Call it once the user has seen the draft (view_draft) and confirmed it; if they have already seen it or say to submit it, call this directly instead of showing it again. " +
-        "Each line is charged the product's current catalog price. If it fails or you are unsure it worked, call it again: the same draft never becomes two orders.",
+        "Saves the signed-in user's draft as a real sales order, then clears the draft. " +
+        "Each line is charged the product's current catalog price. Repeating the call for the same draft never creates a second order.",
       inputSchema: z.strictObject({
         order_date: z.iso.date().optional().describe(`YYYY-MM-DD. Leave out for today (UTC). Not in the future or before ${EARLIEST_DATE}.`),
       }),
