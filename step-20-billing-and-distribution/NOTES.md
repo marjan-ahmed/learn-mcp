@@ -152,7 +152,7 @@ Score: 9 of 15, marked against the key in the step README.
 (Three lines in your own words: what you learned, what was hard and how you got past it, and what you will learn next on your own.)
 
 - **What you learned**: I learned how to add billing and usage for our tool to get paid for it, just like how claude and many other big orginizations follows and earn from this model.
-- **What was hard and how you got past it**: The hard part was to submit the application successfully in claude directory and list it, but unable to do it, as it takes automatic reviews so I failed to make sure it breaks no rules. But it will open tomorrow, I will analyze and debug if anything failes
+- **What was hard and how you got past it**: The hard part was to submit the application successfully in claude directory and list it, but unable to do it, as it takes automatic reviews so I failed to make sure it breaks no rules. But it will open tomorrow, I will analyze and debug if anything fails. It failed mainly because the tool description, then it says it should be in live and prod ready, but because of the mcp url prefix: learn-mcp-step-20 I changed it to stockroom-sales
 - **What you will learn next on your own**: I will learn how to do marketing of our connector and list on multiple platforms and bring real clients
 
 
