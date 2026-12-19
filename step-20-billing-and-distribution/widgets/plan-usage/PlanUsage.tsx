@@ -49,13 +49,7 @@ export function PlanUsage() {
       scope={data.metered ? `Used this month. The count starts again on ${dateOf(data.resets_at, locale)}.` : null}
       aside={price ? <span className="pu-price">{price}</span> : null}
       footer={
-        data.metered && data.next_plan ? (
-          <p className="pu-next">
-            {data.can_upgrade
-              ? `Need more? Ask Claude to upgrade the plan to ${plain(data.next_plan.name)}. You pay on a Stripe page, never in the chat.`
-              : `Need more? Ask a company admin to upgrade to ${plain(data.next_plan.name)}.`}
-          </p>
-        ) : null
+        data.metered && data.next_plan ? <p className="pu-next">A company admin manages the plan.</p> : null
       }
     >
       {!data.metered ? (
@@ -86,7 +80,7 @@ export function PlanUsage() {
       )}
       {data.subscription_status && data.subscription_status !== "active" && (
         <Notice kind="note" inline>
-          Subscription status at Stripe: {plain(data.subscription_status, 40)}.
+          Subscription status: {plain(data.subscription_status, 40)}.
         </Notice>
       )}
     </Panel>
