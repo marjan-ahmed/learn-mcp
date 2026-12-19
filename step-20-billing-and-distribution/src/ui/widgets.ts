@@ -44,37 +44,37 @@ type Widget = { name: string; description: string; uri: string; html: string };
 const WIDGETS: Widget[] = [
   {
     name: "Orders table",
-    description: "Table component: the signed-in company's individual orders, newest first, with a button to load more. Shown by list_orders. Choose it when the user wants to see or find particular orders (by date, customer or product); for totals, trends or rankings choose the sales chart instead.",
+    description: "Table component: the signed-in company's individual orders, newest first, with a button to load more.",
     uri: ORDERS_TABLE_URI,
     html: ordersTableHtml,
   },
   {
     name: "Sales chart",
-    description: "KPI cards (revenue, orders, average order) plus a chart component: columns over time for months, ranked bars for products or customers, with the exact figures underneath. Shown by get_sales_summary. Choose it for one trend or one ranking; for several views on one screen choose the sales dashboard.",
+    description: "KPI cards (revenue, orders, average order) plus a chart component: columns over time for months, ranked bars for products or customers, with the exact figures underneath.",
     uri: SALES_CHART_URI,
     html: salesChartHtml,
   },
   {
     name: "Order form",
-    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another, or a draft order that isn't saved yet. Shown by create_order and view_draft. Choose it only when the user is recording or building an order; it is never part of a report or dashboard.",
+    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another, or a draft order that isn't saved yet.",
     uri: ORDER_FORM_URI,
     html: orderFormHtml,
   },
   {
     name: "Report progress",
-    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step. Shown by generate_sales_report and get_report_status. Choose it for a saved, year-long report; for a quick look at a period choose the sales chart or dashboard.",
+    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step.",
     uri: TASK_STATUS_URI,
     html: taskStatusHtml,
   },
   {
     name: "Sales dashboard",
-    description: "Approved panels on one screen: KPI cards compared with the period before, charts (months as columns, rankings as bars), tables (slow movers, quiet customers, largest and recent orders) and lists (jobs in progress, recent events). Shown by show_sales_dashboard. Choose it for an overview or several views at once; the model picks the panels, the server runs every query.",
+    description: "Approved panels on one screen: KPI cards compared with the period before, charts (months as columns, rankings as bars), tables (slow movers, quiet customers, largest and recent orders) and lists (jobs in progress, recent events). The server runs every query.",
     uri: DASHBOARD_URI,
     html: dashboardHtml,
   },
   {
     name: "Plan and usage",
-    description: "Meters component: the company's plan and how much of this month's tool calls, yearly reports and imported rows it has used, with the date the count starts again. Shown by get_my_plan. It only shows numbers: nothing in it pays or upgrades, which happens on Stripe's own page.",
+    description: "Meters component: the company's plan and how much of this month's tool calls, yearly reports and imported rows it has used, with the date the count starts again. It only shows numbers: nothing in it pays or upgrades, which happens on Stripe's own page.",
     uri: PLAN_USAGE_URI,
     html: planUsageHtml,
   },
