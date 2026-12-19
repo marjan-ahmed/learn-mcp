@@ -135,7 +135,7 @@ function limitAndAudit(server: McpServer): void {
 export function createServer(): McpServer {
   const server = new McpServer(
     {
-      name: "learn-mcp-step-20",
+      name: "stockroom-sales",
       version: "0.1.0",
     },
     {

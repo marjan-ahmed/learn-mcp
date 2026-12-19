@@ -3,12 +3,16 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 // The Worker's configuration, for the Cloudflare CLI (cf). Build settings that
 // used to live beside it (the zod alias and .md as text) are in vite.shared.ts.
-const name = "learn-mcp-step-20";
+// The Worker was renamed from learn-mcp-step-20 to stockroom-sales, because the
+// Claude directory rejects an address that looks like a test system. Its queues,
+// Workflow and database keep the step's name: they hold the step's data.
+const name = "stockroom-sales";
+const resources = "learn-mcp-step-20";
 
 // Step 20 runs one deployed stage, production, on the second Cloudflare account
 // (step 18's staging stage is not copied: the free plan's 10 Hyperdrive configs
 // are all in use, and so is the enterprise company's dedicated database).
-//   production   learn-mcp-step-20          npm run deploy
+//   production   stockroom-sales            npm run deploy
 //   development  local only (npm run dev); D1, KV, queues and Durable Objects
 //                are simulated, and Neon is the branch named in .env
 // "test" (vitest) is simulated too, under the production names the tests expect.
@@ -20,7 +24,7 @@ type Stage = {
 };
 
 const production: Stage = {
-  name: "learn-mcp-step-20",
+  name,
   d1: { name: "learn-mcp-step-20-auth", id: "ad58c635-745b-4b20-b20c-c2edb4f8def1" },
   kv: "8bbdb58d89a04aaca3a8798ae7655e33",
   // Hyperdrive config learn-mcp-step-20: Neon project learn-mcp-3, branch
@@ -53,7 +57,7 @@ export default defineConfig(({ mode }) => {
   // messages. Create both before the first deploy:
   //   npx cf queues create <worker>-order-imports
   //   npx cf queues create <worker>-order-imports-dlq
-  const orderImportsQueue = `${name}-order-imports`;
+  const orderImportsQueue = `${resources}-order-imports`;
   const orderImportsDlq = `${orderImportsQueue}-dlq`;
 
   // Step 15: the events queue and its dead-letter queue (src/events/). The tools
@@ -63,12 +67,12 @@ export default defineConfig(({ mode }) => {
   // Create both before the first deploy:
   //   npx cf queues create --queue-name <worker>-events
   //   npx cf queues create --queue-name <worker>-events-dlq
-  const eventsQueue = `${name}-events`;
+  const eventsQueue = `${resources}-events`;
   const eventsDlq = `${eventsQueue}-dlq`;
 
   // The sales report Workflow (step 13). Named after the step for the same reason
   // as the queues: two Workers must never share one.
-  const salesReportWorkflow = `${name}-sales-report`;
+  const salesReportWorkflow = `${resources}-sales-report`;
   return {
     worker: {
       name,
