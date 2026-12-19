@@ -88,4 +88,12 @@ describe("the consent page", () => {
     expect(html).toContain(`<b>Read your company's sales</b><span><span class="sr">: </span>customers, products, orders and summaries</span>`);
     expect(html).toContain("Record new orders");
   });
+
+  it("tells the user the app can start reports and show the plan, without a checkout on the page", async () => {
+    const html = await get("/consent");
+    expect(html).toContain("Start reports and imports");
+    expect(html).toContain("Show your plan and usage");
+    // Paying happens on Stripe's own page, never here.
+    expect(html).not.toMatch(/card number|checkout\.stripe\.com|<input/i);
+  });
 });

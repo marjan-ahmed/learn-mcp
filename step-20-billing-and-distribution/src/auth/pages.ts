@@ -200,6 +200,8 @@ ${permission("Read your company's sales", "customers, products, orders and summa
 ${permission("Record new orders", "only when you ask, at catalog prices")}
 ${permission("Describe how the data is stored", "tables and keys")}
 ${permission("See your companies and settings", "and, for admins, manage settings and people")}
+${permission("Start reports and imports", "within your company's plan, which also limits calls each month")}
+${permission("Show your plan and usage", "and, for owners and admins, open Stripe's own page to upgrade")}
     </ul>
     <p class="scopes">Permissions requested: <code id="scopes">the defaults</code></p>
     <div class="actions">
