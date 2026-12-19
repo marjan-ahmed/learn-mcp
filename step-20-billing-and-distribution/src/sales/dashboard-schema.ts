@@ -20,62 +20,62 @@ export const PANELS = {
   kpis: {
     kind: "kpis",
     title: "Key figures",
-    description: "Revenue, orders and average order value for the period, each compared with the period before. Start most overviews with it.",
+    description: "Revenue, orders and average order value for the period, each compared with the period before.",
   },
   revenue_trend: {
     kind: "chart",
     title: "Revenue by month",
-    description: "Revenue month by month across the period, as columns. Use for trends: 'how are we trending', 'month by month'.",
+    description: "Revenue month by month across the period, as columns.",
   },
   top_products: {
     kind: "chart",
     title: "Top products",
-    description: "The best-selling products by revenue, best first, each with its revenue in the period before. Use for 'what sells', 'best products'.",
+    description: "The best-selling products by revenue, best first, each with its revenue in the period before.",
   },
   top_customers: {
     kind: "chart",
     title: "Top customers",
-    description: "The customers with the most revenue, best first, each with the period before. Use for 'who buys the most', 'best customers'.",
+    description: "The customers with the most revenue, best first, each with the period before.",
   },
   revenue_by_category: {
     kind: "chart",
     title: "Revenue by category",
-    description: "Revenue split by product category, largest first. Use for 'which categories', 'where do sales come from'.",
+    description: "Revenue split by product category, largest first.",
   },
   revenue_by_city: {
     kind: "chart",
     title: "Revenue by city",
-    description: "Revenue split by customer city, largest first. Use for 'which cities', 'where are our customers'.",
+    description: "Revenue split by customer city, largest first.",
   },
   slow_movers: {
     kind: "table",
     title: "Slow-moving products",
-    description: "Products that sold least (or not at all) in the period. Use for 'what isn't selling', clearance and restocking questions.",
+    description: "Products that sold least (or not at all) in the period.",
   },
   inactive_customers: {
     kind: "table",
     title: "Customers who have gone quiet",
-    description: "Customers with no orders in the period who ordered before it. Use for 'who stopped buying', win-back questions.",
+    description: "Customers with no orders in the period who ordered before it.",
   },
   largest_orders: {
     kind: "table",
     title: "Largest orders",
-    description: "The biggest orders in the period by total, with the company's attention threshold marked. Use for 'big orders', 'anything unusual'.",
+    description: "The biggest orders in the period by total, with the company's attention threshold marked.",
   },
   recent_orders: {
     kind: "table",
     title: "Recent orders",
-    description: "The newest orders, newest first. Use in a daily overview; for browsing or filtering orders call list_orders instead.",
+    description: "The newest orders, newest first.",
   },
   running_jobs: {
     kind: "jobs",
     title: "Imports and reports in progress",
-    description: "Bulk order imports and sales reports that are queued, running or waiting for approval. Use in a daily overview.",
+    description: "Bulk order imports and sales reports that are queued, running or waiting for approval.",
   },
   recent_events: {
     kind: "events",
     title: "Recent activity",
-    description: "The latest business events (new orders, monthly target reached). Use in a daily overview.",
+    description: "The latest business events (new orders, monthly target reached).",
   },
 } as const;
 
@@ -126,7 +126,7 @@ const tableData = z.object({
       z.object({
         key: z.string(),
         header: z.string(),
-        format: z.enum(["text", "amount", "count", "date", "id"]).describe("id: a record number shown as #1042, never with separators."),
+        format: z.enum(["text", "amount", "count", "date", "id"]).describe("id: a record number, shown as #1042 (no separators)."),
       }),
     )
     .min(1)
@@ -205,7 +205,7 @@ export const dashboardInputSchema = z.strictObject({
     .optional()
     .describe(
       "A named period, worked out by the server in the company's fiscal year: this_month, this_quarter and this_year run to today; last_month, last_quarter and last_year are the whole period before. " +
-        "Use it whenever the user names a period like these ('last quarter', 'this month', 'this year'); give from and to only for other dates. Leave out period, from and to for the last full calendar month.",
+        "from and to are only for dates that no named period covers. With period, from and to, all left out, the period is the last full calendar month.",
     ),
   from: z.iso.date().optional().describe("First day of the period, YYYY-MM-DD, only for dates that no named period covers. Not with period."),
   to: z.iso.date().optional().describe("Last day of the period, YYYY-MM-DD. Not with period."),

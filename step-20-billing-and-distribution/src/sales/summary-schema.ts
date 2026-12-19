@@ -18,7 +18,7 @@ export const salesSummaryOutputSchema = z.object({
   period: z.object({ from: z.string().nullable(), to: z.string().nullable() }),
   groups: z
     .array(z.record(z.string(), cell))
-    .describe("month: oldest to newest. product and customer: highest revenue first, with the id to pass to list_orders."),
+    .describe("month: oldest to newest. product and customer: highest revenue first, each with its id."),
   totalGroups: z.number().int().describe("How many groups the period has in all."),
   truncated: z.boolean().describe("True when totalGroups is more than the groups shown."),
   totals: z

@@ -53,12 +53,7 @@ export function registerAnswerBusinessQuestion(server: McpServer): void {
       title: "Answer a sales question about my company",
       description:
         "Answers one of ten named sales questions (revenue by month, best products, best customers, revenue by category or city, average order value, how often customers order, slow-moving products, inactive customers, largest orders) from the signed-in user's own company's data, optionally for a date range, as a short answer in words. " +
-        "Use it only when the user wants a single number or a one-line answer in words: 'what is my average order value?', 'which city brings in the most revenue? one line', 'just the number'. Pick the closest question and say which you used. " +
-        "Never use it for slow-moving products, inactive or quiet customers, or comparisons between periods: those go on show_sales_dashboard. " +
-        "Anything to look at goes on screen instead: lists, rankings, breakdowns ('where do our sales come from', 'revenue by city'), comparisons, overviews and 'show me' requests use show_sales_dashboard, and one chart of sales by month, product or customer uses get_sales_summary. " +
-        "For individual orders use list_orders. " +
-        "If none of the ten questions fits, tell the user which questions are available rather than guessing. " +
-        "It never accepts SQL, reads only, and always uses the user's own company (it takes no company ID).",
+        "It accepts no SQL, reads only, and always uses the user's own company (it takes no company ID).",
       inputSchema,
       outputSchema,
       annotations: {
