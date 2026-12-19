@@ -16,7 +16,7 @@ export type AuthInputs = {
   database: BetterAuthOptions["database"];
   // Signs and encrypts cookies and tokens. A secret, never in a file in git.
   secret: string;
-  // Where this Worker runs, e.g. https://learn-mcp-step-20.<you>.workers.dev
+  // Where this Worker runs, e.g. https://stockroom-sales.<you>.workers.dev
   // or http://localhost:8787 in `npm run dev`.
   baseURL: string;
   // Turn on Dynamic Client Registration, for local testing with the MCP

@@ -21,7 +21,7 @@ const PORT = 8976;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/callback`;
 const SCOPES = "openid offline_access mcp:read mcp:write";
 
-const base = (process.env.EVAL_MCP_URL ?? "https://learn-mcp-step-20.marjan-ahmed.workers.dev/mcp").replace(/\/mcp$/, "");
+const base = (process.env.EVAL_MCP_URL ?? "https://stockroom-sales.marjan-ahmed.workers.dev/mcp").replace(/\/mcp$/, "");
 const clientId = `${base}/oauth/eval-client.json`;
 
 const b64url = (buf: Buffer) => buf.toString("base64url");

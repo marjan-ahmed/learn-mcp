@@ -4,12 +4,12 @@
 //   npm run sso:register -- <baseUrl> <orgId> <emailDomain>
 //
 //   npm run sso:register -- http://localhost:8787 <orgId> acme-retail.example        (npm run dev)
-//   npm run sso:register -- https://learn-mcp-step-20.YOUR-SUBDOMAIN.workers.dev <orgId> acme-retail.example --deployed
+//   npm run sso:register -- https://stockroom-sales.YOUR-SUBDOMAIN.workers.dev <orgId> acme-retail.example --deployed
 //
 // In Windows PowerShell, npm swallows the "--" and takes --deployed as its
 // own option ("Unknown cli config"), so the script never sees it. There, run
 // node directly instead:
-//   node --env-file=.env scripts/register-sso-provider.ts https://learn-mcp-step-20.YOUR-SUBDOMAIN.workers.dev <orgId> acme-retail.example --deployed
+//   node --env-file=.env scripts/register-sso-provider.ts https://stockroom-sales.YOUR-SUBDOMAIN.workers.dev <orgId> acme-retail.example --deployed
 //
 // What it does, over HTTP, exactly like the admin's browser would:
 //   1. signs in as the company's admin (email and password), keeping the cookie;
