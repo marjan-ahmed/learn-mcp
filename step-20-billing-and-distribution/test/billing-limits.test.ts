@@ -32,7 +32,7 @@ beforeAll(async () => {
   await seedFromDemo(paying.orgId);
   // deleteCompanies also removed the plan createTestUser had granted, so give
   // it back, or every "still in place" test below would really run on Free.
-  await grantPlan(paying.orgId, "team");
+  // (seedFromDemo above already did)
 }, 120_000);
 
 afterAll(async () => {

@@ -75,6 +75,22 @@ export async function grantPlan(orgId: string, plan: "pro" | "team"): Promise<vo
   );
 }
 
+// deleteCompanies (below) also removes a company's plan, and many tests delete
+// their companies in beforeAll and then seed them. Seeding therefore puts the
+// company back on Team, unless it already has a plan: without it the old tests
+// would run on Free (no reports, no imports, 200 calls) and refuse their own work.
+async function ensureTeamPlan(orgId: string): Promise<void> {
+  if (!env.TEST_OWNER_DATABASE_URL) return;
+  await withOwner((owner) =>
+    owner.query(
+      `INSERT INTO company_plans (org_id, plan, status, stripe_customer_id, stripe_subscription_id, last_event_at)
+       VALUES ($1, 'team', 'active', $2, $3, now())
+       ON CONFLICT (org_id) DO NOTHING`,
+      [orgId, `cus_test_${orgId}`, `sub_test_${orgId}`],
+    ),
+  );
+}
+
 // Copying one company into another under row-level security. One statement
 // can't read company A and write company B any more (the policy shows only
 // the company set for the transaction), so, in ONE transaction:
@@ -126,6 +142,7 @@ export async function seedFromDemo(orgId: string): Promise<void> {
       await client.query(sql, [orgId, ...columns.map((c) => rows[table]!.map((r) => r[c]))]);
     }
   });
+  await ensureTeamPlan(orgId);
 }
 
 // A second company with one unmistakable sale, so a test can prove its rows
@@ -140,6 +157,7 @@ export async function seedProbe(orgId: string): Promise<void> {
     await client.query(`INSERT INTO orders (org_id, order_id, customer_id, order_date) VALUES ($1, 1, 1, '2026-06-15')`, [orgId]);
     await client.query(`INSERT INTO order_items (org_id, order_id, product_id, quantity, unit_price) VALUES ($1, 1, 1, 999, 9999)`, [orgId]);
   });
+  await ensureTeamPlan(orgId);
 }
 
 // Deletes every row of the given throwaway companies (children first), one
