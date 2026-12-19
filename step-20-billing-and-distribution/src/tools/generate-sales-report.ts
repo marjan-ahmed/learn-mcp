@@ -24,7 +24,7 @@ const inputSchema = z.strictObject({
 });
 
 const outputSchema = z.object({
-  run_id: z.string().describe("Pass this to get_report_status to follow the report (clients without Tasks support)."),
+  run_id: z.string().describe("The id of the started report run (for clients without Tasks support)."),
   year: z.number().int(),
   already_running: z.boolean(),
 });
@@ -38,11 +38,9 @@ export function registerGenerateSalesReport(server: McpServer): void {
       title: "Generate a yearly sales report (a task)",
       description:
         "Builds a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a long-running task. " +
-        "Use it when the user asks for a yearly or year-end report to be produced and saved (not start_sales_report, which is only its fallback); for a quick total or a chart, use get_sales_summary instead. " +
-        "It returns at once: with Tasks support the result is a task you follow with tasks/get (an admin's approval to publish arrives as a question on the task); " +
-        "without it you get a run_id to follow with get_report_status. The report is not ready when this returns, so tell the user it is running. " +
-        "If you already have a run for that year still being built, that run is returned instead of starting another. " +
-        "Each report counts against the company's plan; when it would use a large share of the month's reports, the first call changes nothing and asks the person to type the year (a form, or a confirmation_token to send back with confirm_text).",
+        "It returns at once: with Tasks support the result is a task, and otherwise a run_id. The report is built in the background and an admin's approval publishes it. " +
+        "A run for that year that is still being built is returned instead of starting another. " +
+        "Each report counts against the company's plan; when it would use a large share of the month's reports, the first call changes nothing and returns a confirmation request asking the person to type the year.",
       inputSchema,
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

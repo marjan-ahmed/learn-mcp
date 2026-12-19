@@ -33,11 +33,8 @@ export function registerApproveReport(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Approve a sales report (admins only)",
       description:
-        "Approves a built sales report so it gets published. Use it only when the user, after seeing the report with get_report_status, asks to approve it; never approve on your own. " +
-        "The report must be in status awaiting_approval. Publishing happens a moment later, so confirm with get_report_status. " +
-        "Publishing can't be undone, so the admin must confirm by typing PUBLISH: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). " +
-        "When the first call returns a confirmation_token, follow its text exactly: if the admin already typed PUBLISH for this report, make the second call straight away in the same reply. " +
-        "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry.",
+        "Approves a built sales report so it is published (company admins only). The report must be in status awaiting_approval. Publishing completes a moment after the call returns. " +
+        "Publishing can't be undone, so the admin confirms by typing PUBLISH: the first call changes nothing and returns a confirmation request, and a second call with the typed word publishes.",
       inputSchema,
       outputSchema,
       annotations: {

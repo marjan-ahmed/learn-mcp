@@ -24,7 +24,7 @@ import { withSpan } from "../observability";
 const SUMMARY_TOP = 5;
 
 const inputSchema = z.strictObject({
-  run_id: z.uuid().describe("The run_id that start_sales_report returned."),
+  run_id: z.uuid().describe("The run_id returned when the report started."),
 });
 
 const money = z.object({ orders: z.number().int(), units: z.number().int(), revenue: z.number() });
@@ -79,8 +79,7 @@ export function registerGetReportStatus(server: McpServer): void {
     {
       title: "Check a sales report",
       description:
-        "Shows how a report started with start_sales_report is going (the AI app can show it in the report panel, which keeps checking by itself): its status, the step it is on, any error, and once built a short summary (totals, best month, top products and customers). " +
-        "Use it with the run_id from start_sales_report. If finished is false, tell the user it is still being built and check again later (wait at least 10 seconds between checks, and don't check in a tight loop). " +
+        "Shows how a sales report is going (the client can show it in a report panel that keeps checking by itself): its status, the step it is on, any error, and once built a short summary (totals, best month, top products and customers). It takes the run_id returned when the report started. " +
         "Only reports of the signed-in user's company are shown; any other run_id answers 'not found'. It changes nothing.",
       inputSchema,
       outputSchema,

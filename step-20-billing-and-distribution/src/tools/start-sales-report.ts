@@ -20,7 +20,7 @@ const inputSchema = z.strictObject({
 });
 
 const outputSchema = z.object({
-  run_id: z.string().describe("Pass this to get_report_status to follow the report."),
+  run_id: z.string().describe("The id of the started report run."),
   year: z.number().int(),
   already_running: z.boolean().describe("True if you had already started this year's report and it is still being built; no new run was created."),
 });
@@ -32,11 +32,9 @@ export function registerStartSalesReport(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Start a yearly sales report",
       description:
-        "Starts building a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a background job, and returns a run_id at once. " +
-        "Prefer generate_sales_report, the same job with the report panel on screen: use this one only if generate_sales_report has failed or isn't available. For a quick total or a chart, use get_sales_summary instead. " +
-        "The report is not ready when this returns: tell the user it is running, then follow it with get_report_status. " +
-        "If you already have a run for that year still being built, its run_id is returned instead of starting another. " +
-        "Each report counts against the company's plan; when it would use a large share of the month's reports, the first call changes nothing and asks the person to type the year (a form, or a confirmation_token to send back with confirm_text).",
+        "Starts building a full sales report for one calendar year of the user's company (totals by month, best products and best customers) as a background job, and returns a run_id at once. The report is not ready when this returns. " +
+        "A run for that year that is still being built has its run_id returned instead of starting another. " +
+        "Each report counts against the company's plan; when it would use a large share of the month's reports, the first call changes nothing and returns a confirmation request asking the person to type the year.",
       inputSchema,
       outputSchema,
       annotations: {
