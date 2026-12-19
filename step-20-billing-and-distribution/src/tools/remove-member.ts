@@ -17,7 +17,7 @@ const inputSchema = z.strictObject({
   email: z
     .email()
     .max(254)
-    .describe("The member's work email address, exactly as list_company_members shows it."),
+    .describe("The member's work email address."),
   // Step 16: the two-call confirmation for clients without elicitation (src/confirm.ts).
   ...confirmationInputs,
 });
@@ -34,7 +34,9 @@ export function registerRemoveMember(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Remove someone from the company (admins only)",
       description:
-        "Removes a person from the signed-in user's company by email. Their membership is deleted, so their very next call is refused even if their access token hasn't expired; any pending invitation for them is canceled too. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. Admins cannot remove themselves, so a company always keeps an admin. It takes an email, never a company or user ID. The person who asked must confirm by typing the member's email: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text).",
+        "Removes a person from the signed-in user's company by email (company admins only). Their membership is deleted, so their very next call is refused even if their access token hasn't expired, and any pending invitation for them is canceled. " +
+        "Admins cannot remove themselves, so a company always keeps an admin. It takes an email, never a company or user ID. " +
+        "The person who asked confirms by typing the member's email: the first call changes nothing and returns a confirmation request.",
       inputSchema,
       outputSchema,
       annotations: {

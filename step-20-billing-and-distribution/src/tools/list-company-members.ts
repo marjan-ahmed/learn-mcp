@@ -38,7 +38,7 @@ export function registerListCompanyMembers(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "List the people in my company (admins only)",
       description:
-        "Lists the people in the signed-in user's company, with each person's name, email, role (admin or member) and join date. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. It always lists the user's own company and takes no company ID.",
+        "Lists the people in the signed-in user's company, with each person's name, email, role (admin or member) and join date. Company admins only: anyone else gets a 403 error. It always lists the user's own company and takes no company ID.",
       inputSchema,
       outputSchema,
       annotations: {

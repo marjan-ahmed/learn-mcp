@@ -30,7 +30,8 @@ export function registerListMyCompanies(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "List my companies",
       description:
-        "Lists every company the signed-in user belongs to, with their role in each and which one this connection is currently using. Use it when someone asks which companies they can access or how to work in another one. It cannot switch companies: to use another, the person disconnects Stockroom in Claude or ChatGPT and connects it again, choosing that company at sign-in. It takes no company ID and reads only the user's own memberships.",
+        "Lists every company the signed-in user belongs to, with their role in each and which one this connection is currently using. " +
+        "It cannot switch companies: to work in another, the person disconnects Stockroom in their AI app and connects it again, choosing that company at sign-in. It takes no company ID and reads only the user's own memberships.",
       inputSchema: z.strictObject({}),
       outputSchema,
       annotations: {
