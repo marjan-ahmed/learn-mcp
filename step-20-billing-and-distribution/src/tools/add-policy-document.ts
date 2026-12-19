@@ -46,12 +46,11 @@ export function registerAddPolicyDocument(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Add or replace a sales policy document",
       description:
-        `Adds or replaces one of the signed-in company's policy documents. The document is split into one passage per rule (each numbered line like "1. ..."), each passage is embedded with the current model, and the whole document replaces any previous version in one transaction. ` +
-        `Admin only. ` +
-        `The filename (e.g. "returns.md") becomes the document_id; the first "# " heading becomes the title. ` +
+        "Adds or replaces one of the signed-in company's policy documents (company admins only). " +
+        "The document is split into one passage per numbered rule, each passage is embedded for search by meaning, and the whole document replaces any previous version in one transaction. " +
+        "The filename (e.g. \"returns.md\") becomes the document id and the first \"# \" heading becomes the title. " +
         `Max ${MAX_DOCUMENT_CHARS} characters, max ${MAX_RULES} rules. ` +
-        `Replacing a document that already exists deletes its old passages, so the admin must confirm by typing the document_id: that first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). A new document needs no confirmation. ` +
-        `Read the document back with search_sales_policy to verify it was loaded.`,
+        "Replacing a document that already exists deletes its old passages, so the admin confirms by typing the document id: that first call changes nothing and returns a confirmation request. A new document needs no confirmation.",
       inputSchema,
       outputSchema,
       annotations: {

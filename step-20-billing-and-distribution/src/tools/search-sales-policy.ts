@@ -45,7 +45,7 @@ const outputSchema = z.object({
   passages: z.array(passageSchema).describe(`Up to ${MAX_PASSAGES}, nearest first. Empty when abstained is true.`),
   abstained: z
     .boolean()
-    .describe("True when nothing was close enough to cite: tell the user the policies don't cover it, and do not guess."),
+    .describe("True when no passage was close enough to cite."),
   threshold: z.number().describe("The similarity a passage had to reach to be cited."),
   model: z.string().describe("The embedding model these vectors belong to."),
 });
@@ -61,9 +61,7 @@ export function registerSearchSalesPolicy(server: McpServer): void {
       title: "Search my company's sales policies",
       description:
         `Searches the signed-in user's own company's policy documents by meaning and returns up to ${MAX_PASSAGES} nearest passages, each with its document, line, content and similarity. ` +
-        "Use it for questions about discounts, returns, credit terms or any other written rule. " +
-        `Quote the document and line of anything you use, for example "Discounts, line 6", and quote the rule itself rather than paraphrasing it. ` +
-        "When abstained is true, tell the user plainly that their policies don't cover the question and ask them to rephrase or add the rule: never invent a policy, and never answer such a question from general knowledge. " +
+        "When nothing is close enough it returns abstained: true and no passages. " +
         "Read-only; it takes no company ID.",
       inputSchema,
       outputSchema,
