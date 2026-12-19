@@ -218,7 +218,6 @@ describe("tool annotations", () => {
     const description = (await listTools()).get("compare_designs")?.description ?? "";
     expect(description).toContain("spreadsheet");
     expect(description).toContain("stored on this server");
-    expect(description).toContain("instead of asking the user for the sheet");
     expect(description).toContain("two cities");
     expect(description).toContain("customer_copies");
   });

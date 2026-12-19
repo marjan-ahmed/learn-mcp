@@ -76,7 +76,8 @@ export function registerDescribeSchema(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "Describe my company's sales tables",
       description:
-        "Describes the sales database: its five tables (customers, categories, products, orders, order_items), each table's columns and types, primary key, foreign keys, unique and check rules, and how many rows the signed-in user's company has in each. Use it when the user asks what data exists or how it is organised, or when you need a table or column name to explain an answer. It is not a first step for every question: the other tools already know the schema. Every key includes org_id, the company, which the server sets from the signed-in user. Read-only; takes no SQL and no company ID.",
+        "Describes the sales database: its five tables (customers, categories, products, orders, order_items), each table's columns and types, primary key, foreign keys, unique and check rules, and how many rows the signed-in user's company has in each. " +
+        "Every key includes org_id, the company, which the server sets from the signed-in user. Read-only; takes no SQL and no company ID.",
       inputSchema,
       outputSchema,
       annotations: {

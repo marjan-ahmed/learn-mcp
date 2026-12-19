@@ -49,7 +49,9 @@ export function registerCompareDesigns(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "Compare the flat sheet with the normalized tables",
       description:
-        "The original flat sales spreadsheet (staging.flat_sales, shared demo data: one row per order line, with the customer and product details retyped on every row) is stored on this server. Call this tool instead of asking the user for the sheet. It runs one of three questions against that spreadsheet and against the signed-in user's company's normalized tables, then reports the differences and the anomalies the flat design causes. Use it for any question about the old or flat spreadsheet: repeated or duplicated customer details, a customer with two cities or other conflicting values, update, insert or delete anomalies, products hidden in list cells, or why the data was normalized into tables. For a customer with two cities, use customer_copies. It is for explaining normalization only; for real business numbers use answer_business_question. Read-only; takes no SQL and no company ID.",
+        "Compares the original flat sales spreadsheet with the signed-in user's company's normalized tables. The spreadsheet (staging.flat_sales, shared demo data: one row per order line, with the customer and product details retyped on every row) is stored on this server. " +
+        "It runs one of three comparisons and reports the differences and the anomalies the flat design causes: repeated or duplicated customer details, a customer with two cities or other conflicting values (customer_copies), update, insert and delete anomalies, and products hidden in list cells. " +
+        "It explains normalization only and is not a source of business figures. Read-only; takes no SQL and no company ID.",
       inputSchema,
       outputSchema,
       annotations: {
