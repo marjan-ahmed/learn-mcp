@@ -21,6 +21,14 @@ const root = resolve(import.meta.dirname, "..");
 const widgetsDir = join(root, "widgets");
 const outDir = join(root, "dist", "widgets");
 
+// Longest names first: Vite takes the first alias that matches.
+const PREACT = [
+  { find: /^react\/jsx-runtime$/, replacement: "preact/jsx-runtime" },
+  { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+  { find: /^react-dom$/, replacement: "preact/compat" },
+  { find: /^react$/, replacement: "preact/compat" },
+];
+
 // Every folder in widgets/ with an index.html is a widget; shared/ is not.
 const names = readdirSync(widgetsDir).filter((name) => existsSync(join(widgetsDir, name, "index.html")));
 if (names.length === 0) throw new Error("No widgets found in widgets/*/index.html");
@@ -31,6 +39,10 @@ for (const [i, name] of names.entries()) {
     configFile: false,
     logLevel: "warn",
     plugins: [react(), viteSingleFile({ removeViteModuleLoader: true })],
+    // The widgets are written in React and run on Preact's React-compatible
+    // runtime. Claude's directory refuses a server whose pages total 2 MB or
+    // more, and six copies of React DOM took them past it.
+    resolve: { alias: PREACT },
     // Production React: smaller and no dev warnings in the chat.
     mode: "production",
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
