@@ -29,7 +29,7 @@ import { safeDbErrorFields, salesDbUnavailable, toolError } from "./errors";
 const inputSchema = z.strictObject({
   // Step 16: trimmed, one line, no control characters (src/validation.ts).
   search: singleLineText(300)
-    .describe("What to find, in plain words: 'wireless barcode scanner', 'something for a cold store'. Describe it, do not give an id."),
+    .describe("What to find, in plain words, e.g. 'wireless barcode scanner' or 'something for a cold store'."),
   limit: z
     .number()
     .int()
@@ -40,9 +40,9 @@ const inputSchema = z.strictObject({
 });
 
 const productSchema = z.object({
-  product_id: z.number().int().positive().describe("The product's id. Pass it to list_orders to see its orders."),
+  product_id: z.number().int().positive().describe("The product's id."),
   name: z.string(),
-  description: z.string().describe("The description the search matched on. Quote it when you rely on it."),
+  description: z.string().describe("The description the search matched on."),
   similarity: z.number().describe("How close the search is to this product's description, from 0 (unrelated) to 1 (the same meaning). Nearest first."),
 });
 
@@ -60,10 +60,7 @@ export function registerFindProducts(server: McpServer): void {
       title: "Find my company's products by meaning",
       description:
         `Searches the signed-in user's own company's product descriptions by meaning and returns up to ${MAX_PRODUCTS} nearest products, each with its id, name, description and similarity. ` +
-        "Use it to find a product's id, whether the user names it ('label printers', 'A4 paper') or describes it ('something for counting stock in a warehouse'): before create_order, add_to_draft or a product filter on list_orders. When no description is close it matches the product name word by word. It shows nothing on screen. " +
-        "Never use list_orders or get_sales_summary to look up a product. " +
-        "Quote the description of any product you recommend and pass its product_id to list_orders. " +
-        "If the list is empty, say that no product matches and suggest a different description; never invent a product that is not in the list. " +
+        "When no description is close it matches the product name word by word. It shows nothing on screen. " +
         "Read-only; it takes no company ID.",
       inputSchema,
       outputSchema,

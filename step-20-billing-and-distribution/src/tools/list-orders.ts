@@ -24,20 +24,20 @@ const inputSchema = z.strictObject({
     .int()
     .positive()
     .optional()
-    .describe("Only this customer's orders. Ids come from earlier list_orders rows or from get_sales_summary grouped by customer."),
+    .describe("Only this customer's orders."),
   product_id: z
     .number()
     .int()
     .positive()
     .optional()
-    .describe("Only orders that include this product (the whole order is listed). Ids come from get_sales_summary grouped by product."),
+    .describe("Only orders that include this product (the whole order is listed)."),
   limit: z.number().int().min(1).max(MAX_PAGE).default(20).describe(`Orders per page, 1 to ${MAX_PAGE}.`),
   cursor: z
     .string()
     .min(1)
     .max(500)
     .optional()
-    .describe("To get the next page, pass nextCursor from the previous list_orders call, with the same filters. Leave out for the first page."),
+    .describe("The nextCursor from the previous page, with the same filters. Leave out for the first page."),
 });
 
 export function registerListOrders(server: McpServer): void {
@@ -52,15 +52,9 @@ export function registerListOrders(server: McpServer): void {
       title: "Show my company's orders",
       description:
         "Shows the signed-in user's own company's orders as an interactive table (date, order number, customer, products, units, total), newest first, 20 rows by default and at most 50 per call. " +
-        "Use it when the user wants to see, browse, look through or find individual orders: 'show my orders', 'orders from last week', 'what did Amna Traders order?', 'orders that include the label printer'. " +
-        "Filter by a date range, a customer_id or a product_id; get the id from find_customers or find_products first. " +
-        "Never call it just to look up a customer or product id, or before recording an order (it opens a table on the user's screen): use find_customers or find_products. " +
-        "Don't use it for totals, trends or rankings ('how are sales going', 'revenue by month', 'best customers'): get_sales_summary shows those as a chart. " +
-        "Don't use it to record an order: use create_order. " +
-        "Where the AI app shows the table, the user can load further pages from it, so call this once and don't page just to fill the screen. " +
-        "When nextCursor is not null, call it again with that cursor and the same filters only if you need more rows to answer, or if the AI app shows no table. " +
-        "Totals are in the company's currency (get_company_settings). " +
-        "Read-only; it takes no company ID.",
+        "Filters: a date range, a customer_id or a product_id. " +
+        "Results are paged: when nextCursor is not null, passing it back with the same filters returns the next page. " +
+        "Totals are in the company's currency. Read-only; it takes no company ID.",
       inputSchema,
       outputSchema,
       annotations: {

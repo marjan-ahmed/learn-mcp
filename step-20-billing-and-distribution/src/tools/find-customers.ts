@@ -23,7 +23,7 @@ const inputSchema = z.strictObject({
 });
 
 const customerSchema = z.object({
-  customer_id: z.number().int().positive().describe("The id that create_order, add_to_draft and list_orders take."),
+  customer_id: z.number().int().positive().describe("The customer's id."),
   name: z.string(),
   city: z.string(),
   orders: z.number().int().describe("How many orders this customer has placed."),
@@ -43,9 +43,6 @@ export function registerFindCustomers(server: McpServer): void {
       title: "Find a customer",
       description:
         "Finds the signed-in user's own company's customers by name or city and returns each one's id, name, city, number of orders and latest order date. It shows nothing on screen. " +
-        "Use it whenever you need a customer's id from a name: before create_order, add_to_draft, or a customer filter on list_orders ('orders from Amna Traders'). " +
-        "Never use list_orders or get_sales_summary to look up a customer: they open a table or chart on the user's screen. " +
-        "If several customers match, ask the user which one; if none does, say so and never invent an id. " +
         "Read-only; it takes no company ID.",
       inputSchema,
       outputSchema,
