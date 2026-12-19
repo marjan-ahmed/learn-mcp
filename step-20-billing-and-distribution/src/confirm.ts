@@ -85,13 +85,13 @@ export const confirmationInputs = {
     .max(2000)
     .optional()
     .describe(
-      "Only on the second call, after this tool said nothing has changed yet: the short code it returned (like K7QM-4XPR). Send the other arguments exactly as before.",
+      "Only on the second call, after the first call returned a confirmation request: the short code it returned (like K7QM-4XPR), sent with the same other arguments.",
     ),
   confirm_text: z
     .string()
     .max(200)
     .optional()
-    .describe("Only on the second call: the exact word the person typed to confirm. Ask the person; never fill it in yourself."),
+    .describe("Only on the second call: the exact word the person typed to confirm."),
 };
 export type ConfirmationInputs = { confirmation_token?: string; confirm_text?: string };
 
