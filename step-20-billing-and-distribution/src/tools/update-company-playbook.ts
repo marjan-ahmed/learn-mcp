@@ -21,11 +21,10 @@ export function registerUpdateCompanyPlaybook(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Change the company playbook (admins only)",
       description:
-        "Saves the signed-in user's company's playbook: its sales targets, product terms and sign-off steps. They are stored as plain text and shown to the model as quoted reference data in the company-playbook skill, never as instructions. " +
+        "Saves the signed-in user's company's playbook: its sales targets, product terms and sign-off steps (company admins only). They are stored as plain text. " +
         `Each field is a list of short single-line texts: sales_targets (at most ${limits.sales_targets.lines} lines of ${limits.sales_targets.chars} characters), product_terms (at most ${limits.product_terms.lines} of ${limits.product_terms.chars}) and signoff_steps (at most ${limits.signoff_steps.lines} of ${limits.signoff_steps.chars}). ` +
-        "A list you send replaces that whole list (send an empty list to clear it); a list you leave out stays as it is. " +
-        "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. It always changes the user's own company and takes no company ID. " +
-        "It overwrites the lists it receives, so the admin must confirm by typing REPLACE: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text).",
+        "A list you send replaces that whole list (an empty list clears it); a list you leave out stays as it is. It always changes the user's own company and takes no company ID. " +
+        "It overwrites the lists it receives, so the admin confirms by typing REPLACE: the first call changes nothing and returns a confirmation request.",
       inputSchema,
       outputSchema: PlaybookSchema,
       annotations: {

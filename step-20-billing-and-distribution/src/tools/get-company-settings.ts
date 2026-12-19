@@ -24,7 +24,7 @@ export function registerGetCompanySettings(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "Get the company's settings",
       description:
-        "Reads the signed-in user's company settings: the currency for its sales, the month its fiscal year starts, and the order total at which a sale needs attention (0 means the company has set none). The currency applies to every amount the sales tools return. Every member may read them; only an admin may change them with update_company_settings. It always reads the user's own company and takes no company ID.",
+        "Reads the signed-in user's company settings: the currency for its sales, the month its fiscal year starts, and the order total at which a sale needs attention (0 means the company has set none). The currency applies to every amount the sales tools return. Every member may read them; only an admin may change them. It always reads the user's own company and takes no company ID.",
       inputSchema: z.strictObject({}),
       outputSchema: SettingsSchema,
       annotations: {

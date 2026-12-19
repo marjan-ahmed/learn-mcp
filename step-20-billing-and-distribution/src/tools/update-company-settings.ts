@@ -30,7 +30,9 @@ export function registerUpdateCompanySettings(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Change the company's settings (admins only)",
       description:
-        "Changes one or more settings for the signed-in user's company: currency, fiscal year start month, the sales threshold (one order) and the monthly sales threshold (a whole month, for the sales.threshold_reached event). Send only the fields to change; the rest stay as they are. Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. It always changes the user's own company, takes no company ID, and updates the cached copy so the new values are read at once. Confirm the new values with the user first, because this changes what everyone in the company sees.",
+        "Changes one or more settings for the signed-in user's company (company admins only): currency, fiscal year start month, the sales threshold (one order) and the monthly sales threshold (a whole month, for the sales.threshold_reached event). " +
+        "Only the fields sent change; the rest stay as they are. It always changes the user's own company, takes no company ID, and updates the cached copy so the new values are read at once. " +
+        "It changes what everyone in the company sees.",
       inputSchema,
       outputSchema: SettingsSchema,
       annotations: {
