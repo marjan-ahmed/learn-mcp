@@ -36,7 +36,7 @@ Because the billing rules are so different, **the ChatGPT listing should point a
 
 | Item | Status | Evidence or what is left |
 | --- | --- | --- |
-| Remote server reachable over HTTPS | Blocked | `https://learn-mcp-step-20.marjan-ahmed.workers.dev/mcp` exists only after prompt 7 |
+| Remote server reachable over HTTPS | Blocked | `https://stockroom-sales.marjan-ahmed.workers.dev/mcp` exists only after prompt 7 |
 | Auth works for Claude's client (OAuth 2.0 for tools that act on a user's account) | Done | Better Auth OAuth with CIMD, audience-bound tokens, per-tool scopes (`test/auth.test.ts`, `test/scope.test.ts`). Dynamic Client Registration is off on purpose |
 | Every tool has a `title` and a `readOnlyHint` or `destructiveHint` | Done | `test/annotations.test.ts` checks every tool, and `upgrade_plan` and `get_my_plan` are in it |
 | Tested in Claude as a custom connector, every tool called from a conversation | Needs you | Prompt 7 does this. The portal's **Test & launch** step asks you to confirm it |

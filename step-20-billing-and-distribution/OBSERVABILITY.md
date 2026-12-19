@@ -4,7 +4,7 @@ This server leaves three kinds of evidence. Start from the symptom below, then u
 
 | Evidence | What it tells you | Where it is | How long it is kept |
 | --- | --- | --- | --- |
-| **Log lines** (Workers Logs) | One JSON line per tool call, plus our error lines | Cloudflare dashboard → **Workers & Pages** → `learn-mcp-step-20` → **Observability** → **Events** | Days, per your plan |
+| **Log lines** (Workers Logs) | One JSON line per tool call, plus our error lines | Cloudflare dashboard → **Workers & Pages** → `stockroom-sales` → **Observability** → **Events** | Days, per your plan |
 | **Traces** | Where the time went inside one request: the tool, each database transaction, queue sends, Workflow calls, plus Cloudflare's own spans (KV, D1, Durable Objects, fetch) | Same page → **Traces** | Days, per your plan |
 | **Audit rows** | Who called which tool, when, and the outcome, per company | Neon, table `audit_log` on the `step-20` branch | Until you delete them |
 
