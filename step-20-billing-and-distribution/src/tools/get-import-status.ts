@@ -21,7 +21,7 @@ const MAX_LISTED = 10;
 const MAX_GROUPS = 5;
 
 const inputSchema = z.strictObject({
-  import_id: z.uuid().describe("The import_id that bulk_import_orders returned."),
+  import_id: z.uuid().describe("The import_id returned when the import started."),
 });
 
 const outputSchema = z.object({
@@ -50,11 +50,9 @@ export function registerGetImportStatus(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "Check a bulk order import",
       description:
-        "Shows how an import started with bulk_import_orders is going: how many rows became orders, how many failed and why, and whether it has finished. " +
-        "Use it after bulk_import_orders, with the import_id it returned, whenever the user asks how the import is going. " +
-        "Imports run in the background, usually within a minute: if finished is false, tell the user it is still running and check again a little later (wait at least 10 seconds between checks, and don't check in a tight loop). " +
-        "When rows failed, tell the user which rows and why (each reason says what to fix), and that they can fix those rows and import only those rows again as a new import (leave out the rows that worked, or they would be imported twice). " +
-        `If there are more than ${MAX_LISTED} failures you get the commonest reasons with example row numbers instead of every row. ` +
+        "Shows how an import is going: how many rows became orders, how many failed and why, and whether it has finished. It takes the import_id returned when the import started. " +
+        "Imports run in the background, usually within a minute. " +
+        `If there are more than ${MAX_LISTED} failures it returns the commonest reasons with example row numbers instead of every row. ` +
         "Only imports the signed-in user started are shown; any other import_id answers 'not found'. It changes nothing.",
       inputSchema,
       outputSchema,

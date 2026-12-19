@@ -36,7 +36,7 @@ const inputSchema = z.strictObject({
 });
 
 const outputSchema = z.object({
-  import_id: z.string().describe("Pass this to get_import_status to follow the import."),
+  import_id: z.string().describe("The id of the started import."),
   status: z.literal("queued"),
   rows: z.number().int().describe("Data rows accepted for import."),
   orders: z.number().int().describe("Orders those rows make up."),
@@ -50,13 +50,10 @@ export function registerBulkImportOrders(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Import many orders from a CSV (admins only)",
       description:
-        "Starts a background import of many sales orders from CSV text, for a company's order history or a large batch. It answers straight away with an import_id; the orders are saved afterwards, a few seconds to minutes later, so they won't show in list_orders at once. " +
-        `Use it only when the user supplies CSV data to load (and has confirmed they want it imported); for one order use create_order. Each call starts a NEW import, so don't call it twice with the same file: a repeat imports the orders twice. ` +
+        "Starts a background import of many sales orders from CSV text, for a company's order history or a large batch (company admins only). It returns an import_id straight away; the orders are saved afterwards, a few seconds to minutes later. Each call starts a new import. " +
         `The CSV's first line must be exactly ${CSV_COLUMNS.join(",")}; lines that share an order_ref are the lines of one order. Limits: ${MAX_IMPORT_ROWS} rows, ${MAX_CSV_BYTES / 1000} KB, 50 lines per order. ` +
         "If the file is wrong the call is refused and nothing is imported; the error says which row to fix. Prices come from the catalog, never from the CSV, and the company is always the user's own. " +
-        "Only company admins may use it; for anyone else it returns a 403 error, which you should pass on plainly rather than retry. " +
-        "No tool can delete imported orders, so the admin must confirm by typing the number of orders: the first call changes nothing and asks them (a form, or a confirmation_token to send back with confirm_text). Each confirmation works once. " +
-        "After it returns, tell the user the import_id and that it is running, then check progress with get_import_status.",
+        "Imported orders can't be deleted, so the admin confirms by typing the number of orders: the first call changes nothing and returns a confirmation request. Each confirmation works once.",
       inputSchema,
       outputSchema,
       annotations: {
