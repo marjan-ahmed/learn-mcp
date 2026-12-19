@@ -57,7 +57,7 @@ Because the billing rules are so different, **the ChatGPT listing should point a
 | Valid parameters give a successful response; errors are specific, not "Internal Server Error" | Done | Refusals and errors are written to be recoverable (plan limits, confirmations, input validation: `test/input-validation.test.ts`, `test/usage.test.ts`) |
 | Responses are a reasonable size | Done | Lists are paginated and summarised (steps 6 and 17) |
 | No collection of conversation data beyond the tool's need; no reading of memory, chat history or user files | Done | No tool asks for any of these. State this in the privacy policy |
-| Calls your own first-party API; the server domain matches your service | **Needs you** | Today the server is on `workers.dev`. A listed product needs its own domain, for example `mcp.[YOUR DOMAIN]` |
+| Calls your own first-party API; the server domain matches your service | **Needs you (soft)** | Claude's page says the domain **should** match your service. It does not say a purchased domain is required, and OpenAI's page only needs the verification token on the MCP hostname itself. The server is on `workers.dev` today; a reviewer may still ask for your own domain, which is a decision to make only if they do (re-checked 2026-12-18) |
 | Unsupported use cases: moving money or crypto; generating images, video or audio | Done, with a caution | The server moves no money. `upgrade_plan` only opens Stripe's page for the customer's own subscription. See the compliance step below |
 | Allowed link URIs (optional) | Needs you | You can list only origins you own. Stripe's `checkout.stripe.com` is not yours, so the Checkout link will keep asking users to confirm before it opens. That is fine. If you later serve the post-payment pages from your own domain, list that one |
 | Public documentation by your publish date | Needs you | A help-centre page or blog post is enough. Section 8's reviewer notes can seed it |
@@ -374,9 +374,9 @@ Video walkthrough: record the five positive cases in order. Keep plan, price and
 
 **Blocking for both**
 1. **Deploy** (prompt 7): a public HTTPS server, and the Stripe secrets and webhook set up there.
-2. **A real domain** for the server and the pages, because reviewers expect the server domain to match your service (`workers.dev` does not).
-3. **Privacy policy and terms published at public URLs**, with every `[BRACKET]` filled, and **data retention decided and built** (the code has no automatic deletion of audit records).
-4. **A support contact and a documentation page.**
+2. **A domain is not proven to be required.** Claude's checklist says the MCP server domain *should* match your service, and OpenAI only needs its challenge token served on the MCP hostname (which `workers.dev` can do). Start on `workers.dev`; buy a domain only if a reviewer asks. See section 12 for free hosting of the pages.
+3. **Four public HTTPS pages: website, support, privacy policy and terms.** OpenAI requires all four URLs for MCP review, and they must identify the same publisher as the submission. Claude's portal asks for a documentation URL, a privacy policy URL, a support contact and a company website. Every `[BRACKET]` filled, and **data retention decided and built** (the code has no automatic deletion of audit records). Claude's page states "immediate rejection" for a missing policy only for *local* connectors; for remote ones it asks for the URL in the portal. OpenAI's guideline 4.1 requires it.
+4. **A documentation page** for Claude. Claude says a blog post or help-centre article is enough.
 5. **An icon** (and, for OpenAI, light and dark logos).
 6. **Reviewer accounts** created as in section 8, with the sample data checked.
 7. **Every tool called once in a real client**, in Claude (as a custom connector) and in ChatGPT, including on a phone for ChatGPT.
@@ -393,7 +393,26 @@ Video walkthrough: record the five positive cases in order. Keep plan, price and
 14. **OpenAI publisher verification**, the **ZIP** (section 4), the five positive and three negative cases **run and recorded**, the **video**, and release notes.
 15. **Check that the sign-in flow works in ChatGPT's client** (CIMD, scopes, the consent page) with the reviewer account. I have not been able to test this from here.
 
+**Publisher identity**
+- OpenAI says submissions must come from a *verified individual or organization*, completed in the OpenAI Platform dashboard settings. A company is not required by that wording. Claude's portal asks for a company name and website; whether a personal name is accepted there is not stated (not verified).
+- Claude needs a paid Claude plan to submit (stated on Claude's submission page).
+
 **Things I could not check from here**
 - The portal wording for the Claude compliance acknowledgments (the pages only list their names).
 - Whether Anthropic accepts a connector whose own subscription is sold through a link it returns. The two pages I read do not say either way.
 - Whether OpenAI will accept the plan and usage limits being visible at all in the ChatGPT listing. Section 5 follows the wording of 5.1 closely and keeps plan names and prices out of the ChatGPT surface, but a reviewer decides.
+
+---
+
+## 12. Free ways to host the four pages (checked 2026-12-18)
+
+Both directories need public HTTPS pages: website, support, privacy policy and terms (plus a documentation page for Claude). None needs a server of its own, so static pages are enough.
+
+| Option | Cost | What I verified | What I could not verify |
+| --- | --- | --- | --- |
+| **Cloudflare Pages** (direct upload or Git) | Free plan: 500 builds a month, up to 20,000 files, 100 custom domains per project; gives a free `<name>.pages.dev` address | The limits page of Cloudflare's docs | Whether reviewers accept a `pages.dev` address as "your website" |
+| **Static routes on this same Worker** (`/privacy`, `/terms`, `/support`, `/docs`) | No new cost; same host as the MCP server, so the domain matches by construction | Reasoned from the code, not built | It adds public pages to the server, which is a code change to a finished step |
+| **GitHub Pages** | Free for public repositories | GitHub's limits page | It says Pages must not be used to run an online business or a SaaS site. Four legal pages are not a business site, but a product page with a sign-up flow would risk it. Prefer Cloudflare |
+| A **bought domain** | A yearly fee (not checked here) | None | Not needed until a reviewer asks |
+
+**My suggestion:** four plain HTML pages on Cloudflare Pages with a free `pages.dev` address, signed with your own name (OpenAI accepts a verified individual). Put your support email on the support page, fill every bracket in sections 6 and 7 first, and keep any pricing off the pages you list for ChatGPT.
