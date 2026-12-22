@@ -91,7 +91,7 @@ The pages carry the Stockroom "S" logo and my name, linked to https://marjanahme
 ## Directory listing
 
 - **Public pages:** see Website below.
-- **Claude:** submitted. The first automatic review asked for changes: the widget pages were over 2 MB together. They were 2,844 KB and are now 1.62 MB, built on Preact (one new dependency, although the bootcamp's stack says React). The plan widget no longer says anything about upgrading or Stripe. Still to do: read the tools again on the listing and resubmit.
+- **Claude:** published. The listing is live at https://claude.ai/directory/stockroom-sales. It was rejected twice first (the widget pages were over 2 MB, then the server address looked like a test system), so I rebuilt the widgets on Preact, made the tool descriptions plain, renamed the server to `stockroom-sales` and resubmitted. The manage page shows Submitted, Approved and Published, and edits go through review again before they replace the listing (see `claude-directory-manage.png`).
 - **Tool descriptions:** Claude's policy allows no instructions to the model in them, so they now only say what each tool does, what it needs and its limits. The step 2 style routing text ("use X instead of Y") is gone. I have not re-run the tool-choice checks since.
 - **Reviewer account:** a separate company with sample data (13 customers, 10 products, 405 orders). Its Pro plan still has to be bought with a test card.
 - **ChatGPT:** not submitted. It needs a version with no upgrade tool or checkout link, the `/.well-known/openai-apps-challenge` route and the widget `domain` setting.
@@ -116,6 +116,7 @@ Both checks were run on 2026-12-18, before the description and widget changes of
 - `claude.png`: the Free plan, a report refused at the limit with a checkout link, then the Pro plan and a published 2025 report. The report shows 0 orders because the sample data was not loaded yet.
 - `chatgpt.png`: the Pro plan and usage, the 5% confirmation for a report, and the 405 sample orders.
 - `stripe-checkout.png` and `billing-done.png`: Stripe's test-mode checkout page and the page shown after paying.
+- `claude-directory-manage.png`: the Stockroom Sales manage page in Claude's directory, status Published, with Submitted, Approved and Published ticked.
 
 ## Practice questions
 
