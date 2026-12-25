@@ -1,0 +1,6 @@
+/* SalesChart: everything else comes from ../shared/components.css. */
+.sc-kpis {
+  margin-block-end: var(--sr-space-5);
+  padding-block-end: var(--sr-space-4);
+  border-block-end: 1px solid var(--sr-rule);
+}

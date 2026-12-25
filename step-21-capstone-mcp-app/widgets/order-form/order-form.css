@@ -1,0 +1,23 @@
+/* OrderForm: one product line is a row of three controls. The rest comes
+   from ../shared/components.css. */
+.of-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  gap: var(--sr-space-2);
+  align-items: center;
+}
+.of-date {
+  max-inline-size: 12rem;
+}
+.of-add {
+  justify-self: start;
+}
+@media (max-width: 480px) {
+  .of-line {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+  }
+  .of-line .sr-button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

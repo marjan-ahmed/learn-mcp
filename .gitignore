@@ -18,3 +18,8 @@ coverage/
 
 # OS and editor clutter
 .DS_Store
+
+# Step 21 capstone: source books, OCR output and syllabus PDFs (copyrighted, never commit)
+**/content/**/books/
+**/content/**/ocr/
+**/content/**/syllabus/*.pdf

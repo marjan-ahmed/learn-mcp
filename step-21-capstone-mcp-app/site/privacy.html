@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockroom privacy policy</title>
+<meta name="description" content="What Stockroom collects, why, who receives it, how long it is kept and what controls you have.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="112" fill="#f5c400"/><path d="M392 140H200A52 52 0 0 0 148 192V204A52 52 0 0 0 200 256H312A52 52 0 0 1 364 308V320A52 52 0 0 1 312 372H120" fill="none" stroke="#1c2b33" stroke-width="56"/></svg><span>Stockroom</span></a>
+    <nav aria-label="Pages">
+      <a href="index.html">About</a>
+      <a href="docs.html">Docs</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </nav>
+  </div>
+</header>
+<section class="band">
+  <div class="wrap">
+    <h1>Privacy policy</h1>
+    <p class="sub">What Stockroom collects, why, who receives it, how long we keep it, and what you can do about it.</p>
+    <p class="meta">Last updated 19 December 2026. Operator: <a href="https://marjanahmed.vercel.app">Muhammad Marjan Ahmed</a>. Privacy contact: <a href="mailto:marjanahmed.dev@gmail.com">marjanahmed.dev@gmail.com</a>.</p>
+  </div>
+</section>
+<div class="wrap page">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+      <li><a href="#what-this-covers">What this covers</a></li>
+      <li><a href="#what-we-collect">What we collect</a></li>
+      <li><a href="#what-we-do-not-collect">What we do not collect</a></li>
+      <li><a href="#why-we-use-it">Why we use it</a></li>
+      <li><a href="#who-receives-it">Who receives it</a></li>
+      <li><a href="#where-it-is-stored">Where it is stored</a></li>
+      <li><a href="#how-long-we-keep-it">How long we keep it</a></li>
+      <li><a href="#your-controls">Your controls</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#children">Children</a></li>
+      <li><a href="#changes">Changes</a></li>
+      </ol>
+    </nav>
+    <main id="content">
+  <h2 id="what-this-covers">What this covers</h2>
+  <p>Stockroom's sales assistant lets people use Claude, ChatGPT and similar assistants to work with their company's sales data held by Stockroom. This policy explains what we collect, why, who receives it, how long we keep it and what controls you have.</p>
+
+  <h2 id="what-we-collect">What we collect</h2>
+  <ul>
+    <li><strong>Account data:</strong> your name, email address, the company you belong to, your role in it (admin or member) and a hashed password. If your company uses single sign-on, the identifier your identity provider sends us.</li>
+    <li><strong>Company business data:</strong> the products, customers, orders, imports, reports, policy documents and playbook your company puts into Stockroom. This belongs to your company. It may include personal data about your company's customers, such as names and contact details.</li>
+    <li><strong>Billing data:</strong> your company's plan, whether it is active, and Stripe's customer and subscription identifiers. We never see or store payment card numbers. Payment is taken on Stripe's own page.</li>
+    <li><strong>Usage counts:</strong> how many calls, reports and imported rows your company has used this month, so we can apply the plan's limits.</li>
+    <li><strong>Audit records:</strong> for each action the assistant takes for you, the time, who did it, which company, which tool, whether it succeeded, and the names (not the values) of the arguments used. We keep this so a company can see who changed what, and so we can investigate misuse.</li>
+    <li><strong>Technical records:</strong> request identifiers and error information in our operational logs. We do not put passwords, tokens or the content of your business data into logs.</li>
+  </ul>
+
+  <h2 id="what-we-do-not-collect">What we do not collect</h2>
+  <p>We do not ask for payment card numbers, government identifiers, health data, or passwords other than your Stockroom sign-in. We do not read your conversation history with Claude or ChatGPT. The assistant sends us only the arguments of the tool it is calling.</p>
+
+  <h2 id="why-we-use-it">Why we use it</h2>
+  <p>To sign you in, to show you only your own company's data, to carry out the actions you ask for, to count and enforce plan limits, to take payment through Stripe, to keep the service secure, and to answer support requests.</p>
+
+  <h2 id="who-receives-it">Who receives it</h2>
+  <p>Our hosting and data providers act on our behalf: Cloudflare (hosting, the sign-in database and background processing), Neon (the database) and Stripe (payments). If your company turns on an event webhook, event data goes to the address your admin chooses. We do not sell your data and we do not use it for advertising. We use no other service providers.</p>
+
+  <h2 id="where-it-is-stored">Where it is stored</h2>
+  <p>Company data is stored in a Neon Postgres database in Amazon Web Services' US East (N. Virginia) region. Sign-in data is stored in a Cloudflare database. The service itself runs on Cloudflare's network, so a request is handled in a data centre near the person making it.</p>
+
+  <h2 id="how-long-we-keep-it">How long we keep it</h2>
+  <ul>
+    <li>Account data: while your account is active, and for 30 days after.</li>
+    <li>Company business data: until your company asks us to delete it or ends its contract, then we delete it within 30 days.</li>
+    <li>Audit records: for as long as the company's account is active. They are deleted with the company's data.</li>
+    <li>Billing records: for as long as the law requires.</li>
+    <li>Operational logs: no more than 30 days.</li>
+  </ul>
+
+  <h2 id="your-controls">Your controls</h2>
+  <p>A company admin can remove members, and can export or delete the company's data by writing to <a href="mailto:marjanahmed.dev@gmail.com">marjanahmed.dev@gmail.com</a> from the company admin's email address. You can ask for access to, correction of or deletion of your personal data at the same address. Depending on where you live, you may have further rights under laws such as the GDPR or CCPA, and you can complain to your local data protection authority. We reply within 3 working days and finish deletions within 30 days.</p>
+
+  <h2 id="security">Security</h2>
+  <p>Each company's data is separated by row-level security in the database, and the company is taken from your verified sign-in, never from what an assistant sends.</p>
+
+  <h2 id="children">Children</h2>
+  <p>Stockroom is for businesses. It is not directed at children under 13, and it is not meant for people under 18 to use for their own purposes.</p>
+
+  <h2 id="changes">Changes</h2>
+  <p>We will post changes here and update the date above. We will also email company admins about changes that matter.</p>
+    </main>
+  </div>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="112" fill="#f5c400"/><path d="M392 140H200A52 52 0 0 0 148 192V204A52 52 0 0 0 200 256H312A52 52 0 0 1 364 308V320A52 52 0 0 1 312 372H120" fill="none" stroke="#1c2b33" stroke-width="56"/></svg><span>Stockroom</span></a>
+      <p>Made by <a href="https://marjanahmed.vercel.app">Muhammad Marjan Ahmed</a>. Write to <a href="mailto:marjanahmed.dev@gmail.com">marjanahmed.dev@gmail.com</a>.</p>
+    </div>
+    <nav aria-label="Pages">
+        <a href="index.html">About</a>
+        <a href="docs.html">Docs</a>
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

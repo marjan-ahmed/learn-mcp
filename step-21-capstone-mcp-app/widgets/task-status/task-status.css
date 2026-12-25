@@ -1,0 +1,10 @@
+/* TaskStatus: the rest comes from ../shared/components.css. */
+.ts-approve {
+  margin-block-start: var(--sr-space-4);
+}
+.ts-approve p {
+  margin: 0 0 var(--sr-space-2);
+}
+.ts-who {
+  align-self: center;
+}

@@ -1,0 +1,21 @@
+{
+  // The widgets run in a browser iframe, not in the Worker, so they get their
+  // own TypeScript project: DOM types and JSX here, Worker types in the root
+  // tsconfig.json. Type-check only; Vite bundles (scripts/build-widgets.ts).
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  // ../src/sales/orders-schema.ts is pulled in only for its types (it imports
+  // nothing but Zod), so widget and tool share one definition of a result.
+  "include": ["**/*.ts", "**/*.tsx", "../src/sales/orders-schema.ts"]
+}
