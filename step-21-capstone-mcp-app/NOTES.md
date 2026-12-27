@@ -440,7 +440,7 @@ Every tool also returns a complete text answer, so Slate works in a client that 
 
 **Tutor seats.** A tutor buys 1 to 50 seats at Rs 499 each and gets one code for each. A student uses a code once for 30 days. The tutor sees whether a code was used, never by whom, and sees no marks. An unused code ends after 180 days.
 
-**Sandbox only.** Safepay's test cards are public, so only the emails in the `SAFEPAY_TESTERS` secret may pay. Going live needs a Safepay business account with Raast switched on (ID, bank and tax documents), live keys, and the two sandbox lines at the top of `safepay.ts` changed.
+**Sandbox only, open to everyone for now.** On 2026-12-27 I switched on `SANDBOX_OPEN_TO_ALL` in `safepay.ts`, so every account can pay with a test card and gets the paid plan without paying. No money moves. With the switch off, only the emails in the `SAFEPAY_TESTERS` secret may pay. Going live needs a Safepay business account with Raast switched on (ID, bank and tax documents), live keys, and the two sandbox lines at the top of `safepay.ts` changed.
 
 **Raast has to be switched on by Safepay.** My sandbox account doesn't have it yet (found on 2026-12-27: `capabilities.RAAST` was not true). Until then the page tells people to pay by card. Safepay also has Raastwire, a separate Raast API for companies that collect money for many merchants. I don't use it: Slate is one merchant, it needs aggregator access and other keys, and [its docs](https://safepay.mintlify.app/overview/introduction) say Raast payments don't work in its sandbox either.
 

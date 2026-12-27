@@ -19,6 +19,7 @@
     "db:migrate:staging": "node --env-file=.env.migrations.staging scripts/migrate.ts",
     "db:migrate:production": "node --env-file=.env.migrations.production scripts/migrate.ts",
     "content:copy:production": "node scripts/copy-content.ts .env.migrations.production",
+    "content:add:production": "node scripts/add-content.ts .env.migrations.library .env.migrations.production",
     "db:app-password": "node --env-file=.env.migrations scripts/app-password.ts",
     "ingest": "node --env-file=.env.migrations --env-file-if-exists=.env.ingest scripts/ingest/ingest.ts",
     "map-slos": "node --env-file=.env.migrations --env-file-if-exists=.env.ingest scripts/map-slos/map-slos.ts",
