@@ -1,11 +1,11 @@
 /*
-  Shared look for every Stockroom widget.
+  Shared look for every Slate widget.
 
   The host (Claude, ChatGPT, ...) sends its own colours, fonts and radii as
   CSS variables, and useHostStyles() puts them on <html>. Every value below
   reads the host's variable first, so a widget looks like it belongs to the
   app it sits in. The second value is our fallback for a host that sends
-  none: a stockroom palette (shelf-label paper, carton teal), light and dark.
+  none: a paper and teal palette, light and dark.
 
   Step 19: these tokens are the whole theme of the component library
   (widgets/shared/components). Components use only --sr-* names, never a raw

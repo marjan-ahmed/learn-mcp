@@ -15,7 +15,5 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  // ../src/sales/orders-schema.ts is pulled in only for its types (it imports
-  // nothing but Zod), so widget and tool share one definition of a result.
-  "include": ["**/*.ts", "**/*.tsx", "../src/sales/orders-schema.ts"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

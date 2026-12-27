@@ -3,7 +3,7 @@
   tokens from base.css; no raw colours. Every widget imports this after
   base.css. Class names start with sr- so a widget's own CSS can't clash.
 
-  Voice: a stockroom ledger. Quiet rules between rows, numbers that line up,
+  Voice: a mark sheet. Quiet rules between rows, numbers that line up,
   one accent colour for bars. No cards with shadows: panels are separated by
   space and a single rule, so a dashboard of six reads as one sheet.
 */
@@ -488,4 +488,210 @@
   .sr-columns {
     gap: 3px;
   }
+}
+
+/* ---- Study cards ------------------------------------------------------ */
+.sr-lead {
+  margin: 0 0 var(--sr-space-3);
+  font-size: var(--sr-size-lg);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.sr-subhead {
+  margin: var(--sr-space-4) 0 var(--sr-space-2);
+  font-size: var(--sr-size);
+  font-weight: var(--font-weight-semibold, 600);
+}
+.sr-rule-box {
+  margin: 0;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-raised);
+}
+.sr-rule-box p {
+  margin: 0;
+}
+.sr-rule-box p + p {
+  margin-block-start: var(--sr-space-1);
+  color: var(--sr-muted);
+}
+.sr-structures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: var(--sr-space-4);
+}
+.sr-structure {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--sr-space-2);
+  margin: 0;
+}
+.sr-structure svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin: auto 0;
+}
+.sr-structure line {
+  stroke: var(--sr-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.sr-structure text {
+  fill: var(--sr-ink);
+  font-size: 16px;
+}
+.sr-low {
+  font-size: 11px;
+}
+.sr-structure .sr-strong {
+  white-space: normal;
+}
+.sr-structure figcaption .sr-quiet {
+  display: block;
+}
+.sr-passage {
+  border-block-end: 1px solid var(--sr-rule);
+}
+.sr-passage:first-of-type {
+  border-block-start: 1px solid var(--sr-rule);
+}
+.sr-passage summary {
+  padding: var(--sr-space-2) 0;
+  cursor: pointer;
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-passage-text {
+  max-inline-size: 68ch;
+  padding-block-end: var(--sr-space-3);
+  overflow-wrap: anywhere;
+}
+.sr-passage-text p {
+  margin: 0 0 var(--sr-space-2);
+}
+.sr-options {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sr-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--sr-space-2);
+  align-items: baseline;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  cursor: pointer;
+}
+.sr-option:has(input:checked) {
+  border-color: var(--sr-accent);
+  background: var(--sr-bg-raised);
+}
+.sr-option:has(input:focus-visible) {
+  outline: 2px solid var(--sr-ring);
+  outline-offset: 2px;
+}
+.sr-option input {
+  margin: 0;
+  accent-color: var(--sr-accent);
+}
+.sr-panel textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 8em;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg);
+  color: var(--sr-ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.sr-parts {
+  margin: 0 0 var(--sr-space-3);
+  padding: 0;
+  list-style: none;
+}
+.sr-parts li {
+  padding-block: var(--sr-space-1);
+}
+.sr-score {
+  margin: 0 0 var(--sr-space-2);
+  font-size: var(--sr-size-figure);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.sr-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-points li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  gap: var(--sr-space-2);
+  padding-block: 6px;
+  border-block-end: 1px solid var(--sr-rule);
+}
+.sr-points li:last-child {
+  border-block-end: none;
+}
+.sr-got {
+  color: var(--sr-accent);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-lost {
+  color: var(--sr-danger);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-button[aria-pressed="true"] {
+  border-color: var(--sr-accent);
+  color: var(--sr-accent);
+  font-weight: var(--font-weight-medium, 500);
+}
+.sr-choices {
+  margin-block-end: var(--sr-space-3);
+}
+.sr-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sr-space-2) var(--sr-space-4);
+  margin-block-end: var(--sr-space-3);
+  padding-block: var(--sr-space-2);
+  border-block-end: 1px solid var(--sr-rule-strong);
+  background: var(--sr-bg);
+}
+.sr-timer strong {
+  font-size: var(--sr-size-lg);
+  font-variant-numeric: tabular-nums;
+}
+.sr-question {
+  margin: 0 0 var(--sr-space-5);
+  padding: 0;
+  border: 0;
+}
+.sr-question-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sr-space-3);
+  margin: 0 0 var(--sr-space-1);
+  color: var(--sr-muted);
+}
+.sr-stem {
+  margin: 0 0 var(--sr-space-2);
+  font-size: var(--sr-size-lg);
+  text-wrap: pretty;
+}
+
+/* The reason under a mark point, or the pages under a model answer's point. */
+.sr-why {
+  display: block;
 }

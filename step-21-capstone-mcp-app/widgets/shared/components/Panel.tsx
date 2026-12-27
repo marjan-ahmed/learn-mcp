@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 
-// The frame every Stockroom view sits in: a title, an optional line saying
+// The frame every Slate view sits in: a title, an optional line saying
 // what the numbers cover (dates, filters), the content, and an optional
 // footer. A widget page is one Panel; the dashboard stacks several, each with
 // a smaller heading, so headings stay in order for screen readers.
