@@ -1,6 +1,6 @@
 import * as workers from "cloudflare:workers";
 
-// Step 17: traces and the shape of our log lines, in one place.
+// Traces and the shape of our log lines, in one place.
 //
 // Cloudflare traces fetch calls, KV, D1, Durable Objects and the handlers by
 // itself once traces are on (cloudflare.config.ts, observability.traces). It
@@ -53,8 +53,7 @@ export async function withSpan<T>(name: string, attrs: Attrs, fn: () => Promise<
 // Built here as a pure function, so a test can check it holds no values.
 export type ToolCallLog = {
   orgId: string;
-  actor: string;
-  actorType: "user" | "service";
+  userId: string;
   tool: string;
   outcome: string;
   code: string | null;
@@ -66,14 +65,12 @@ export type ToolCallLog = {
 
 export function toolCallLogLine(row: ToolCallLog): Record<string, unknown> {
   return {
-    // `audit: true` stays from step 16, so one Workers Logs filter still finds
-    // every audit line (tool calls and the service jobs in src/auth/service.ts).
+    // One Workers Logs filter finds every audit line.
     audit: true,
     event: "tool_call",
     tool: row.tool,
     org_id: row.orgId,
-    actor: row.actor,
-    actor_type: row.actorType,
+    user_id: row.userId,
     outcome: row.outcome,
     code: row.code,
     error_type: row.errorType ?? null,

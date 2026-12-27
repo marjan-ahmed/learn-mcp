@@ -1,4 +1,4 @@
-// Step 16 (SECURITY.md R10): scrubs a string before it goes into a log line.
+// Scrubs a string before it goes into a log line.
 //
 // Most of our log fields are codes and IDs we chose. The risky ones are error
 // messages from libraries: a driver or network error can quote a connection

@@ -1,18 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { errorType, toolCallLogLine, withSpan } from "../../src/observability";
 
-// Step 17: the tool-call log line and the span helper. Pure checks, no
+// The tool-call log line and the span helper. Pure checks, no
 // database: what a log line may hold, and that a span never changes a result
 // or an error.
 
 const base = {
   orgId: "org_1",
-  actor: "user_1",
-  actorType: "user" as const,
-  tool: "create_order",
+  userId: "user_1",
+  tool: "my_progress",
   outcome: "ok",
   code: null,
-  argKeys: ["customer_id", "items"],
+  argKeys: ["subject", "topic"],
   requestId: "req_1",
   durationMs: 41.6,
 };
@@ -22,14 +21,13 @@ describe("the tool-call log line", () => {
     expect(toolCallLogLine(base)).toEqual({
       audit: true,
       event: "tool_call",
-      tool: "create_order",
+      tool: "my_progress",
       org_id: "org_1",
-      actor: "user_1",
-      actor_type: "user",
+      user_id: "user_1",
       outcome: "ok",
       code: null,
       error_type: null,
-      arg_keys: ["customer_id", "items"],
+      arg_keys: ["subject", "topic"],
       request_id: "req_1",
       duration_ms: 42,
     });
@@ -37,7 +35,7 @@ describe("the tool-call log line", () => {
 
   it("only ever holds the fields it was built from", () => {
     // A caller passing extra data (an email, the arguments) must not see it logged.
-    const leaky = { ...base, email: "amna@example.com", args: { customer_id: 3 } } as typeof base;
+    const leaky = { ...base, email: "amna@example.com", args: { subject: "x" } } as typeof base;
     const line = JSON.stringify(toolCallLogLine(leaky));
     expect(line).not.toContain("amna@example.com");
     expect(line).not.toContain('"args"');

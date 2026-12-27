@@ -1,13 +1,13 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { redact } from "../src/redact";
-import { safeDbErrorFields, salesDbUnavailable } from "../src/tools/errors";
+import { safeDbErrorFields, databaseUnavailable } from "../src/tools/errors";
 import { createTestUser, type TestUser } from "./auth";
-import { callTool, rpc, useToken } from "./mcp";
+import { callTool, useToken } from "./mcp";
 
-// Step 16, risk R10: no secret appears in a response, an error or a log line.
-// Each test causes a failure that is likely to carry a secret (a bad token, a
-// bad webhook secret, a database error quoting a connection string), captures
+// No secret appears in a response, an error or a log line.
+// Each test causes a failure that is likely to carry a secret (a bad
+// token, a database error quoting a connection string), captures
 // every log line, and checks nothing secret-shaped got through.
 
 const SECRET_SHAPES = [
@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 // The Worker's own secrets, as the tests configure them (vitest.config.ts).
-const workerSecrets = () => [env.BETTER_AUTH_SECRET, env.CONFIRM_STATE_KEY, env.STRIPE_SECRET_KEY, env.STRIPE_WEBHOOK_SECRET].filter((s): s is string => typeof s === "string" && s.length > 0);
+const workerSecrets = () => [env.BETTER_AUTH_SECRET, env.CONFIRM_STATE_KEY, env.GOOGLE_CLIENT_SECRET].filter((s): s is string => typeof s === "string" && s.length > 0);
 
 function expectClean(text: string, extra: string[] = []): void {
   for (const shape of SECRET_SHAPES) expect(text, String(shape)).not.toMatch(shape);
@@ -39,7 +39,7 @@ function expectClean(text: string, extra: string[] = []): void {
 
 let admin: TestUser;
 beforeAll(async () => {
-  admin = await createTestUser("admin");
+  admin = await createTestUser();
 });
 
 describe("no secret in responses, errors or logs", () => {
@@ -58,40 +58,29 @@ describe("no secret in responses, errors or logs", () => {
     expectClean(body + headers + logs.join("\n"), [forged]);
   });
 
-  it("a bad webhook secret is refused without echoing it", async () => {
-    useToken(admin.token);
-    const tooShort = `whsec_${btoa("only-ten-b")}`; // 10 bytes: refused, needs 24 to 64
-    const res = await rpc("events/subscribe", { name: "order.created", delivery: { url: "https://hooks.example.com/s", secret: tooShort } });
-    expect(res.error.message).toMatch(/whsec_/);
-    expect(JSON.stringify(res)).not.toContain(tooShort);
-    expect(logs.join("\n")).not.toContain(tooShort);
-  });
-
   it("a database error that quotes a connection string is logged redacted, and the model gets a plain sentence", () => {
-    const leaky = new Error("connect ECONNREFUSED postgresql://stockroom_app:npg_SuperSecret123@ep-x.aws.neon.tech/stockroom (password=hunter2)");
-    const result = salesDbUnavailable("list_orders", leaky);
-    expect(result.content[0]!.text).toBe("The sales database didn't respond just now. Nothing was changed. Try list_orders again in a moment.");
+    const leaky = new Error("connect ECONNREFUSED postgresql://slate_app:npg_SuperSecret123@ep-x.aws.neon.tech/slate (password=hunter2)");
+    const result = databaseUnavailable("my_progress", leaky);
+    expect(result.content[0]!.text).toBe("Slate's records didn't respond just now. Nothing was changed. Try my_progress again in a moment.");
     expectClean(JSON.stringify(result) + logs.join("\n"), ["npg_SuperSecret123", "hunter2"]);
     expect(logs.join("\n")).toContain("<connection-string>");
   });
 
   it("a Postgres error logs its code, never the failing row", () => {
-    const pgError = Object.assign(new Error('duplicate key value violates unique constraint "customers_pkey"'), {
+    const pgError = Object.assign(new Error('duplicate key value violates unique constraint "attempts_pkey"'), {
       code: "23505",
-      detail: "Key (org_id, email)=(org_1, buyer@private.example) already exists.",
-      table: "customers",
+      detail: "Key (org_id, user_id)=(org_1, user_1) already exists.",
+      table: "attempts",
     });
     const fields = safeDbErrorFields(pgError);
-    expect(fields).toEqual({ sqlstate: "23505", table: "customers" });
+    expect(fields).toEqual({ sqlstate: "23505", table: "attempts" });
   });
 
   it("tool results and log lines of normal calls hold no Worker secret", async () => {
     useToken(admin.token);
     const results = [
-      await callTool("list_my_companies", {}),
-      await callTool("get_company_settings", {}),
-      await callTool("remove_member", { email: "nobody@example.com", confirmation_token: "v1.bad.token" }),
-      await callTool("clear_draft", {}),
+      await callTool("my_progress", {}),
+      await callTool("delete_my_data", { confirmation_token: "v1.bad.token", confirm_text: "DELETE" }),
     ];
     expectClean(JSON.stringify(results) + logs.join("\n"));
   }, 120_000);
