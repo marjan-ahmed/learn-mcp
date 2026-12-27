@@ -1,0 +1,214 @@
+# Step 21 (Slate): the checks every push to the capstone must pass.
+#
+#   check      architecture, typecheck, and the whole test suite against a
+#              throwaway Postgres. It includes the isolation tests and the check
+#              that every eval question expects pages its SLO's packet holds.
+#              Needs no secret.
+#   citations  a model answers the 34 questions in evals/retrieval.json from the
+#              real packets. It fails when a point has no citation or cites a page
+#              outside the packet. The book text can't be in this public repo, so
+#              this job reads it from Neon and needs two repository secrets:
+#                EVAL_DATABASE_URL  the slate_app role's connection string (it can
+#                                   only read content), never the owner's
+#                GEMINI_API_KEY     sends the packets to Google's API
+#              Without them it says it was skipped, and nothing was measured.
+#   marking    a model marks about 20 private answers with the real rules, and it
+#              fails when the average gap from my own marks passes 0.5. The answers
+#              can't be in this public repo, so they come from a third secret:
+#                MARKING_EVAL  the JSON of content/ssc/chemistry/marking-eval/topic-11.json
+#   staging    builds, checks and deploys to slate-staging, then runs
+#              the smoke test. Only on main, and only when the repository
+#              variable SLATE_STAGING_ENABLED is "true".
+#   production the same for slate, after staging and both evals pass
+#              and a person approves it. Only when SLATE_PRODUCTION_ENABLED is
+#              "true". Set up the approval BEFORE that variable: Settings,
+#              Environments, slate-production, Required reviewers. Without that
+#              rule GitHub deploys without asking anyone.
+#              Both need the secrets CLOUDFLARE_API_TOKEN and
+#              CLOUDFLARE_ACCOUNT_ID. Migrations are applied by hand first
+#              (RELEASE-CHECKLIST.md), so CI never holds a database owner's login.
+name: step 21 CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21-ci.yml"
+  pull_request:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21-ci.yml"
+
+defaults:
+  run:
+    working-directory: step-21-capstone-mcp-app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # No password: the migrations are public and create slate_app without one.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Architecture check
+        run: npm run check:architecture
+      - name: Eval set against the packet pages
+        run: npm run eval:set
+      - name: Typecheck
+        run: npm run typecheck
+
+      # As on Neon: the owner has BYPASSRLS but is no superuser, because a
+      # superuser would skip the permission checks the tests look for.
+      - name: Set up the database
+        run: |
+          psql postgresql://postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neon_superuser NOLOGIN CREATEDB CREATEROLE;
+          CREATE ROLE neondb_owner LOGIN CREATEDB CREATEROLE BYPASSRLS IN ROLE neon_superuser;
+          CREATE DATABASE slate OWNER neondb_owner;
+          SQL
+          psql postgresql://postgres@localhost:5432/slate -v ON_ERROR_STOP=1 -c "CREATE EXTENSION vector"
+          echo "DATABASE_URL=postgresql://neondb_owner@localhost:5432/slate" > .env.migrations
+          # Miniflare refuses an address with no password; the container never checks this one.
+          echo "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://slate_app:trust-auth-not-checked@localhost:5432/slate" > .env
+      - name: Apply the migrations
+        run: npm run db:migrate
+      - name: Tests
+        run: npm test
+
+  citations:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - name: Say so when the secrets are missing
+        if: env.DATABASE_URL == '' || env.GEMINI_API_KEY == ''
+        run: echo "::warning::Citation eval skipped, so nothing was measured. Add the secrets EVAL_DATABASE_URL and GEMINI_API_KEY."
+      - name: Install
+        if: env.DATABASE_URL != '' && env.GEMINI_API_KEY != ''
+        run: npm ci
+      - name: Every answer cites a page in its packet
+        if: env.DATABASE_URL != '' && env.GEMINI_API_KEY != ''
+        run: npm run eval:answers
+
+  marking:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MARKING_EVAL: ${{ secrets.MARKING_EVAL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - name: Say so when a secret is missing
+        if: env.DATABASE_URL == '' || env.GEMINI_API_KEY == '' || env.MARKING_EVAL == ''
+        run: echo "::warning::Marking eval skipped, so nothing was measured. Add the secrets EVAL_DATABASE_URL, GEMINI_API_KEY and MARKING_EVAL."
+      - name: Install
+        if: env.DATABASE_URL != '' && env.GEMINI_API_KEY != '' && env.MARKING_EVAL != ''
+        run: npm ci
+      - name: Marks are within half a mark of mine
+        if: env.DATABASE_URL != '' && env.GEMINI_API_KEY != '' && env.MARKING_EVAL != ''
+        run: npm run eval:marking
+
+  staging:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SLATE_STAGING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: slate-staging
+    # One release at a time.
+    concurrency: slate-staging
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Build once
+        run: |
+          npm run build:widgets
+          npx cf build --mode staging
+      - name: Check that build
+        run: npx cf deploy --prebuilt --dry-run
+      - name: Deploy that build
+        run: npx cf deploy --prebuilt --mode staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test
+        run: npm run smoke -- https://slate-staging.marjan-ahmed.workers.dev
+
+  production:
+    needs: [staging, citations, marking]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SLATE_PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: slate-production
+    # One release at a time.
+    concurrency: slate-production
+    env:
+      CF_SEND_TELEMETRY: "false"
+      EVALS_READY: ${{ secrets.EVAL_DATABASE_URL != '' && secrets.GEMINI_API_KEY != '' && secrets.MARKING_EVAL != '' }}
+    steps:
+      # Without these the two evals were skipped, so nothing was measured.
+      - name: Refuse a release that no eval checked
+        if: env.EVALS_READY != 'true'
+        working-directory: .
+        run: echo "::error::Add EVAL_DATABASE_URL, GEMINI_API_KEY and MARKING_EVAL before releasing." && exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Build once
+        run: |
+          npm run build:widgets
+          npx cf build --mode production
+      - name: Check that build
+        run: npx cf deploy --prebuilt --dry-run
+      - name: Deploy that build
+        run: npx cf deploy --prebuilt --mode production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test
+        run: npm run smoke -- https://slate.marjan-ahmed.workers.dev
