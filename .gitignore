@@ -23,3 +23,7 @@ coverage/
 **/content/**/books/
 **/content/**/ocr/
 **/content/**/syllabus/*.pdf
+**/content/**/questions/
+**/content/**/marking-eval/
+**/content/**/notes/
+**/content/**/library/
