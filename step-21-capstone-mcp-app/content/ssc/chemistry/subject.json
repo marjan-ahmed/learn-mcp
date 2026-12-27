@@ -1,0 +1,526 @@
+{
+  "level": "ssc",
+  "subject": "chemistry",
+  "name": "Chemistry",
+  "language": "en",
+  "command_words": {
+    "define": {
+      "rule": "give the exact meaning in one formal statement; no example is needed",
+      "source": "AKU-EB Command Word Guide 2025, page 5, in Slate's words"
+    },
+    "identify": {
+      "rule": "pick out the right item or feature from the possible ones and name it",
+      "source": "AKU-EB Command Word Guide 2025, page 7, in Slate's words"
+    },
+    "classify": {
+      "rule": "sort the items into groups, using the feature that decides each group",
+      "source": "AKU-EB Command Word Guide 2025, page 6, in Slate's words"
+    },
+    "describe": {
+      "rule": "give a full account of what it is or what happens; leave out reasons and examples",
+      "source": "AKU-EB Command Word Guide 2025, page 6, in Slate's words"
+    },
+    "explain": {
+      "rule": "make the how or why clear, and back it with facts, reasons, data or an example",
+      "source": "AKU-EB Command Word Guide 2025, page 7, in Slate's words"
+    },
+    "determine": {
+      "rule": "work the answer out by calculation, a principle or step-by-step reasoning, and show it",
+      "source": "AKU-EB Command Word Guide 2025, page 10, in Slate's words"
+    },
+    "draw": {
+      "rule": "show it as a diagram, graph, sketch or structure; label it when the question needs labels",
+      "source": "AKU-EB Command Word Guide 2025, page 20, in Slate's words"
+    },
+    "illustrate": {
+      "rule": "show the idea in words or a drawing, using something concrete such as an example, calculation or diagram",
+      "source": "AKU-EB Command Word Guide 2025, page 10, in Slate's words"
+    },
+    "predict": {
+      "rule": "say what will happen, and link it to the evidence or principle that leads there",
+      "source": "AKU-EB Command Word Guide 2025, page 16, in Slate's words"
+    },
+    "name": {
+      "rule": "give the correct name or label for the part, structure or idea",
+      "source": "AKU-EB Command Word Guide 2025, page 22, in Slate's words"
+    },
+    "apply": {
+      "rule": "use the principle, rule or law on a new case or problem",
+      "source": "AKU-EB Command Word Guide 2025, page 9, in Slate's words"
+    }
+  },
+  "command_word_guide": {
+    "title": "AKU-EB Command Word Guide 2025 (PDF)",
+    "url": "https://a.storyblok.com/f/289824724335130/x/143f82b8d1/command-20word-20guide-202025.pdf"
+  },
+  "marking": {
+    "written_by": "Claude, in our own words, not AKU-EB's: not yet checked by a teacher",
+    "rules": [
+      {
+        "id": "one-mark-per-point",
+        "check": "distinct",
+        "text": "Each different point earns its own mark, and only as many count as the question asks for."
+      },
+      {
+        "id": "repeated-point",
+        "check": "repeat",
+        "text": "The same idea said twice counts once."
+      },
+      {
+        "id": "length-earns-nothing",
+        "check": "length",
+        "text": "A long answer earns nothing for its length."
+      },
+      {
+        "id": "off-target",
+        "check": "off_target",
+        "text": "An answer to a different question scores zero, even if what it says is true."
+      },
+      {
+        "id": "own-compound",
+        "check": "own_terms",
+        "text": "The answer must use the compound or reactants in the question."
+      },
+      {
+        "id": "complete-equation",
+        "check": "needs",
+        "kinds": [
+          "formula"
+        ],
+        "text": "An equation needs all its reactants and its conditions."
+      },
+      {
+        "id": "exact-terms",
+        "check": "needs",
+        "text": "This point needs the exact term."
+      },
+      {
+        "id": "formulas-then-balance",
+        "check": "after",
+        "kind": "balance",
+        "first": "formula",
+        "text": "An equation has one mark for the formulas and one for balancing, and balancing counts only once the formulas are right."
+      },
+      {
+        "id": "full-structure",
+        "check": "form",
+        "kinds": [
+          "structure"
+        ],
+        "text": "A structure must show every hydrogen and every multiple bond."
+      },
+      {
+        "id": "naming-only",
+        "check": "only_kind",
+        "kind": "name",
+        "command_words": [
+          "describe"
+        ],
+        "share": 0.34,
+        "text": "Only naming things earns about a third of a describe question."
+      },
+      {
+        "id": "shift-and-effect",
+        "check": "together",
+        "kinds": [
+          "shift",
+          "effect"
+        ],
+        "command_words": [
+          "predict"
+        ],
+        "text": "A prediction needs both which way it shifts and what that changes."
+      },
+      {
+        "id": "contradiction",
+        "check": "contradiction",
+        "text": "The answer says the opposite elsewhere, so this point is lost."
+      },
+      {
+        "id": "error-carried-forward",
+        "check": "carry",
+        "text": "An earlier mistake was used correctly here, so this point still counts."
+      },
+      {
+        "id": "wrong-tick",
+        "check": "ticks",
+        "kind": "wrong_tick",
+        "text": "In a tick-box question a wrong tick takes a mark away, never below zero."
+      },
+      {
+        "id": "accepted-alternative",
+        "check": "accept",
+        "text": "A correct alternative earns the mark."
+      },
+      {
+        "id": "rejected-answer",
+        "check": "reject",
+        "text": "This wording is wrong for the point."
+      }
+    ],
+    "traps": [
+      {
+        "id": "abundant-carbon",
+        "topic": 11,
+        "slos": [
+          "11.1.2"
+        ],
+        "text": "Says there are many organic compounds because carbon is common, not because of how it bonds.",
+        "fix": "Give bonding reasons: self-linking, four bonds, multiple bonds, isomerism."
+      },
+      {
+        "id": "molecular-for-general",
+        "topic": 11,
+        "slos": [
+          "11.2.2"
+        ],
+        "text": "Says members of a homologous series share a molecular formula.",
+        "fix": "They share a general formula. Isomers share a molecular formula."
+      },
+      {
+        "id": "group-or-family",
+        "topic": 11,
+        "slos": [
+          "11.2.3",
+          "11.2.4"
+        ],
+        "text": "Describes a family of compounds instead of the atom or group that gives the family its properties.",
+        "fix": "Start with \"an atom or group of atoms that…\"."
+      },
+      {
+        "id": "aldehyde-or-ketone",
+        "topic": 11,
+        "slos": [
+          "11.2.4",
+          "11.2.5"
+        ],
+        "text": "Mixes up aldehydes and ketones because both have C=O.",
+        "fix": "C=O at the end of the chain with an H is an aldehyde; between two carbons it is a ketone."
+      },
+      {
+        "id": "wrong-gas",
+        "topic": 11,
+        "slos": [
+          "11.2.7"
+        ],
+        "text": "Says the bicarbonate test gives hydrogen.",
+        "fix": "The gas is carbon dioxide, which turns lime water milky."
+      },
+      {
+        "id": "test-without-result",
+        "topic": 11,
+        "slos": [
+          "11.2.7"
+        ],
+        "text": "Names a test but not what is seen.",
+        "fix": "Give the reagent, what you see and what it shows."
+      },
+      {
+        "id": "ethyl-or-ethene",
+        "topic": 11,
+        "slos": [
+          "11.3.1"
+        ],
+        "text": "Calls the group left from ethane ethene or ethane.",
+        "fix": "Change -ane to -yl: ethane gives ethyl."
+      },
+      {
+        "id": "isomer-same-structure",
+        "topic": 11,
+        "slos": [
+          "11.4.1",
+          "11.4.2"
+        ],
+        "text": "Says isomers have the same structure, or only the same general formula.",
+        "fix": "Same molecular formula, different structures."
+      },
+      {
+        "id": "bent-chain",
+        "topic": 11,
+        "slos": [
+          "11.4.3"
+        ],
+        "text": "Draws the same chain bent round and counts it as a second isomer.",
+        "fix": "Name each one. If the names match, it is the same compound."
+      },
+      {
+        "id": "missing-hydrogens",
+        "topic": 11,
+        "slos": [
+          "11.2.6",
+          "11.4.3"
+        ],
+        "text": "Leaves hydrogens off the carbon atoms.",
+        "fix": "Give every carbon four bonds and write in each hydrogen."
+      },
+      {
+        "id": "no-position-number",
+        "topic": 11,
+        "slos": [
+          "11.5.1",
+          "11.5.2"
+        ],
+        "text": "Leaves out the number that says where the group is, or counts from the wrong end.",
+        "fix": "Number from the end nearer the group: propan-1-ol, not propanol."
+      },
+      {
+        "id": "example-for-definition",
+        "topic": 11,
+        "slos": [],
+        "text": "Gives an example where a definition was asked for.",
+        "fix": "State the meaning first. An example alone earns nothing."
+      }
+    ]
+  },
+  "grades": {
+    "10": {
+      "syllabus": {
+        "edition": "2025"
+      },
+      "topics": [
+        {
+          "number": 9,
+          "title": "Chemical Equilibrium"
+        },
+        {
+          "number": 10,
+          "title": "Acids, Bases and Salts"
+        },
+        {
+          "number": 11,
+          "title": "Organic Chemistry",
+          "free": true
+        },
+        {
+          "number": 12,
+          "title": "Hydrocarbons"
+        },
+        {
+          "number": 13,
+          "title": "Natural and Synthetic Polymers"
+        },
+        {
+          "number": 14,
+          "title": "Environmental Chemistry I: Atmosphere"
+        },
+        {
+          "number": 15,
+          "title": "Environmental Chemistry II: Water"
+        },
+        {
+          "number": 16,
+          "title": "Chemical Industries"
+        }
+      ],
+      "sources": [
+        {
+          "slug": "nbf-10",
+          "title": "Chemistry Grade 10",
+          "publisher": "National Book Foundation",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 1,
+          "file": "books/nbf-10.pdf",
+          "watermarks": [],
+          "running_headers": []
+        },
+        {
+          "slug": "stbb-12",
+          "title": "Chemistry XII",
+          "publisher": "Sindh Textbook Board",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 2,
+          "file": "books/stbb-12.pdf",
+          "watermarks": [],
+          "running_headers": []
+        },
+        {
+          "slug": "caravan-10",
+          "title": "Caravan Chemistry 10",
+          "publisher": "Caravan Book House",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 2,
+          "file": "books/caravan-10.pdf",
+          "watermarks": [],
+          "running_headers": []
+        },
+        {
+          "slug": "teachoo-isomers",
+          "title": "What are isomers?",
+          "publisher": "Teachoo",
+          "edition": null,
+          "kind": "website",
+          "aku_rank": 3,
+          "url": "https://www.teachoo.com/17724/3507/What-are-isomers-/category/Concepts/"
+        }
+      ],
+      "blueprint": {
+        "edition": "2027",
+        "papers": [
+          {
+            "paper": 1,
+            "minutes": 70,
+            "marks": 40,
+            "sections": [
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    9
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    10
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    11
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    12
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    13
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    14
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    15
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    16
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "paper": 2,
+            "minutes": 110,
+            "marks": 25,
+            "sections": [
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 4,
+                "choices": [
+                  [
+                    9
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    11
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    13
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    15
+                  ]
+                ]
+              },
+              {
+                "type": "erq",
+                "count": 1,
+                "marks_each": 6,
+                "choices": [
+                  [
+                    10
+                  ],
+                  [
+                    12
+                  ]
+                ]
+              },
+              {
+                "type": "erq",
+                "count": 1,
+                "marks_each": 6,
+                "choices": [
+                  [
+                    14
+                  ],
+                  [
+                    16
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

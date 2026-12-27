@@ -1,0 +1,19 @@
+{
+  "classes": [
+    { "grade": 9, "name": "SSC Part I" },
+    { "grade": 10, "name": "SSC Part II" },
+    { "grade": 11, "name": "HSSC Part I" },
+    { "grade": 12, "name": "HSSC Part II" }
+  ],
+  "subjects": [
+    { "slug": "english", "name": "English" },
+    { "slug": "urdu", "name": "Urdu" },
+    { "slug": "islamiyat", "name": "Islamiyat" },
+    { "slug": "pakistan-studies", "name": "Pakistan Studies" },
+    { "slug": "mathematics", "name": "Mathematics" },
+    { "slug": "physics", "name": "Physics" },
+    { "slug": "chemistry", "name": "Chemistry" },
+    { "slug": "biology", "name": "Biology" },
+    { "slug": "computer-science", "name": "Computer Science" }
+  ]
+}
