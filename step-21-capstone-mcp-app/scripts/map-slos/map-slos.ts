@@ -7,15 +7,18 @@
 //             proposals. SLOs already reviewed are left alone (--remap redoes
 //             them, --slo 11.2.3 does one). Ends with the gaps report.
 //   review    the review screen, on this computer only. Needs --by <your name>.
+//   link      links SLOs from a file of checked quotes, links-<grade>.json. Lists what
+//             it would do; --save with --by <your name> does it.
 //   packets   builds any missing packet from the approved rows
 //   gaps      SLOs with no full coverage approved at any rank
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import pg from "pg";
 import { embedTexts } from "../ingest/cloud.ts";
-import { loadSubject } from "../ingest/config.ts";
+import { loadSubject, readJson } from "../ingest/config.ts";
 import { gaps, rebuildPacket, scopeSlos, searchPassages, type Scope, type Slo } from "./db.ts";
 import { DEFAULT_MODEL, judge } from "./judge.ts";
+import { LinksFile, linkSlos } from "./link.ts";
 import { startReview } from "./review.ts";
 import { combine } from "./rules.ts";
 
@@ -28,12 +31,13 @@ const { values: args } = parseArgs({
     step: { type: "string", default: "map" },
     slo: { type: "string" },
     remap: { type: "boolean", default: false },
+    save: { type: "boolean", default: false },
     by: { type: "string" },
     port: { type: "string", default: "8799" },
   },
 });
 
-const STEPS = ["map", "review", "packets", "gaps"];
+const STEPS = ["map", "review", "link", "packets", "gaps"];
 const scope: Scope = { level: args.level ?? "", subject: args.subject ?? "", grade: Number(args.grade) };
 const step = args.step;
 if (!scope.level || !scope.subject || !scope.grade || !STEPS.includes(step)) {
@@ -41,9 +45,9 @@ if (!scope.level || !scope.subject || !scope.grade || !STEPS.includes(step)) {
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set. It is the owner's connection string in .env.migrations.");
-if (step === "review" && !args.by) throw new Error("Say who is reviewing: --by <your name>.");
+if ((step === "review" || args.save) && !args.by) throw new Error("Say who is reviewing: --by <your name>.");
 
-const { config } = await loadSubject(root, scope.level, scope.subject, scope.grade);
+const { dir, config } = await loadSubject(root, scope.level, scope.subject, scope.grade);
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL, keepAlive: true });
 db.on("error", (err) => console.error("connection error:", err.message));
 await db.connect();
@@ -103,6 +107,9 @@ try {
   } else if (step === "review") {
     keepOpen = true;
     await startReview(db, scope, args.by!, Number(args.port));
+  } else if (step === "link") {
+    const { links } = await readJson(join(dir, "library", `links-${scope.grade}.json`), LinksFile);
+    for (const line of await linkSlos(db, scope, links, args.by ?? "", args.save)) console.log(line);
   } else if (step === "packets") {
     let built = 0;
     for (const slo of await scopeSlos(db, scope)) if (await rebuildPacket(db, slo.slo_id)) built++;
