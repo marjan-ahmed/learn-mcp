@@ -63,6 +63,13 @@
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
+    "design-taste-frontend": {
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
     "durable-objects": {
       "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
       "computedHash": "659669f02a6e1b37020b799be0f71e3fecc7b5111f3f406d9f844a0a21994113",
