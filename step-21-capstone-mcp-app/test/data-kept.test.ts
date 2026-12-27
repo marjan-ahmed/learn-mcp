@@ -18,7 +18,7 @@ const NEON = {
   payment_events: "event_id org_id outcome received_at tracker type user_id",
   payments: "checkout_id created_at method org_id settled_at status tracker user_id",
   seats: "code created_at expires_at org_id redeemed_at reference revoked_at user_id",
-  study_profiles: "grade org_id subjects updated_at user_id",
+  study_profiles: "exam_date grade org_id subjects updated_at user_id",
   usage_counters: "calls kind org_id user_id window_start",
 };
 const SIGN_IN = {

@@ -1,21 +1,21 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
-import { CLASSES, ProfileInputSchema, readProfile, saveProfile, SUBJECTS, type Profile } from "../profile";
+import { CLASSES, ProfileInputSchema, ProfileSchema, readProfile, saveProfile, SUBJECTS, type Profile } from "../profile";
 import { readScope, writeScope } from "../scope";
 import { getTenant } from "../tenant";
 import { databaseUnavailable, toolError } from "./errors";
 import { READ_HINTS } from "./inputs";
 
 const outputSchema = z.object({
-  profile: z.object({ grade: z.number(), subjects: z.array(z.string()) }).nullable().describe("null when the person hasn't chosen yet."),
+  profile: z.object({ grade: z.number(), subjects: z.array(z.string()), exam_date: z.string().optional() }).nullable().describe("null when the person hasn't chosen yet."),
 });
 
 const choices = `Parts: ${CLASSES.map((c) => `${c.grade} (${c.name})`).join(", ")}. Subjects: ${SUBJECTS.map((s) => s.slug).join(", ")}.`;
 
 function result(profile: Profile | null) {
   const text = profile
-    ? `${CLASSES.find((c) => c.grade === profile.grade)?.name}, studying: ${profile.subjects.join(", ")}.`
+    ? `${CLASSES.find((c) => c.grade === profile.grade)?.name}, studying: ${profile.subjects.join(", ")}.${profile.exam_date ? ` Exam on ${profile.exam_date}.` : ""}`
     : `Not chosen yet. Ask the person whether they are in SSC or HSSC, Part I or II, and for every subject they want to study, then call set_my_profile. ${choices}`;
   return { content: [{ type: "text" as const, text }], structuredContent: { profile } };
 }
@@ -44,7 +44,7 @@ export function registerProfileTools(server: McpServer): void {
     "set_my_profile",
     {
       title: "Change my class and subjects",
-      description: "Changes the saved part, the saved subjects, or both. Whatever is left out stays as it was. A subjects list replaces the old one.",
+      description: "Changes the saved part, subjects, exam date, or any of them. Whatever is left out stays as it was. A subjects list replaces the old one.",
       inputSchema: ProfileInputSchema.partial(),
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -54,7 +54,7 @@ export function registerProfileTools(server: McpServer): void {
       const tenant = getTenant();
       try {
         const saved = await forTenant(tenant, async (c) => {
-          const next = ProfileInputSchema.safeParse({ ...(await readProfile(c, tenant)), ...change });
+          const next = ProfileSchema.safeParse({ ...(await readProfile(c, tenant)), ...change });
           return next.success ? saveProfile(c, tenant, next.data) : null;
         });
         return saved ? result(saved) : toolError(`Nothing was saved: the first time, send both grade and subjects. ${choices}`);
