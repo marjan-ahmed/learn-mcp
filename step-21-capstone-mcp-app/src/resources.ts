@@ -2,6 +2,7 @@ import { ResourceNotFoundError, ResourceTemplate, type McpServer } from "@modelc
 import type { Client } from "pg";
 import { slosOf, type SloRow } from "./content";
 import { forTenant } from "./db/tenant";
+import { readProfile } from "./profile";
 import { getTenant } from "./tenant";
 import { safeDbErrorFields } from "./tools/errors";
 
@@ -26,6 +27,13 @@ async function topics(c: Client): Promise<Topic[]> {
       ORDER BY 1, 2, 4, 5`,
   );
   return rows;
+}
+
+// Only the signed-in student's own part and subjects, once they have saved them.
+async function ownTopics(c: Client): Promise<Topic[]> {
+  const profile = await readProfile(c, getTenant());
+  const all = await topics(c);
+  return profile ? all.filter((t) => t.grade === profile.grade && profile.subjects.includes(t.subject)) : all;
 }
 
 async function commandWords(c: Client, level: string, subject: string): Promise<Words | undefined> {
@@ -78,7 +86,7 @@ export function registerReferenceResources(server: McpServer): void {
     "slo-list",
     new ResourceTemplate("slate://slos/{level}/{subject}/{grade}/{topic}", {
       list: async () => ({
-        resources: (await listed(topics)).map((t) => ({
+        resources: (await listed(ownTopics)).map((t) => ({
           uri: `slate://slos/${t.level}/${t.subject}/${t.grade}/${t.number}`,
           name: `${t.level}-${t.subject}-${t.grade}-${t.number}`,
           title: `${t.name} ${part(t.level, t.grade)}, Topic ${t.number}: ${t.title}`,
@@ -89,7 +97,11 @@ export function registerReferenceResources(server: McpServer): void {
     { title: "SLO list", description: "One topic's SLOs, each with its command word and how much of it the approved books cover.", mimeType: MARKDOWN, cacheHint: PRIVATE },
     async (uri, { level, subject, grade, topic }) => {
       if (!/^\d{1,2}$/.test(String(grade)) || !/^\d{1,3}$/.test(String(topic))) throw missing(uri);
-      const slos = await forTenant(getTenant(), (c) => slosOf(c, { level: String(level), subject: String(subject), grade: Number(grade), topic: String(topic) }));
+      const slos = await forTenant(getTenant(), async (c) => {
+        const own = await ownTopics(c);
+        const mine = own.some((t) => t.level === String(level) && t.subject === String(subject) && t.grade === Number(grade) && t.number === Number(topic));
+        return mine ? slosOf(c, { level: String(level), subject: String(subject), grade: Number(grade), topic: String(topic) }) : [];
+      });
       if (slos.length === 0) throw missing(uri);
       return { contents: [{ uri: uri.href, mimeType: MARKDOWN, text: sloListText(String(level), String(subject), slos) }] };
     },
@@ -99,7 +111,7 @@ export function registerReferenceResources(server: McpServer): void {
     "command-words",
     new ResourceTemplate("slate://command-words/{level}/{subject}", {
       list: async () => ({
-        resources: [...new Map((await listed(topics)).map((t) => [`${t.level}/${t.subject}`, t])).entries()].map(([path, t]) => ({
+        resources: [...new Map((await listed(ownTopics)).map((t) => [`${t.level}/${t.subject}`, t])).entries()].map(([path, t]) => ({
           uri: `slate://command-words/${path}`,
           name: `${t.level}-${t.subject}-command-words`,
           title: `Command words: ${t.name} (${t.level.toUpperCase()})`,

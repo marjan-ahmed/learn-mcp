@@ -93,9 +93,10 @@ describe("every table that belongs to a student", () => {
   it("shows each org only its own rows, in every table and every tool that reads them", async () => {
     // Ben leaves a row wherever a tool can: profile, a half-marked answer, a
     // pending confirmation, counters and the audit log.
-    await ask(ben, "set_my_profile", { grade: 12, subjects: ["physics"] });
     await withOwner((c) => c.query("INSERT INTO mark_points (question_id, position, text) VALUES ($1, 1, 'a point')", [question]));
     expect((await ask(ben, "check_answer", { question_id: question, answer: "ben-only words" })).structuredContent.status).toBe("award_points");
+    // Saved after the answer: a profile would hold him to its subjects.
+    await ask(ben, "set_my_profile", { grade: 12, subjects: ["physics"] });
     await ask(ben, "delete_my_data");
     const names = (await tables()).map((t) => t.name);
     const filled = await withOwner(async (c) => {
@@ -139,7 +140,7 @@ describe("nothing set", () => {
 
 describe("the audit log and the counters", () => {
   it("records a call with argument names only, and the app can't read it back", async () => {
-    await ask(ben, "my_progress", { subject: "chemistry" });
+    await ask(ben, "my_progress", { subject: "physics" }); // his own subject
     const { rows } = await withOwner((c) =>
       c.query("SELECT org_id, outcome, code, arg_keys FROM audit_log WHERE user_id = $1 AND tool = 'my_progress' ORDER BY id DESC LIMIT 1", [ben.userId]),
     );

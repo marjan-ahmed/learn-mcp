@@ -1,6 +1,7 @@
 import { McpServer, type ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import { argKeysOf, auditCaller, classify, writeAudit } from "./audit";
 import { planCheck } from "./billing/enforce";
+import { classLock } from "./class-lock";
 import { verifyRequestState } from "./confirm";
 import { INSTRUCTIONS } from "./instructions";
 import { errorType, withSpan } from "./observability";
@@ -38,7 +39,8 @@ const NON_TOOL_SCOPES: Record<string, ScopeChallengeHandler> = {
 // without it. For each call it:
 //   1. counts the call against the caller's rate limit, and refuses with a
 //      clear, recoverable error when it is used up (the tool doesn't run);
-//   2. checks the plan: the calls left today, and whether the chapter is
+//   2. keeps a student to their own class and subjects (src/class-lock.ts),
+//      then checks the plan: the calls left today, and whether the chapter is
 //      included (src/billing/enforce.ts);
 //   3. runs the tool;
 //   4. writes one audit row (src/audit.ts), never holding a value.
@@ -59,9 +61,14 @@ function limitAndAudit(server: McpServer): void {
       try {
         result = await rateLimit(kind, name);
         if (!result) {
-          const gate = await planCheck(name, a.length > 1 ? a[0] : {});
-          result = gate.refused ?? (await handler(...a));
-          if (gate.note) result = withNote(result, gate.note);
+          const lock = await classLock(name, a.length > 1 ? a[0] : {});
+          if (lock.refused) result = lock.refused;
+          else {
+            const input = a.length > 1 ? [lock.args, ...a.slice(1)] : a;
+            const gate = await planCheck(name, a.length > 1 ? lock.args : {});
+            result = gate.refused ?? (await handler(...input));
+            if (gate.note) result = withNote(result, gate.note);
+          }
         }
       } catch (err) {
         await writeAudit({ ...row, outcome: "error", code: "exception", errorType: errorType(err), durationMs: Date.now() - started });

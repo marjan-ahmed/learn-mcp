@@ -127,7 +127,8 @@ describe("finding content", () => {
   it("tells the assistant which questions an explained SLO has", async () => {
     await as(ann);
     const result = await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
-    expect(JSON.stringify(result.content)).toMatch(/Slate has: CRQ \(1\), MCQ \(1\)\..*Don't write a question yourself/);
+    expect(JSON.stringify(result.content)).toContain("Slate has: CRQ (1), MCQ (1).");
+    expect(JSON.stringify(result.content)).toContain("no quiz, question or mark scheme of your own");
   });
 
   it("says which kinds of question there are when the one asked for is missing", async () => {
@@ -137,15 +138,43 @@ describe("finding content", () => {
     expect(JSON.stringify(none)).toMatch(/CRQ \(1\), MCQ \(1\).*Don't write one yourself/);
   });
 
-  it("searches the part in the person's profile, unless another is named", async () => {
+  // set_my_profile only takes the subjects in the catalogue, so the made-up
+  // subject is saved straight into the table.
+  const putProfile = (who: { orgId: string; userId: string }, grade: number, subject = SUBJECT) =>
+    withOwner((c) =>
+      c.query(
+        `INSERT INTO study_profiles (org_id, user_id, grade, subjects) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (org_id, user_id) DO UPDATE SET grade = excluded.grade, subjects = excluded.subjects`,
+        [who.orgId, who.userId, grade, [subject]],
+      ),
+    );
+
+  it("shows a student only their own part and subjects", async () => {
     const student = await createTestUser();
     await as(student);
-    const args = { subject: SUBJECT, question: "small round blue widget" };
-    await callTool("set_my_profile", { grade: 12, subjects: ["chemistry"] });
-    expect((await callTool("search_books", args)).structuredContent.status).toBe("not_covered");
-    expect((await callTool("search_books", { ...args, grade: 11 })).structuredContent.status).toBe("found");
-    await callTool("set_my_profile", { grade: 11, subjects: ["chemistry"] });
-    expect((await callTool("search_books", args)).structuredContent.status).toBe("found");
+    const search = { subject: SUBJECT, question: "small round blue widget" };
+    const refused = async (tool: string, args: Record<string, unknown>) => {
+      const result = await callTool(tool, args);
+      expect(result.isError, tool).toBe(true);
+      expect(JSON.stringify(result), tool).toContain("this student's profile says");
+    };
+
+    await putProfile(student, 12);
+    expect((await callTool("search_books", search)).structuredContent.status).toBe("not_covered");
+    await refused("search_books", { ...search, grade: 11 });
+    await refused("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
+    await refused("practice_question", { subject: SUBJECT, slo: "1.1.1" });
+    expect((await callTool("practice_question", { subject: SUBJECT })).isError).toBe(true);
+    await refused("check_answer", { question_id: mcq, answer: "A" });
+    await refused("list_slos", { subject: SUBJECT, topic: "1" });
+
+    await putProfile(student, 11, "chemistry");
+    await refused("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
+
+    await putProfile(student, 11);
+    expect((await callTool("search_books", search)).structuredContent.status).toBe("found");
+    expect((await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" })).isError).toBeFalsy();
+    expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq" })).structuredContent.question.question_id).toBe(mcq);
     await deleteRowsOf([student]);
   });
 });
@@ -267,6 +296,8 @@ describe("class and subjects", () => {
     expect((await callTool("get_my_profile", {})).structuredContent.profile).toBeNull();
     expect((await callTool("set_my_profile", { grade: 10 })).isError).toBe(true);
     expect((await callTool("get_my_profile", {})).structuredContent.profile).toBeNull();
+    // A saved profile would hold ann to biology in the tests that follow.
+    await withOwner((c) => c.query("DELETE FROM study_profiles WHERE user_id = $1", [ann.userId]));
   });
 
   it("are saved from the connect screen by the signed-in person, and only from this site", async () => {
