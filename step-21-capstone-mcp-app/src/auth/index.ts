@@ -6,6 +6,7 @@ import { buildAuthOptions } from "./options";
 //   - DB is the learn-mcp-step-21-auth D1 database (cloudflare.config.ts)
 //   - BETTER_AUTH_URL is a plain variable (cloudflare.config.ts, localhost under `npm run dev`)
 //   - BETTER_AUTH_SECRET is a secret (.dev.vars locally, `cf workers secrets update` when deployed)
+//   - GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are secrets, from Google Cloud
 //   - ALLOW_DCR is optional and belongs only in .dev.vars (see dcrForLocalDev)
 //
 // It is created on the first request, not when the Worker starts. As it starts,
@@ -29,40 +30,14 @@ function dcrForLocalDev(): boolean {
   return shouldAllowDcr((env as unknown as { ALLOW_DCR?: string }).ALLOW_DCR, env.BETTER_AUTH_URL);
 }
 
-// SSO_IDP_ORIGINS (cloudflare.config.ts) lists the identity providers Stockroom has
-// approved for OIDC discovery, comma-separated: "https://acme.okta.com,https://login.microsoftonline.com".
-// Only exact https origins are kept; anything else is ignored.
-export function trustedIdpOrigins(list: string | undefined): string[] {
-  return (list ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => {
-      try {
-        const u = new URL(s);
-        return u.protocol === "https:" && u.origin === s;
-      } catch {
-        return false;
-      }
-    });
-}
-
 function createAuth() {
   return betterAuth(
     buildAuthOptions({
       database: env.DB,
       secret: env.BETTER_AUTH_SECRET,
       baseURL: env.BETTER_AUTH_URL,
+      google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
       allowDynamicClientRegistration: dcrForLocalDev(),
-      trustedIdpOrigins: trustedIdpOrigins(env.SSO_IDP_ORIGINS),
-      // The OAuth flow shows the company picker only to someone who belongs to
-      // more than one company. The count is read from D1 on each authorization,
-      // so a fresh invitation is seen on the very next connect.
-      countCompanies: async (userId) => {
-        const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM member WHERE userId = ?")
-          .bind(userId)
-          .first<{ n: number }>();
-        return row?.n ?? 0;
-      },
     }),
   );
 }

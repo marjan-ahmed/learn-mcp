@@ -3,13 +3,12 @@ import { describe, expect, it } from "vitest";
 import { shouldAllowDcr } from "../src/auth";
 import { ORG_CLAIM } from "../src/auth/claims";
 import { createTestUser, RESOURCE, removeMember, setRole, signAccessToken } from "./auth";
-import { modernCall, readReply } from "./mcp";
+import { modernRequest, readReply } from "./mcp";
 
 // A tools/call with whatever Authorization header the test gives it. The probe
-// is list_company_members because it reads only D1, so these token tests never
-// wait on Neon. It is admins only, so "accepts" tests sign in an admin.
+// is tools/list, which passes the same checks and never waits on Neon.
 function callWith(authorization: string | null): Promise<Response> {
-  const request = modernCall("list_company_members", {}, 1);
+  const request = modernRequest("tools/list", {});
   const headers = new Headers(request.headers);
   if (authorization === null) headers.delete("authorization");
   else headers.set("authorization", authorization);
@@ -48,53 +47,53 @@ describe("the /mcp endpoint needs a token", () => {
   });
 
   it("refuses a token made for another server (audience)", async () => {
-    const { userId, orgId } = await createTestUser("admin");
+    const { userId, orgId } = await createTestUser();
     const token = await signAccessToken({ sub: userId, [ORG_CLAIM]: orgId, aud: "https://other.example.com/mcp" });
     expect((await callWith(`Bearer ${token}`)).status).toBe(401);
   });
 
   it("refuses an expired token", async () => {
-    const { userId, orgId } = await createTestUser("admin");
+    const { userId, orgId } = await createTestUser();
     const past = Math.floor(Date.now() / 1000) - 7200;
     const token = await signAccessToken({ sub: userId, [ORG_CLAIM]: orgId, iat: past, exp: past + 3600 });
     expect((await callWith(`Bearer ${token}`)).status).toBe(401);
   });
 
   it("accepts a valid token", async () => {
-    const { token } = await createTestUser("admin");
+    const { token } = await createTestUser();
     const res = await callWith(`Bearer ${token}`);
     expect(res.status).toBe(200);
-    expect((await readReply(res)).result?.isError).toBeFalsy();
+    expect((await readReply(res)).result).toBeDefined();
   });
 });
 
-describe("the company comes from the token, the role from the database", () => {
-  it("refuses a token with no company in it", async () => {
-    const { userId } = await createTestUser("admin");
+describe("the org comes from the token, the role from the database", () => {
+  it("refuses a token with no org in it", async () => {
+    const { userId } = await createTestUser();
     const token = await signAccessToken({ sub: userId });
     expect((await callWith(`Bearer ${token}`)).status).toBe(403);
   });
 
-  it("refuses a token for a company the user doesn't belong to", async () => {
-    const { userId } = await createTestUser("admin");
-    const other = await createTestUser("admin");
+  it("refuses a token for an org the user doesn't belong to", async () => {
+    const { userId } = await createTestUser();
+    const other = await createTestUser();
     const token = await signAccessToken({ sub: userId, [ORG_CLAIM]: other.orgId });
     expect((await callWith(`Bearer ${token}`)).status).toBe(403);
   });
 
   it("refuses a removed member on the next call, even with a token that hasn't expired", async () => {
-    const { userId, orgId, token } = await createTestUser("member");
+    const { userId, orgId, token } = await createTestUser();
     expect((await callWith(`Bearer ${token}`)).status).toBe(200);
 
     await removeMember(userId, orgId);
     const res = await callWith(`Bearer ${token}`);
     expect(res.status).toBe(403);
-    expect(JSON.stringify(await res.json())).toContain("no longer a member");
+    expect(JSON.stringify(await res.json())).toContain("no longer has access");
   });
 
   it("refuses a role the server doesn't know", async () => {
-    const { userId, orgId, token } = await createTestUser("member");
-    await setRole(userId, orgId, "owner");
+    const { userId, orgId, token } = await createTestUser();
+    await setRole(userId, orgId, "admin");
     expect((await callWith(`Bearer ${token}`)).status).toBe(403);
   });
 });

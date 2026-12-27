@@ -1,7 +1,7 @@
 import { requireScopes, type RegisteredTool, type ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import { READ_SCOPE, WRITE_SCOPE } from "./auth/scopes";
 
-// The per-tool scope check (step 16, risk R6 in SECURITY.md).
+// The per-tool scope check.
 //
 // requireScopes() builds a handler the SDK runs BEFORE a tool's own handler,
 // on tools/call. If the token's scopes don't include every scope named here,
@@ -15,8 +15,8 @@ import { READ_SCOPE, WRITE_SCOPE } from "./auth/scopes";
 //
 // What it checks is exactly that one thing: the scopes carried by the token
 // this server has already verified. It does not know who the caller is, which
-// company they belong to, or what role they hold here — those come from the
-// database on every request (requireAdmin, src/tools/require-admin.ts), and
+// org they belong to, or what role they hold here — those come from the
+// database on every request (requireTeacher, src/tools/require-role.ts), and
 // a scope is no substitute for a role. It also stays silent when a request
 // carries no auth info at all, which is why src/index.ts always attaches one.
 export function readScope(): ScopeChallengeHandler {

@@ -1,11 +1,13 @@
 import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
-import { sso } from "@better-auth/sso";
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { jwt, organization } from "better-auth/plugins";
+import type { AccessControl } from "better-auth/plugins/access";
+import { defaultAc, memberAc } from "better-auth/plugins/organization/access";
 import { ORG_CLAIM } from "./claims";
 import { fetchClientMetadataResource } from "./cimd-fetch";
+import { personalOrgId } from "./roles";
 import { READ_SCOPE, WRITE_SCOPE } from "./scopes";
 
 // Everything Better Auth needs, as one function of its inputs. The Worker
@@ -16,46 +18,28 @@ export type AuthInputs = {
   database: BetterAuthOptions["database"];
   // Signs and encrypts cookies and tokens. A secret, never in a file in git.
   secret: string;
-  // Where this Worker runs, e.g. https://stockroom-sales.<you>.workers.dev
+  // Where this Worker runs, e.g. https://slate.<you>.workers.dev
   // or http://localhost:8787 in `npm run dev`.
   baseURL: string;
+  // The OAuth client from Google Cloud. Its redirect URI must be
+  // <baseURL>/api/auth/callback/google.
+  google: { clientId: string; clientSecret: string };
   // Turn on Dynamic Client Registration, for local testing with the MCP
   // Inspector only. See dcrForLocalDev() in src/auth/index.ts.
   allowDynamicClientRegistration?: boolean;
-  // Origins of company identity providers that Stockroom has approved, such
-  // as https://acme.okta.com. Registering an OIDC provider by discovery only
-  // works for these (see the sso() plugin below). Empty by default.
-  trustedIdpOrigins?: string[];
-  // How many companies a user belongs to, asked when the OAuth flow decides
-  // whether to show the company picker. The Worker passes a D1 query; the
-  // Better Auth CLI never runs OAuth, so its default says one company.
-  countCompanies?: (userId: string) => Promise<number>;
 };
-
-// Every user starts with a company of their own, where they are the admin.
-const PERSONAL_COMPANY_ROLE = "admin";
-
-// The role every person gets when they first sign in with their company's
-// single sign-on. Never admin: the company's identity provider proves who the
-// person is, and our server decides what they may do. A company admin can
-// promote someone afterwards.
-const SSO_ROLE = "member";
 
 export function buildAuthOptions({
   database,
   secret,
   baseURL,
+  google,
   allowDynamicClientRegistration = false,
-  trustedIdpOrigins = [],
-  countCompanies = async () => 1,
 }: AuthInputs) {
   return {
     database,
     secret,
     baseURL,
-    // Our own origin is always trusted. Approved identity-provider origins are
-    // added so the SSO plugin may fetch their OIDC discovery documents.
-    trustedOrigins: trustedIdpOrigins,
     // Better Auth's own routes (sign-in, OAuth, JWKS, ...) live under this path.
     basePath: "/api/auth",
 
@@ -63,18 +47,27 @@ export function buildAuthOptions({
     // a browser. Our tokens come from the OAuth flow instead, so it is turned off.
     disabledPaths: ["/token"],
 
-    // People sign in with an email address and a password. There is no email
-    // service in this step, so addresses are not verified yet.
-    emailAndPassword: {
-      enabled: true,
-      // Hold every new account to a minimum, as Better Auth does by default.
-      minPasswordLength: 8,
+    // Two ways in: Google, or an email and a password. There is no email
+    // sender yet, so addresses are not verified and a forgotten password can't
+    // be reset. Better Auth keeps only a scrypt hash of the password, and by
+    // default it never links a Google sign-in to an unverified password
+    // account, so nobody can get into another person's account that way.
+    emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    socialProviders: {
+      google: {
+        clientId: google.clientId,
+        clientSecret: google.clientSecret,
+        prompt: "select_account",
+        // We keep a name and an email, nothing more. The photo is dropped here.
+        mapProfileToUser: () => ({ image: undefined }),
+      },
     },
+    // Never save a newer set of Google tokens at the next sign-in (see the
+    // account hook below, which drops the first set).
+    account: { updateAccountOnSignIn: false },
 
-    // Limits how fast anyone can try passwords and other auth routes (Better
-    // Auth's defaults: 3 sign-in attempts per 10 seconds per address, 100
-    // requests per 10 seconds on other routes). Better Auth turns this on only
-    // when NODE_ENV is "production", which a Worker never sets, so it is
+    // Limits how fast anyone can call the auth routes. Better Auth turns this
+    // on only when NODE_ENV is "production", which a Worker never sets, so it is
     // turned on here. The counts live in D1: a Worker's memory isn't shared
     // between instances or kept between requests.
     rateLimit: {
@@ -96,23 +89,19 @@ export function buildAuthOptions({
       // call. The header option stops it adding a session JWT to every reply.
       jwt({ disableSettingJwtHeader: true }),
 
-      // Companies and roles. Better Auth calls a company an "organization".
+      // Orgs and members. Each person has one org of their own, and the plugin's
+      // HTTP routes are closed by the hook below.
       organization({
-        // A user's first company is made for them (see databaseHooks below).
-        // For now nobody can create another one, so the company a user
-        // connects with is always their personal one.
         allowUserToCreateOrganization: false,
-        // The creator of a company gets the admin role (Better Auth's default
-        // would be "owner"). Our server uses two roles: "admin" and "member".
-        creatorRole: PERSONAL_COMPANY_ROLE,
+        creatorRole: "student",
+        // The cast only widens the type: the plugin asks for the general one.
+        ac: defaultAc as unknown as AccessControl,
+        roles: { student: memberAc },
       }),
 
       // The OAuth 2.1 authorization server for MCP. It is built on Better
       // Auth's oauthProvider(), so we must not add that plugin as well.
       mcp({
-        // Our two small pages (added with the /mcp protection in the next
-        // prompt): where a signed-out user signs in, and where they approve
-        // the AI app.
         loginPage: "/sign-in",
         consentPage: "/consent",
         // The MCP server's canonical URL. Every token is issued for this
@@ -122,22 +111,15 @@ export function buildAuthOptions({
         // refresh token it gets when it asks for offline_access.
         accessTokenExpiresIn: 3600,
 
-        // What a token may be issued for. Setting this replaces Better Auth's
-        // default list (openid, profile, email, offline_access), so those four
-        // are kept and the server's own two are added. A client that asks for
-        // nothing gets all of them, which is why Claude and ChatGPT keep
-        // working; a client that asks for only mcp:read (a read-only
-        // dashboard) gets a token the write tools refuse (step 16, R6).
-        // The protected-resource metadata advertises only the two that belong
-        // to this resource, not the sign-in scopes.
+        // What a token may be issued for: Better Auth's four defaults plus the
+        // server's own two. A client that asks for nothing gets all of them; a
+        // client that asks for only mcp:read gets a token the write tools refuse.
         scopes: ["openid", "profile", "email", "offline_access", READ_SCOPE, WRITE_SCOPE],
 
         // Dynamic Client Registration (DCR) is OFF on the deployed server.
         // Claude and ChatGPT both use CIMD (below), and open DCR would let
-        // anyone register a client. The spec still allows DCR as a fallback
-        // for older clients. Here it is on only for local testing with the MCP
-        // Inspector, which registers itself with DCR and can't use CIMD on
-        // localhost (a CIMD client ID must be a public https URL).
+        // anyone register a client. Here it is on only for local testing with
+        // the MCP Inspector, which can't use CIMD on localhost.
         ...(allowDynamicClientRegistration
           ? {
               allowDynamicClientRegistration: true,
@@ -148,63 +130,28 @@ export function buildAuthOptions({
             }
           : {}),
 
-        // Ties each consent, and so each token, to the company that was active
-        // when the user approved. A person in one company has it chosen for
-        // them; a person in several is sent to the picker first, because a token
-        // speaks for one company and only reconnecting can change it.
+        // Ties each consent, and so each token, to the person's own org. There
+        // is nothing to choose, so the page is never shown.
         postLogin: {
-          page: "/select-company",
-          // Runs again while continuing, with isContinuation true: by then the
-          // person has chosen, so it must not send them back to the picker.
-          shouldRedirect: async ({ session, isContinuation }) => {
-            if (isContinuation) return false;
-            return (await countCompanies(session.userId)) > 1;
-          },
+          page: "/sign-in",
+          shouldRedirect: () => false,
           consentReferenceId: ({ session }) => {
             const orgId = session.activeOrganizationId;
             if (typeof orgId !== "string" || orgId === "") {
-              throw new Error("This account has no company yet. Sign out and sign in again.");
+              throw new Error("This account has no study space yet. Sign out and sign in again.");
             }
             return orgId;
           },
         },
-        // Puts that company in the access token, under a namespaced claim. The
-        // server reads the company from the verified token, never from a tool
-        // argument. The role is NOT put in the token: it is looked up on every
-        // request, so a removal or demotion takes effect at once.
+        // Puts that org in the access token, under a namespaced claim. The
+        // server reads the org from the verified token, never from a tool
+        // argument. The membership is still checked on every request.
         customAccessTokenClaims: ({ referenceId }) => (referenceId ? { [ORG_CLAIM]: referenceId } : {}),
       }),
 
       // Client ID Metadata Documents: an AI app's client ID is the URL of a
       // JSON document describing it, which our server fetches (with our strict
-      // Workers fetcher) instead of keeping a registration. The MCP 2026-07-28
-      // profile also requires client_name and redirect_uris in that document.
-      // Single sign-on with a company's own identity provider (Okta, Microsoft
-      // Entra ID, Google Workspace...), over OIDC or SAML. How it fits with the
-      // connector's sign-in: Claude or ChatGPT still talks only to OUR OAuth
-      // server (mcp() above). On our /sign-in page, a person picks "Sign in
-      // with your company"; we send them to their company's sign-in, it sends
-      // them back to us, we start a session, and the OAuth flow carries on to
-      // consent and our own token, made for our /mcp. The company's token never
-      // reaches the AI app or /mcp.
-      sso({
-        // Only company admins may register a provider, and only for their own
-        // company: the plugin checks the admin role when organizationId is
-        // set, and the hook below makes organizationId required. Every user is
-        // the admin of their personal company, so the real gate is the next
-        // option: a provider can't be used until its domain is verified.
-        providersLimit: 5,
-        // A provider can't sign anyone in until the company proves it owns
-        // the email domain with a DNS TXT record. Without this, anyone could
-        // register "acme.com" and catch Acme's staff when they type their email.
-        domainVerification: { enabled: true },
-        // Everyone who signs in through a company's provider joins that
-        // company, always as a member (no getRole: the IdP can't hand out
-        // admin). The session hook below also does this, before the session
-        // is created, so the session starts in the right company.
-        organizationProvisioning: { defaultRole: SSO_ROLE },
-      }),
-
+      // Workers fetcher) instead of keeping a registration.
       cimd({
         fetchClientMetadataResource,
         metadataProfile: "mcp-2026-07-28",
@@ -212,100 +159,63 @@ export function buildAuthOptions({
     ],
 
     hooks: {
-      // A company admin registers their identity provider for their company,
-      // never as a free-standing provider with no company.
+      // The organization plugin comes with HTTP routes for creating orgs,
+      // inviting people and changing roles. Slate has none of those, so every
+      // one of them is closed.
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sso/register") return;
-        const orgId = (ctx.body as { organizationId?: unknown } | undefined)?.organizationId;
-        if (typeof orgId !== "string" || orgId === "") {
-          throw new APIError("BAD_REQUEST", { message: "organizationId is required: register the provider for your company." });
-        }
+        if (ctx.path?.startsWith("/organization/")) throw new APIError("NOT_FOUND");
       }),
     },
 
     databaseHooks: {
+      account: {
+        create: {
+          // We only need Google to say who someone is: its tokens could read
+          // their Google profile later, so they are not kept. A password account
+          // keeps only its hash.
+          before: async (account) => ({
+            data: {
+              ...account,
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          }),
+        },
+      },
       session: {
         create: {
-          // Every new session starts in the user's company, so the OAuth flow
-          // knows which company the token is for. On a user's very first
-          // sign-in they have no company yet, so it is created here, with the
-          // user as its admin. (A user "after create" hook would be too late:
-          // on sign-up Better Auth creates the first session before it runs.)
+          // Every session starts in the person's own org, so the OAuth flow
+          // knows which org the token is for. A first sign-in creates it here.
+          // (A user "after create" hook would be too late: Better Auth creates
+          // the first session before it runs.)
           before: async (session, ctx) => {
-            if (!ctx) return;
+            // Name and email only: no address or browser name on the session.
+            const data = { ...session, ipAddress: null, userAgent: null };
+            if (!ctx) return { data };
             const adapter = ctx.context.adapter;
-
-            // A sign-in through a company's identity provider (the OIDC
-            // callback or the SAML assertion endpoint) belongs to that
-            // provider's company. Make the person a member there now, so the
-            // session, and the token the AI app gets, are for that company.
-            // They get no personal company.
-            const providerId = ssoProviderIdFromPath(ctx.path, ctx.params);
-            if (providerId) {
-              const provider = await adapter.findOne<{ organizationId: string | null }>({
-                model: "ssoProvider",
-                where: [{ field: "providerId", value: providerId }],
-              });
-              const orgId = provider?.organizationId;
-              if (!orgId) throw new Error("This sign-in provider isn't linked to a company.");
-              const existing = await adapter.findOne({
-                model: "member",
-                where: [
-                  { field: "userId", value: session.userId },
-                  { field: "organizationId", value: orgId },
-                ],
-              });
-              if (!existing) {
+            const orgId = personalOrgId(session.userId);
+            const member = () => adapter.findOne({ model: "member", where: [{ field: "userId", value: session.userId }] });
+            if (!(await member())) {
+              // A second sign-in at the same moment loses the race on a unique
+              // key. That is fine, as long as the membership is there after.
+              try {
                 await adapter.create({
-                  model: "member",
-                  data: { organizationId: orgId, userId: session.userId, role: SSO_ROLE, createdAt: new Date() },
+                  model: "organization",
+                  data: { id: orgId, name: "My study space", slug: orgId.toLowerCase(), createdAt: new Date() },
+                  forceAllowId: true,
                 });
+                await adapter.create({ model: "member", data: { organizationId: orgId, userId: session.userId, role: "student", createdAt: new Date() } });
+              } catch (err) {
+                if (!(await member())) throw err;
               }
-              return { data: { ...session, activeOrganizationId: orgId } };
             }
-
-            const membership = await adapter.findOne<{ organizationId: string }>({
-              model: "member",
-              where: [{ field: "userId", value: session.userId }],
-            });
-            if (membership) {
-              return { data: { ...session, activeOrganizationId: membership.organizationId } };
-            }
-
-            const user = await adapter.findOne<{ name: string; email: string }>({
-              model: "user",
-              where: [{ field: "id", value: session.userId }],
-            });
-            const now = new Date();
-            const company = await adapter.create<{ name: string; slug: string; createdAt: Date }, { id: string }>({
-              model: "organization",
-              data: {
-                name: `${user?.name || user?.email || "My"}'s company`,
-                // Slugs must be unique, and the user's ID makes it so.
-                slug: `personal-${session.userId}`.toLowerCase(),
-                createdAt: now,
-              },
-            });
-            await adapter.create({
-              model: "member",
-              data: { organizationId: company.id, userId: session.userId, role: PERSONAL_COMPANY_ROLE, createdAt: now },
-            });
-            return { data: { ...session, activeOrganizationId: company.id } };
+            return { data: { ...data, activeOrganizationId: orgId } };
           },
         },
       },
     },
   } satisfies BetterAuthOptions;
-}
-
-// The provider ID in an SSO sign-in route: /sso/callback/:providerId (OIDC) or
-// /sso/saml2/sp/acs/:providerId (SAML). Undefined for every other route.
-function ssoProviderIdFromPath(path: string | undefined, params: unknown): string | undefined {
-  if (!path) return undefined;
-  if (!path.startsWith("/sso/callback/") && !path.startsWith("/sso/saml2/sp/acs/")) return undefined;
-  const id = (params as { providerId?: unknown } | undefined)?.providerId;
-  if (typeof id === "string" && id !== "") return id;
-  // Fall back to the last part of the path, in case the route pattern is given.
-  const last = path.split("/").pop();
-  return last && !last.startsWith(":") ? decodeURIComponent(last) : undefined;
 }

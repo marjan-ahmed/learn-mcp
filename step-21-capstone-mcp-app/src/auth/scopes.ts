@@ -1,10 +1,10 @@
 import type { JWTPayload } from "jose";
 
-// The two scopes a token for this server can carry (step 16, risk R6 in
+// The two scopes a token for this server can carry (see
 // SECURITY.md). Everything that reads asks for READ_SCOPE, everything that
 // changes data asks for WRITE_SCOPE, and the admin tools keep their role
 // check in the database on top of it: a scope says what a token was issued
-// for, a role says what this person may do in this company today.
+// for, a role says what this person may do in this group today.
 //
 // The names are chosen to be server-specific, so a token minted for another
 // server can never satisfy them by accident, and they satisfy OAuth's

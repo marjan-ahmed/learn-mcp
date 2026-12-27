@@ -1,6 +1,6 @@
 // npm run eval:token
 //
-// Gets a real access token for the staging server, for the eval script, the
+// Gets a real access token for a deployed server, for the eval script, the
 // same way Claude or ChatGPT gets one: OAuth 2.1 with PKCE. It opens the
 // server's sign-in page in your browser; you sign in and approve on the
 // consent page; the server sends the code back to a tiny listener on
@@ -21,7 +21,7 @@ const PORT = 8976;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/callback`;
 const SCOPES = "openid offline_access mcp:read mcp:write";
 
-const base = (process.env.EVAL_MCP_URL ?? "https://stockroom-sales.marjan-ahmed.workers.dev/mcp").replace(/\/mcp$/, "");
+const base = (process.env.EVAL_MCP_URL ?? "http://localhost:8787/mcp").replace(/\/mcp$/, "");
 const clientId = `${base}/oauth/eval-client.json`;
 
 const b64url = (buf: Buffer) => buf.toString("base64url");
