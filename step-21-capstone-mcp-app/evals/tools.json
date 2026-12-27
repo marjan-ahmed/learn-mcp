@@ -1,0 +1,154 @@
+[
+  {
+    "name": "get_my_profile",
+    "title": "My part and subjects",
+    "description": "The signed-in person's level (SSC or HSSC), part and chosen subjects. Null until they have chosen.",
+    "inputs": [],
+    "page": null
+  },
+  {
+    "name": "set_my_profile",
+    "title": "Change my class and subjects",
+    "description": "Changes the saved part, the saved subjects, or both. Whatever is left out stays as it was. A subjects list replaces the old one.",
+    "inputs": [
+      "grade",
+      "subjects"
+    ],
+    "page": null
+  },
+  {
+    "name": "list_slos",
+    "title": "List SLOs",
+    "description": "Lists the subjects Slate has, or the SLOs (Student Learning Outcomes) of one subject with each command word, how much of it the approved book passages cover and how many practice questions there are. Start here when the SLO number isn't known.",
+    "inputs": [
+      "subject",
+      "level",
+      "grade",
+      "topic"
+    ],
+    "page": null
+  },
+  {
+    "name": "explain_slo",
+    "title": "Explain an SLO",
+    "description": "Teaches one syllabus point: for a student who wants to learn, understand, see or revise an SLO (Student Learning Outcome), given its number. Shows its command word, its depth, drawings of the structures it covers, and the textbook passages approved for it, with book, chapter and page. An SLO with no approved passage comes back as not_covered, with the nearest source AKU-EB lists.",
+    "inputs": [
+      "subject",
+      "slo",
+      "level",
+      "marks"
+    ],
+    "page": "ui://slate/slo-card-v1.html"
+  },
+  {
+    "name": "search_books",
+    "title": "Search the books",
+    "description": "Looks something up in the books: for a student's question in their own words that has no SLO number. Finds where the approved textbook passages talk about it: up to three places, each with book, chapter, PDF page, SLO numbers and a few words. It covers the person's own part (SSC or HSSC, Part I or II) of the subject, or the one given. Returns not_covered when no approved passage is close enough.",
+    "inputs": [
+      "subject",
+      "question",
+      "level",
+      "grade"
+    ],
+    "page": null
+  },
+  {
+    "name": "practice_question",
+    "title": "Get a practice question",
+    "description": "Asks one question at a time: for a student who asks for an MCQ, a CRQ, a quiz, or practice on a topic or SLO. Shows an MCQ, short CRQ or long ERQ the signed-in person hasn't answered yet, with a place to answer. It comes without the answer, which stays hidden until the person's own answer is marked.",
+    "inputs": [
+      "subject",
+      "level",
+      "topic",
+      "slo",
+      "type"
+    ],
+    "page": "ui://slate/practice-v1.html"
+  },
+  {
+    "name": "check_answer",
+    "title": "Check my answer",
+    "description": "Marks the person's own answer to a practice question, point by point with the rule behind each, and saves the mark to their progress. Only send words the person wrote. An MCQ is marked at once. A written answer takes two calls: the first returns the mark points and marking rules, the second carries the same answer with the awards and saves the marks.",
+    "inputs": [
+      "question_id",
+      "answer",
+      "awards",
+      "contradictions",
+      "off_target",
+      "traps"
+    ],
+    "page": "ui://slate/practice-v1.html"
+  },
+  {
+    "name": "mock_paper",
+    "title": "Make a mock paper",
+    "description": "Sets a whole exam with a running timer: for a student who wants a mock, a full paper, or a timed test on one topic. Builds a timed practice paper in the board's current pattern from approved questions, or a topic test when a topic is given or not every part has questions yet. The questions are Slate's own, not from the board's papers. Says which parts are missing. The answers stay hidden until the person has tried each question, and each question is marked separately.",
+    "inputs": [
+      "subject",
+      "level",
+      "grade",
+      "topic"
+    ],
+    "page": "ui://slate/mock-paper-v1.html"
+  },
+  {
+    "name": "revision_plan",
+    "title": "Plan my revision",
+    "description": "Plans the time left before an exam: for a student who gives an exam date or the weeks left, wants a study plan or timetable, or asks what to study next. Sets out a subject's examined SLOs week by week for the signed-in person: weakest and worth most first, each week sized by AKU-EB's pacing guide when it is loaded. Uses their own practice marks only.",
+    "inputs": [
+      "subject",
+      "level",
+      "grade",
+      "topic",
+      "exam_date"
+    ],
+    "page": "ui://slate/progress-v2.html"
+  },
+  {
+    "name": "my_progress",
+    "title": "My progress",
+    "description": "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades.",
+    "inputs": [
+      "subject",
+      "grade",
+      "topic"
+    ],
+    "page": "ui://slate/progress-v2.html"
+  },
+  {
+    "name": "delete_my_data",
+    "title": "Delete my study records",
+    "description": "Permanently deletes every practice attempt and mark saved for the signed-in person, and their part and subjects, so their progress starts again from nothing. It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
+    "inputs": [
+      "confirmation_token",
+      "confirm_text"
+    ],
+    "page": null
+  },
+  {
+    "name": "get_my_plan",
+    "title": "My Slate plan and calls left",
+    "description": "Shows which Slate plan the signed-in person is on (Free, Monthly or a tutor seat), how many calls they have used today, when paid time ends, and any tutor seat codes they bought. It also checks unfinished payments with Safepay, so a payment that just went through is added. It doesn't count as a call.",
+    "inputs": [],
+    "page": null
+  },
+  {
+    "name": "upgrade_plan",
+    "title": "Upgrade to a paid Slate plan",
+    "description": "Upgrades Slate itself, to Monthly (30 days) or tutor seats. This is Slate's own plan, not a ChatGPT or Claude subscription. Creates a link to a page outside the chat where the student, a parent or a tutor pays for Slate by card or Raast (JazzCash, Easypaisa or a bank app). It never takes card or account details. The plan has not changed when this returns: it changes when Safepay confirms the payment.",
+    "inputs": [
+      "plan",
+      "seats"
+    ],
+    "page": null
+  },
+  {
+    "name": "redeem_seat_code",
+    "title": "Use a tutor's seat code",
+    "description": "Uses a seat code that a tutor bought and gives the signed-in student 30 days of the paid plan, after any paid time they already have. Each code works once. The tutor doesn't see who used it, or any marks.",
+    "inputs": [
+      "code"
+    ],
+    "page": null
+  }
+]

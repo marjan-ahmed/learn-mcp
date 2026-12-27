@@ -1,78 +1,53 @@
 {
-  "version": "1",
-  "description": "Retrieval evals for step 8 semantic search. 12 questions: 6 per company (5 answerable + 1 off-topic). Each expects a specific document and line, or 'abstain'.",
-  "companies": [
-    {
-      "name": "blue-harbor",
-      "orgIdEnv": "BLUE_HARBOR_ORG_ID",
-      "questions": [
-        {
-          "id": "bh-01",
-          "question": "How many days do I have to return stock?",
-          "expected": { "document": "returns", "line": 3 }
-        },
-        {
-          "id": "bh-02",
-          "question": "What is the restocking fee for accepted returns?",
-          "expected": { "document": "returns", "line": 5 }
-        },
-        {
-          "id": "bh-03",
-          "question": "What discount does an order of 500 or more get?",
-          "expected": { "document": "discounts", "line": 4 }
-        },
-        {
-          "id": "bh-04",
-          "question": "What is the maximum discount a manager can approve on one order?",
-          "expected": { "document": "discounts", "line": 6 }
-        },
-        {
-          "id": "bh-05",
-          "question": "What is the starting credit limit for a new trade account?",
-          "expected": { "document": "credit-terms", "line": 5 }
-        },
-        {
-          "id": "bh-06",
-          "question": "What is the warranty period for electronics?",
-          "expected": "abstain"
-        }
-      ]
-    },
-    {
-      "name": "kestrel",
-      "orgIdEnv": "KESTREL_ORG_ID",
-      "questions": [
-        {
-          "id": "ke-01",
-          "question": "How many days do I have to return goods after purchase?",
-          "expected": { "document": "returns", "line": 3 }
-        },
-        {
-          "id": "ke-02",
-          "question": "Can I return an opened item?",
-          "expected": { "document": "returns", "line": 4 }
-        },
-        {
-          "id": "ke-03",
-          "question": "What discount do loyalty members get?",
-          "expected": { "document": "discounts", "line": 4 }
-        },
-        {
-          "id": "ke-04",
-          "question": "What is the maximum discount a store manager can approve on one receipt?",
-          "expected": { "document": "discounts", "line": 5 }
-        },
-        {
-          "id": "ke-05",
-          "question": "How many days do trade customers have to pay an invoice?",
-          "expected": { "document": "credit-terms", "line": 4 }
-        },
-        {
-          "id": "ke-06",
-          "question": "What is the return policy for digital products?",
-          "expected": "abstain"
-        }
-      ]
-    }
+  "subject": "chemistry",
+  "level": "ssc",
+  "grade": 10,
+  "questions": [
+    {"slo":"11.1.1","question":"Explain two general characteristics of organic compounds.","cite":[{"book":"Chemistry Grade 10","from":49,"to":50}]},
+    {"slo":"11.1.1","question":"Are most organic compounds covalent or ionic? Explain.","cite":[{"book":"Chemistry Grade 10","from":49,"to":50}]},
+    {"slo":"11.1.2","question":"Explain why carbon forms so many compounds.","cite":[{"book":"Chemistry Grade 10","from":48,"to":49}]},
+    {"slo":"11.1.2","question":"How does catenation lead to the variety of organic compounds?","cite":[{"book":"Chemistry Grade 10","from":48,"to":49}]},
+    {"slo":"11.1.3","question":"Identify three natural sources of organic compounds.","cite":[{"book":"Chemistry Grade 10","from":55,"to":57},{"book":"Chemistry Grade 10","from":49,"to":50}]},
+    {"slo":"11.1.3","question":"What is obtained when coal is heated in the absence of air?","cite":[{"book":"Chemistry Grade 10","from":55,"to":57}]},
+    {"slo":"11.1.4","question":"Identify two uses of organic compounds in daily life.","cite":[{"book":"Chemistry Grade 10","from":55,"to":57},{"book":"Chemistry Grade 10","from":47,"to":48},{"book":"Chemistry Grade 10","from":74,"to":75}]},
+    {"slo":"11.1.4","question":"How are hydrocarbons used in industry?","cite":[{"book":"Chemistry Grade 10","from":74,"to":75},{"book":"Chemistry Grade 10","from":55,"to":57}]},
+    {"slo":"11.2.1","question":"Classify organic compounds into open-chain and closed-chain compounds.","cite":[{"book":"Chemistry Grade 10","from":58,"to":60},{"book":"Chemistry Grade 10","from":69,"to":71}]},
+    {"slo":"11.2.1","question":"What makes a compound cyclic? Give an example.","cite":[{"book":"Chemistry Grade 10","from":58,"to":60},{"book":"Chemistry Grade 10","from":69,"to":71}]},
+    {"slo":"11.2.2","question":"Describe a homologous series.","cite":[{"book":"Chemistry Grade 10","from":49,"to":50},{"book":"Chemistry XII","from":79,"to":81}]},
+    {"slo":"11.2.2","question":"By what unit do neighbouring members of a homologous series differ?","cite":[{"book":"Chemistry Grade 10","from":49,"to":50},{"book":"Chemistry XII","from":79,"to":81}]},
+    {"slo":"11.2.3","question":"Define functional group.","cite":[{"book":"Chemistry Grade 10","from":60,"to":63},{"book":"Chemistry Grade 10","from":69,"to":71}]},
+    {"slo":"11.2.3","question":"What does the functional group of a compound decide?","cite":[{"book":"Chemistry Grade 10","from":60,"to":63},{"book":"Chemistry Grade 10","from":69,"to":71}]},
+    {"slo":"11.2.4","question":"Which functional group puts a compound in the alkene family, and which in the alkyne family?","cite":[{"book":"Chemistry Grade 10","from":60,"to":63},{"book":"Chemistry Grade 10","from":64,"to":66}]},
+    {"slo":"11.2.4","question":"How do aldehydes and ketones differ in their functional group?","cite":[{"book":"Chemistry Grade 10","from":63,"to":64},{"book":"Chemistry Grade 10","from":60,"to":63}]},
+    {"slo":"11.2.5","question":"Determine the functional group in CH3CH2OH.","cite":[{"book":"Chemistry Grade 10","from":60,"to":63},{"book":"Chemistry XII","from":79,"to":81}]},
+    {"slo":"11.2.5","question":"Determine the functional group in a compound that has a carbon-carbon triple bond.","cite":[{"book":"Chemistry Grade 10","from":60,"to":63},{"book":"Chemistry Grade 10","from":64,"to":66},{"book":"Chemistry XII","from":79,"to":81}]},
+    {"slo":"11.2.6","question":"Draw the structural formulae of the two compounds that share one molecular formula in the book's example.","cite":[{"book":"Chemistry Grade 10","from":50,"to":52}]},
+    {"slo":"11.2.6","question":"What is the difference between a structural formula and a condensed formula?","cite":[{"book":"Chemistry Grade 10","from":50,"to":52}]},
+    {"slo":"11.2.7","question":"Which test uses Tollen's reagent, and what does it show?","cite":[{"book":"Chemistry XII","from":207,"to":207},{"book":"Chemistry XII","from":208,"to":209},{"book":"Chemistry Grade 10","from":66,"to":69}]},
+    {"slo":"11.2.7","question":"Determine by a chemical test whether a compound is a carboxylic acid.","cite":[{"book":"Chemistry Grade 10","from":66,"to":69}]},
+    {"slo":"11.3.1","question":"Illustrate how an alkyl radical forms from an alkane.","cite":[{"book":"Chemistry Grade 10","from":57,"to":57}]},
+    {"slo":"11.3.1","question":"What is removed from an alkane to make an alkyl radical?","cite":[{"book":"Chemistry Grade 10","from":57,"to":57}]},
+    {"slo":"11.4.1","question":"Define isomerism.","cite":[{"book":"Chemistry Grade 10","from":48,"to":49},{"book":"Chemistry XII","from":124,"to":127},{"book":"Chemistry XII","from":76,"to":77}]},
+    {"slo":"11.4.1","question":"Define structural isomerism.","cite":[{"book":"Chemistry Grade 10","from":48,"to":49},{"book":"Chemistry XII","from":124,"to":127}]},
+    {"slo":"11.4.2","question":"Describe position isomerism with an example.","cite":[{"book":"Chemistry XII","from":127,"to":129}]},
+    {"slo":"11.4.2","question":"Describe chain isomerism with an example.","cite":[{"book":"Chemistry XII","from":124,"to":127}]},
+    {"slo":"11.4.3","question":"Draw the isomers of butane.","cite":[{"book":"Chemistry Grade 10","from":48,"to":49}]},
+    {"slo":"11.4.3","question":"Draw the chain isomers of pentane.","cite":[{"book":"Chemistry Grade 10","from":48,"to":49}]},
+    {"slo":"11.5.1","question":"Explain how the IUPAC name shows the number of carbon atoms.","cite":[{"book":"Chemistry Grade 10","from":53,"to":55},{"book":"Chemistry XII","from":88,"to":89},{"book":"Chemistry XII","from":89,"to":90}]},
+    {"slo":"11.5.1","question":"Explain the IUPAC rules for naming an alcohol.","cite":[{"book":"Chemistry XII","from":96,"to":98}]},
+    {"slo":"11.5.2","question":"Name the first four alkanes.","cite":[{"book":"Chemistry Grade 10","from":53,"to":55},{"book":"Chemistry XII","from":89,"to":90},{"book":"Chemistry XII","from":88,"to":89}]},
+    {"slo":"11.5.2","question":"Apply the IUPAC rules to name CH3CH2CH2OH.","cite":[{"book":"Chemistry XII","from":96,"to":98}]}
+  ],
+  "unanswerable": [
+    "Newton's second law of motion",
+    "how does photosynthesis work in the light reaction",
+    "causes of the war of independence of 1857",
+    "solve a quadratic equation by completing the square",
+    "how to write a formal letter in English",
+    "the structure of a computer's CPU",
+    "who won the cricket world cup in 1992",
+    "what is compound interest",
+    "the functions of the human kidney",
+    "rules of inheritance found by Mendel"
   ]
 }

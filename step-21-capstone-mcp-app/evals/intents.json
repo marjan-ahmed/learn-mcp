@@ -1,0 +1,16 @@
+{
+  "about": "What a student might type, and the tool whose screen should open. Tool names and screen names never appear in the words. Try the ones marked live in Claude and ChatGPT.",
+  "intents": [
+    { "say": "I don't get functional groups in chemistry, SLO 11.2.3. Teach me.", "tool": "explain_slo", "live": true },
+    { "say": "What do I need to know for 11.4.1 in chemistry if it comes for 2 marks?", "tool": "explain_slo" },
+    { "say": "Show me what the different kinds of compounds in chemistry 11.2.4 look like.", "tool": "explain_slo" },
+    { "say": "Quiz me on chemistry topic 11, one at a time.", "tool": "practice_question", "live": true },
+    { "say": "Give me something short to answer on chemistry 11.4.1.", "tool": "practice_question" },
+    { "say": "I want to sit a full chemistry exam against the clock.", "tool": "mock_paper", "live": true },
+    { "say": "My boards are close. Can I do a timed chemistry test on organic chemistry, topic 11?", "tool": "mock_paper" },
+    { "say": "How am I doing so far? Where am I losing marks?", "tool": "my_progress", "live": true },
+    { "say": "Which parts of chemistry am I weakest at?", "tool": "my_progress" },
+    { "say": "My chemistry paper is on 20 April 2027. What should I study each week?", "tool": "revision_plan", "live": true },
+    { "say": "Make me a timetable for the next month of chemistry.", "tool": "revision_plan" }
+  ]
+}
