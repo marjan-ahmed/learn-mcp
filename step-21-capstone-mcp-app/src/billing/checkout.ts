@@ -1,71 +1,55 @@
 import { env } from "cloudflare:workers";
-import { forTenant } from "../db/tenant";
-import type { TenantContext } from "../tenant";
-import { hasOpenSubscription, readCompanyPlan, type PaidPlan } from "./plans";
-import { BillingNotConfigured, stripeClient } from "./stripe";
+import { forTenant, type Self } from "../db/tenant";
+import { planRow, type PaidPlan } from "./plans";
+import { createPayment, type Method, type Payer, type StartedPayment } from "./safepay";
 
-// Makes the link where a company pays. The card is typed on Stripe's page,
-// never in the chat or on this server. Nothing here changes the plan: only the
-// signed webhook does (webhook.ts).
-//
-// The caller has already checked that the user is an admin of the company
-// (src/tools/upgrade-plan.ts); the company comes from the verified token.
+// What a student asked to buy. The price comes from the plans table and is saved
+// with the checkout, so nothing a chat or a browser sends can change it.
 
-export type CheckoutLink =
-  | { kind: "checkout"; url: string; expiresAt: string }
-  // Already paying: Stripe's customer portal changes or cancels the plan.
-  | { kind: "portal"; url: string }
-  // An enterprise company's plan is a contract, not a subscription.
-  | { kind: "contract" };
+const MAX_TRIES = 10;
 
-const LINK_SECONDS = 60 * 60;
+export type Checkout = { id: string; url: string; name: string; seats: number; amountPaisa: number; expiresAt: string };
 
-export async function createCheckoutLink(tenant: TenantContext, plan: PaidPlan): Promise<CheckoutLink> {
-  if (tenant.tier === "enterprise") return { kind: "contract" };
-  const { orgId } = tenant;
+export const payUrl = (id: string) => `${env.BETTER_AUTH_URL}/pay/${id}`;
 
-  const { company, priceId, openSessions } = await forTenant({ orgId }, async (client) => ({
-    company: await readCompanyPlan(client, orgId),
-    priceId: (await client.query<{ id: string | null }>("SELECT stripe_price_id AS id FROM plans WHERE plan = $1", [plan])).rows[0]?.id,
-    openSessions: (
-      await client.query<{ session_id: string }>(
-        "SELECT session_id FROM checkout_sessions WHERE org_id = $1 AND created_at > now() - interval '1 hour' ORDER BY created_at DESC LIMIT 5",
-        [orgId],
-      )
-    ).rows.map((r) => r.session_id),
-  }));
-
-  const stripe = stripeClient();
-  const returnTo = (result: "done" | "cancelled") => new URL(`/billing/${result}`, env.BETTER_AUTH_URL).toString();
-
-  if (company && hasOpenSubscription(company)) {
-    const portal = await stripe.billingPortal.sessions.create({ customer: company.customerId, return_url: returnTo("done") });
-    return { kind: "portal", url: portal.url };
-  }
-  if (!priceId) throw new BillingNotConfigured(`Plan ${plan} has no Stripe price: run npm run stripe:setup`);
-
-  // Close earlier links, so two admins can't each pay for a subscription.
-  // Stripe refuses for one that is already paid or expired, which is fine.
-  await Promise.all(openSessions.map((id) => stripe.checkout.sessions.expire(id).catch(() => {})));
-
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    line_items: [{ price: priceId, quantity: 1 }],
-    // A company that paid before keeps its Stripe customer and invoices.
-    ...(company ? { customer: company.customerId } : {}),
-    success_url: returnTo("done"),
-    cancel_url: returnTo("cancelled"),
-    expires_at: Math.floor(Date.now() / 1000) + LINK_SECONDS,
-    // Labels these sessions in the Stripe dashboard. No company ID and no
-    // metadata on purpose: our own record below says whose session it is.
-    integration_identifier: "stockroom_plans_qmvtxkzb",
+export async function createCheckout(who: Self, plan: PaidPlan, seats: number): Promise<Checkout> {
+  return forTenant(who, async (c) => {
+    const { name, price_paisa } = await planRow(c, plan);
+    const { rows } = await c.query<{ checkout_id: string; expires_at: Date }>(
+      "INSERT INTO checkouts (org_id, user_id, plan, seats, amount_paisa) VALUES ($1, $2, $3, $4, $5) RETURNING checkout_id, expires_at",
+      [who.orgId, who.userId, plan, seats, price_paisa * seats],
+    );
+    const { checkout_id: id, expires_at } = rows[0]!;
+    return { id, url: payUrl(id), name, seats, amountPaisa: price_paisa * seats, expiresAt: new Date(expires_at).toISOString() };
   });
-  if (!session.url) throw new Error("Stripe returned a Checkout session without a link");
+}
 
-  // Recorded BEFORE anyone sees the link. If this fails, the link is never
-  // shown, so no payment can arrive that we can't match to a company.
-  await forTenant({ orgId }, (client) =>
-    client.query("INSERT INTO checkout_sessions (org_id, session_id, plan, user_id) VALUES ($1, $2, $3, $4)", [orgId, session.id, plan, tenant.userId]),
-  );
-  return { kind: "checkout", url: session.url, expiresAt: new Date(session.expires_at * 1000).toISOString() };
+export type CheckoutState = { plan: PaidPlan; name: string; days: number; seats: number; amountPaisa: number; paid: boolean; expired: boolean; tries: number };
+
+export async function readCheckout(who: Self, id: string): Promise<CheckoutState | null> {
+  return forTenant(who, async (c) => {
+    const { rows } = await c.query<CheckoutState>(
+      `SELECT k.plan, p.name, p.days, k.seats, k.amount_paisa AS "amountPaisa", k.expires_at <= now() AS expired,
+              EXISTS (SELECT 1 FROM payments y WHERE y.checkout_id = k.checkout_id AND y.status = 'paid') AS paid,
+              (SELECT count(*)::int FROM payments y WHERE y.checkout_id = k.checkout_id) AS tries
+         FROM checkouts k JOIN plans p USING (plan) WHERE k.checkout_id = $1 AND k.org_id = $2`,
+      [id, who.orgId],
+    );
+    return rows[0] ?? null;
+  });
+}
+
+// Starts one try at paying. The try is saved before anyone can pay it.
+export async function startPayment(who: Self, id: string, checkout: CheckoutState, method: Method, payer?: Payer): Promise<StartedPayment | "closed"> {
+  if (checkout.paid || checkout.expired || checkout.tries >= MAX_TRIES) return "closed";
+  return createPayment({
+    method,
+    amountPaisa: checkout.amountPaisa,
+    reference: id,
+    returnUrl: `${payUrl(id)}?back=1`,
+    ...(payer ? { payer } : {}),
+    save: async (tracker) => {
+      await forTenant(who, (c) => c.query("INSERT INTO payments (tracker, checkout_id, org_id, user_id, method) VALUES ($1, $2, $3, $4, $5)", [tracker, id, who.orgId, who.userId, method]));
+    },
+  });
 }

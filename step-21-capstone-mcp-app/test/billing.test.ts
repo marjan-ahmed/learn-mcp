@@ -1,244 +1,368 @@
 import { env, exports } from "cloudflare:workers";
-import Stripe from "stripe";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ORG_CLAIM } from "../src/auth/claims";
+import { createCheckout } from "../src/billing/checkout";
 import { forTenant } from "../src/db/tenant";
-import { createTestUser, type TestUser } from "./auth";
-import { callTool, useToken } from "./mcp";
-import { deleteCompanies, requireDatabase, withOwner } from "./neon";
+import { createTestUser, signAccessToken, type TestUser } from "./auth";
+import { callTool, modernCall, readReply, useToken, type Args } from "./mcp";
+import { deleteRowsOf, requireDatabase, withOwner } from "./neon";
+import { deliver, eventBody, fakeSafepay, pay, payGet, safepay, sign } from "./safepay";
 
-// Step 20: paying for a plan. Neon is real; Stripe is a stand-in at the network
-// edge (the fetch calls to api.stripe.com), so the real Stripe library builds
-// every request and checks every signature, and no test reaches Stripe.
+// Step 20's billing tests, with Safepay in Stripe's place.
 
-const run = crypto.randomUUID().slice(0, 8);
-let A: TestUser;
-let memberOfA: TestUser;
-let B: TestUser;
-let prices: Record<"pro" | "team", string>;
-
-// What "Stripe" holds, and what the server asked it.
-const subscriptions = new Map<string, { status: string; price: string }>();
-let calls: { method: string; path: string; body: URLSearchParams }[] = [];
-let sessionCount = 0;
-let stripeDown = false;
-
-function fakeStripe(method: string, path: string): Response {
-  if (stripeDown) return Response.json({ error: { type: "api_error", message: "down" } }, { status: 500 });
-  if (method === "POST" && path === "/v1/checkout/sessions") {
-    const id = `cs_test_${run}_${++sessionCount}`;
-    return Response.json({ id, object: "checkout.session", url: `https://checkout.stripe.com/c/pay/${id}`, expires_at: Math.floor(Date.now() / 1000) + 3600 });
-  }
-  if (method === "POST" && path.endsWith("/expire")) return Response.json({ id: path.split("/")[4], object: "checkout.session", status: "expired" });
-  if (method === "POST" && path === "/v1/billing_portal/sessions") return Response.json({ id: "bps_1", object: "billing_portal.session", url: "https://billing.stripe.com/p/session/test" });
-  const sub = path.match(/^\/v1\/subscriptions\/(.+)$/)?.[1];
-  const found = sub ? subscriptions.get(sub) : undefined;
-  if (found) {
-    return Response.json({ id: sub, object: "subscription", customer: `cus_${sub}`, status: found.status, items: { object: "list", data: [{ id: "si_1", price: { id: found.price } }] } });
-  }
-  return Response.json({ error: { type: "invalid_request_error", code: "resource_missing", message: "No such object" } }, { status: 404 });
+const made: TestUser[] = [];
+async function student(): Promise<TestUser> {
+  const user = await createTestUser();
+  made.push(user);
+  return user;
 }
+const as = async (user: TestUser) => useToken(await signAccessToken({ sub: user.userId, [ORG_CLAIM]: user.orgId, scope: "mcp:read mcp:write" }));
+const planOf = async (user: TestUser) => {
+  await as(user);
+  return (await callTool("get_my_plan", {})).structuredContent;
+};
+const passes = (user: TestUser) => withOwner(async (c) => (await c.query("SELECT * FROM org_passes WHERE org_id = $1 ORDER BY starts_at", [user.orgId])).rows);
+const DAY = 86_400_000;
 
-beforeAll(async () => {
-  requireDatabase();
-  // Both companies start on Free: these tests are about paying.
-  A = await createTestUser("admin", undefined, "free");
-  memberOfA = await createTestUser("member", A.orgId);
-  B = await createTestUser("admin", undefined, "free");
-  // Use the sandbox's price IDs if `npm run stripe:setup` has stored them, and
-  // stand-ins (removed again below) if it hasn't, as in CI.
-  prices = await withOwner(async (o) => {
-    await o.query("UPDATE plans SET stripe_price_id = 'price_vitest_' || plan WHERE price_cents > 0 AND stripe_price_id IS NULL");
-    const { rows } = await o.query<{ plan: "pro" | "team"; id: string }>("SELECT plan, stripe_price_id AS id FROM plans WHERE price_cents > 0");
-    return Object.fromEntries(rows.map((r) => [r.plan, r.id])) as Record<"pro" | "team", string>;
-  });
-});
+// A checkout with one started payment, as the payment page makes them.
+async function started(user: TestUser, plan: "monthly" | "tutor_seats" = "monthly", seats = 1, method = "card") {
+  const checkout = await createCheckout(user, plan, seats);
+  const res = await pay(checkout.id, { method });
+  expect(res.status).toBe(200);
+  const tracker = [...safepay.trackers.keys()].pop()!;
+  return { id: checkout.id, tracker, body: (await res.json()) as { url: string | null; qr: string | null; expires_at: number | null } };
+}
+const settleAs = (tracker: string, state: string) => void (safepay.trackers.get(tracker)!.state = state);
 
-afterAll(async () => {
-  await deleteCompanies([A.orgId, B.orgId]);
-  await withOwner((o) => o.query("UPDATE plans SET stripe_price_id = NULL WHERE stripe_price_id LIKE 'price_vitest_%'"));
-});
-
+beforeAll(requireDatabase);
 beforeEach(() => {
-  calls = [];
-  stripeDown = false;
-  const realFetch = globalThis.fetch;
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const request = new Request(input as RequestInfo, init as RequestInit);
-    const url = new URL(request.url);
-    if (url.hostname !== "api.stripe.com") return realFetch(request);
-    calls.push({ method: request.method, path: url.pathname, body: new URLSearchParams(await request.text()) });
-    return fakeStripe(request.method, url.pathname);
+  vi.restoreAllMocks();
+  safepay.trackers.clear();
+  safepay.calls = [];
+  safepay.down = false;
+  safepay.raastEnabled = true;
+  fakeSafepay();
+});
+afterAll(async () => {
+  vi.restoreAllMocks();
+  await deleteRowsOf(made);
+});
+
+describe("the payment page", () => {
+  it("starts a card payment at the server's price and saves it first", async () => {
+    const user = await student();
+    const { id, tracker, body } = await started(user);
+    const url = new URL(body.url!);
+    expect(url.origin + url.pathname).toBe("https://sandbox.api.getsafepay.com/embedded/");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ environment: "sandbox", tracker, source: "hosted", redirect_url: expect.stringContaining(`/pay/${id}`) });
+    const create = safepay.calls[0]!;
+    expect(create.body).toMatchObject({ intent: "CYBERSOURCE", amount: 49900, currency: "PKR", merchant_api_key: "sec_test-merchant" });
+    expect(create.headers.get("x-sfpy-merchant-secret")).toBe("test-only-safepay-secret");
+    // The secret goes to Safepay only, never to the browser.
+    expect(JSON.stringify(body)).not.toContain("test-only-safepay-secret");
+    const rows = await withOwner(async (c) => (await c.query("SELECT method, status, org_id FROM payments WHERE tracker = $1", [tracker])).rows);
+    expect(rows).toEqual([{ method: "card", status: "open", org_id: user.orgId }]);
+  });
+
+  it("shows a Raast QR code drawn by Slate", async () => {
+    const { tracker, body } = await started(await student(), "monthly", 1, "raast");
+    expect(body.qr).toMatch(/^<svg /);
+    expect(body.expires_at).toBeGreaterThan(Date.now());
+    expect(safepay.trackers.get(tracker)!.intent).toBe("RAAST");
+    const start = safepay.calls.at(-1)!;
+    expect(start.body.payload.raast.kind).toBe("DYNAMIC_QR");
+    expect(start.headers.get("authorization")).toBe("Bearer tbt-test");
+  });
+
+  it("sends a Raast request to a mobile number and keeps the number nowhere", async () => {
+    const lines: string[] = [];
+    for (const k of ["log", "warn", "error"] as const) vi.spyOn(console, k).mockImplementation((...a) => void lines.push(a.map(String).join(" ")));
+    const user = await student();
+    const { id } = await createCheckout(user, "monthly", 1);
+    expect((await pay(id, { method: "raast_request", account: "+92 300 7654321" })).status).toBe(200);
+    expect(safepay.calls.at(-1)!.body.payload.raast).toMatchObject({ kind: "RTP", payer: { identifier_kind: "RAAST_ID", identifier: "03007654321" } });
+    const rows = await withOwner(async (c) => (await c.query("SELECT * FROM payments WHERE org_id = $1", [user.orgId])).rows);
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify([rows, lines])).not.toContain("7654321");
+    expect((await pay(id, { method: "raast_request", account: "12345" })).status).toBe(400);
+  });
+
+  it("refuses another site, a price from the browser and an unknown link", async () => {
+    const { id } = await createCheckout(await student(), "monthly", 1);
+    expect((await pay(id, { method: "card" }, "https://evil.example")).status).toBe(403);
+    expect((await pay(id, { method: "card", amount: 1 })).status).toBe(400);
+    expect((await pay(crypto.randomUUID(), { method: "card" })).status).toBe(404);
+    expect((await payGet("not-an-id")).status).toBe(404);
+    expect(safepay.calls).toEqual([]);
+  });
+
+  it("shows no name, email or account", async () => {
+    const user = await student();
+    const { id } = await createCheckout(user, "monthly", 1);
+    const html = await (await payGet(id)).text();
+    expect(html).toContain("Pay Rs 499");
+    expect(html).not.toContain(user.userId);
+    const { email } = (await env.DB.prepare("SELECT email FROM user WHERE id = ?").bind(user.userId).first<{ email: string }>())!;
+    expect(html).not.toContain(email);
+  });
+
+  it("saves nothing and says so when Safepay is down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await student();
+    const { id } = await createCheckout(user, "monthly", 1);
+    safepay.down = true;
+    expect((await pay(id, { method: "card" })).status).toBe(503);
+    expect(await withOwner(async (c) => (await c.query("SELECT 1 FROM payments WHERE org_id = $1", [user.orgId])).rowCount)).toBe(0);
+  });
+
+  it("says to use a card when Safepay hasn't switched Raast on", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await student();
+    const { id } = await createCheckout(user, "monthly", 1);
+    safepay.raastEnabled = false;
+    try {
+      const res = await pay(id, { method: "raast" });
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { message: string }).message).toContain("Pay by card");
+      expect((await pay(id, { method: "card" })).status).toBe(200);
+    } finally {
+      safepay.raastEnabled = true;
+    }
+  });
+
+  it("closes a link that is paid or an hour old", async () => {
+    const user = await student();
+    const { id, tracker } = await started(user);
+    settleAs(tracker, "TRACKER_ENDED");
+    expect(await (await payGet(`${id}/status`)).json()).toMatchObject({ paid: true });
+    expect((await pay(id, { method: "card" })).status).toBe(410);
+    const old = await createCheckout(user, "monthly", 1);
+    await withOwner((c) => c.query("UPDATE checkouts SET expires_at = now() - interval '1 minute' WHERE checkout_id = $1", [old.id]));
+    expect((await pay(old.id, { method: "card" })).status).toBe(410);
   });
 });
-afterEach(() => vi.restoreAllMocks());
 
-const T0 = Math.floor(Date.now() / 1000) - 1000;
-let eventCount = 0;
-type EventInput = { id?: string; type: string; created: number; object: Record<string, unknown>; livemode?: boolean };
-
-async function deliver(input: EventInput, options: { secret?: string; tamper?: boolean; signature?: null } = {}): Promise<{ status: number; body: any }> {
-  const payload = JSON.stringify({
-    id: input.id ?? `evt_${run}_${++eventCount}`,
-    object: "event",
-    type: input.type,
-    created: input.created,
-    livemode: input.livemode ?? false,
-    data: { object: input.object },
+describe("the webhook", () => {
+  it("refuses a missing, wrong or altered signature, and a GET", async () => {
+    const user = await student();
+    const { tracker } = await started(user);
+    settleAs(tracker, "TRACKER_ENDED");
+    const body = eventBody(tracker);
+    expect((await deliver(body, null)).status).toBe(400);
+    expect((await deliver(body, "00".repeat(64))).status).toBe(400);
+    expect((await deliver(body, await sign(body, "another secret"))).status).toBe(400);
+    // The same JSON with one more space: the raw bytes are what is signed.
+    expect((await deliver(body.replace(",", ", "), await sign(body))).status).toBe(400);
+    expect((await exports.default.fetch(new Request("http://localhost:8787/billing/safepay/webhook"))).status).toBe(405);
+    expect(await passes(user)).toEqual([]);
   });
-  const header = await Stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: options.secret ?? env.STRIPE_WEBHOOK_SECRET });
-  const res = await exports.default.fetch(
-    new Request("https://example.com/stripe/webhook", {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(options.signature === null ? {} : { "stripe-signature": header }) },
-      body: options.tamper ? payload.replace("paid", "PAID") : payload,
-    }),
-  );
-  return { status: res.status, body: await res.json() };
-}
 
-const planOf = (orgId: string) =>
-  forTenant({ orgId }, async (c) => (await c.query("SELECT plan, status, stripe_subscription_id AS sub FROM company_plans WHERE org_id = $1", [orgId])).rows[0] ?? null);
+  it("adds 30 days once, however often and however many at once it is sent", async () => {
+    const user = await student();
+    const { tracker } = await started(user);
+    settleAs(tracker, "TRACKER_ENDED");
+    const body = eventBody(tracker);
+    const outcomes = await Promise.all([1, 2, 3].map(async () => ((await (await deliver(body)).json()) as { outcome: string }).outcome));
+    expect(outcomes.sort()).toEqual(["applied", "duplicate", "duplicate"]);
+    // Another event about the same payment adds nothing either.
+    expect(await (await deliver(eventBody(tracker))).json()).toMatchObject({ outcome: "already_settled" });
+    const [pass, ...more] = await passes(user);
+    expect(more).toEqual([]);
+    expect(pass.ends_at - pass.starts_at).toBe(30 * DAY);
+    expect(await planOf(user)).toMatchObject({ plan: "monthly", all_chapters: true, calls_today: { limit: 100 } });
+  });
 
-async function startCheckout(user: TestUser, plan: "pro" | "team"): Promise<string> {
-  useToken(user.token);
-  const result = await callTool("upgrade_plan", { plan });
-  expect(result.isError, JSON.stringify(result)).toBeFalsy();
-  return (result.structuredContent as { url: string }).url.split("/").pop()!;
-}
+  it("believes Safepay's own answer and not the event", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await student();
+    const { tracker } = await started(user);
+    // Signed and says paid, but Safepay doesn't agree: ask for it again later.
+    const body = eventBody(tracker, "payment.succeeded", "evt_early-" + tracker, { state: "TRACKER_ENDED", amount: 49900 });
+    expect((await deliver(body)).status).toBe(500);
+    expect(await passes(user)).toEqual([]);
+    // The same event, sent again once Safepay shows the payment, counts.
+    settleAs(tracker, "TRACKER_ENDED");
+    expect(await (await deliver(body)).json()).toMatchObject({ outcome: "applied" });
+  });
 
-const completed = (session: string, sub: string, extra: Record<string, unknown> = {}) => ({ id: session, object: "checkout.session", subscription: sub, payment_status: "paid", ...extra });
+  it("gives nothing for a wrong amount, currency, merchant or environment", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await student();
+    for (const [change, status] of [[{ amount: 100 }, 200], [{ currency: "USD" }, 500], [{ client: "sec_someone-else" }, 500], [{ environment: "production" }, 500]] as const) {
+      const { tracker } = await started(user);
+      Object.assign(safepay.trackers.get(tracker)!, { state: "TRACKER_ENDED", ...change });
+      expect((await deliver(eventBody(tracker))).status, JSON.stringify(change)).toBe(status);
+    }
+    expect(await passes(user)).toEqual([]);
+  });
 
-describe("the Checkout link", () => {
-  it("refuses a member, and never calls Stripe", async () => {
-    useToken(memberOfA.token);
-    const result = await callTool("upgrade_plan", { plan: "pro" });
+  it("takes the student from our record, never from the event", async () => {
+    const [payer, other] = [await student(), await student()];
+    const { tracker } = await started(payer);
+    settleAs(tracker, "TRACKER_ENDED");
+    await deliver(eventBody(tracker, "payment.succeeded", undefined, { metadata: { org_id: other.orgId, order_id: "x" } }));
+    expect(await passes(payer)).toHaveLength(1);
+    expect(await passes(other)).toEqual([]);
+    expect(await (await deliver(eventBody("track_unknown"))).json()).toEqual({ received: true, outcome: "ignored" });
+  });
+
+  it("adds a second month after the first, and a refund ends what it paid for", async () => {
+    const user = await student();
+    const [first, second] = [await started(user), await started(user)];
+    for (const { tracker } of [first, second]) {
+      settleAs(tracker, "TRACKER_ENDED");
+      await deliver(eventBody(tracker));
+    }
+    const [a, b] = await passes(user);
+    expect(b.starts_at).toEqual(a.ends_at);
+    for (const { tracker } of [first, second]) {
+      settleAs(tracker, "TRACKER_REFUNDED");
+      expect(await (await deliver(eventBody(tracker, "payment.refunded"))).json()).toMatchObject({ outcome: "refunded" });
+    }
+    expect(await planOf(user)).toMatchObject({ plan: "free", paid_until: null });
+    // A late "paid" can't bring it back.
+    settleAs(first.tracker, "TRACKER_ENDED");
+    expect(await (await deliver(eventBody(first.tracker))).json()).toMatchObject({ outcome: "already_settled" });
+  });
+});
+
+describe("without a webhook", () => {
+  it("get_my_plan finds the payment by asking Safepay", async () => {
+    const user = await student();
+    const { tracker } = await started(user, "monthly", 1, "raast");
+    expect(await planOf(user)).toMatchObject({ plan: "free" });
+    settleAs(tracker, "TRACKER_ENDED");
+    expect(await planOf(user)).toMatchObject({ plan: "monthly" });
+    // And the late webhook adds no second month.
+    expect(await (await deliver(eventBody(tracker))).json()).toMatchObject({ outcome: "already_settled" });
+    expect(await passes(user)).toHaveLength(1);
+  });
+
+  it("tells the page when a Raast request was refused", async () => {
+    const { id, tracker } = await started(await student(), "monthly", 1, "raast");
+    safepay.trackers.get(tracker)!.raast = "REJECTED";
+    expect(await (await payGet(`${id}/status`)).json()).toEqual({ paid: false, failed: true });
+  });
+});
+
+describe("tutor seats", () => {
+  // A tutor who has paid for two seats.
+  async function soldSeats() {
+    const tutor = await student();
+    const { tracker } = await started(tutor, "tutor_seats", 2);
+    settleAs(tracker, "TRACKER_ENDED");
+    await deliver(eventBody(tracker));
+    const codes = await withOwner(async (c) => (await c.query<{ code: string }>("SELECT code FROM seats WHERE org_id = $1", [tutor.orgId])).rows.map((r) => r.code));
+    return { tutor, tracker, codes };
+  }
+  const redeem = async (user: TestUser, code: string) => {
+    await as(user);
+    return callTool("redeem_seat_code", { code });
+  };
+
+  it("cost Rs 499 each and leave the tutor's own plan alone", async () => {
+    const { tutor, tracker, codes } = await soldSeats();
+    expect(safepay.trackers.get(tracker)!.amount).toBe(99800);
+    const plan = await planOf(tutor);
+    expect(plan.plan).toBe("free");
+    expect(plan.seats.map((s: { code: string }) => s.code).sort()).toEqual([...codes].sort());
+  });
+
+  it("work once each, for students the tutor can't see", async () => {
+    const [{ tutor, codes }, one, two] = [await soldSeats(), await student(), await student()];
+    const code = codes[0]!;
+    expect((await redeem(one, `${code.slice(0, 6)}-${code.slice(6).toLowerCase()}`)).isError).toBeFalsy();
+    expect(await planOf(one)).toMatchObject({ plan: "tutor_seats", calls_today: { limit: 100 }, seats: [] });
+    expect((await redeem(two, code)).isError).toBe(true);
+    expect((await redeem(two, "000000000000")).isError).toBe(true);
+    expect(await passes(two)).toEqual([]);
+    const seen = JSON.stringify(await planOf(tutor));
+    expect(seen).toContain('"used"');
+    expect(seen).not.toContain(one.userId);
+  });
+
+  it("end when the payment is refunded, used or not", async () => {
+    const [{ tracker, codes }, one] = [await soldSeats(), await student()];
+    await redeem(one, codes[0]!);
+    settleAs(tracker, "TRACKER_REFUNDED");
+    await deliver(eventBody(tracker, "payment.refunded"));
+    expect(await planOf(one)).toMatchObject({ plan: "free" });
+    expect((await redeem(one, codes[1]!)).isError).toBe(true);
+  });
+});
+
+describe("upgrade_plan", () => {
+  const call = async (args: Args, elicitation?: object, extra: object = {}) => {
+    const request = modernCall("upgrade_plan", args, 1);
+    const body = (await request.json()) as any;
+    Object.assign(body.params, extra);
+    if (elicitation) body.params._meta["io.modelcontextprotocol/clientCapabilities"] = { elicitation };
+    return (await readReply(await exports.default.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(body) })))) as any;
+  };
+  const tester = async (user: TestUser) => {
+    const row = await env.DB.prepare("SELECT email FROM user WHERE id = ?").bind(user.userId).first<{ email: string }>();
+    (env as { SAFEPAY_TESTERS: string }).SAFEPAY_TESTERS = `someone@example.com, ${row!.email.toUpperCase()}`;
+    await as(user);
+  };
+
+  it("in the sandbox, is open only to the chosen accounts", async () => {
+    await as(await student());
+    const { result } = await call({ plan: "monthly" });
     expect(result.isError).toBe(true);
-    expect(result.content[0]!.text).toMatch(/403 Forbidden: only company admins/);
-    expect(calls).toEqual([]);
+    expect(result.content[0].text).toMatch(/isn't open to this account/);
   });
 
-  it("is made for the plan's price, recorded against the admin's company, and changes no plan", async () => {
-    const session = await startCheckout(A, "pro");
-    const body = calls.find((c) => c.path === "/v1/checkout/sessions")!.body;
-    expect(body.get("mode")).toBe("subscription");
-    expect(body.get("line_items[0][price]")).toBe(prices.pro);
-    // Nothing in the session names the company: our own record does.
-    expect(body.toString()).not.toContain(A.orgId);
-    expect([...body.keys()].some((k) => k.startsWith("metadata") || k === "client_reference_id" || k.startsWith("payment_method_types"))).toBe(false);
-
-    const sql = "SELECT session_id, user_id, plan FROM checkout_sessions WHERE session_id = $1";
-    expect((await forTenant({ orgId: A.orgId }, (c) => c.query(sql, [session]))).rows).toEqual([{ session_id: session, user_id: A.userId, plan: "pro" }]);
-    // Row-level security hides the record from another company.
-    expect((await forTenant({ orgId: B.orgId }, (c) => c.query(sql, [session]))).rows).toEqual([]);
-    expect(await planOf(A.orgId)).toBeNull();
+  it("gives a plain link and says the plan has not changed", async () => {
+    const user = await student();
+    await tester(user);
+    const { result } = await call({ plan: "tutor_seats", seats: 3 });
+    expect(result.structuredContent).toMatchObject({ status: "awaiting_payment", seats: 3, amount_rupees: 1497, url: expect.stringMatching(/^http:\/\/localhost:8787\/pay\//) });
+    expect(result.content[0].text).toMatch(/has NOT changed yet/);
+    expect(await planOf(user)).toMatchObject({ plan: "free" });
   });
 
-  it("closes the company's earlier link when a new one is made", async () => {
-    const first = await startCheckout(A, "pro");
-    await startCheckout(A, "team");
-    expect(calls.map((c) => c.path)).toContain(`/v1/checkout/sessions/${first}/expire`);
-  });
+  it("opens the page through a URL question, and reports paid only when Safepay does", async () => {
+    const user = await student();
+    await tester(user);
+    const URL_CLIENT = { url: {} };
+    const first = await call({ plan: "monthly" }, URL_CLIENT);
+    const ask = first.result.inputRequests.pay;
+    expect(ask.params).toMatchObject({ mode: "url" });
+    expect(ask.params.requestedSchema).toBeUndefined();
+    const retry = (action: string, args: Args = { plan: "monthly" }) => call(args, URL_CLIENT, { requestState: first.result.requestState, inputResponses: { pay: { action } } });
 
-  it("gives a clear error when Stripe is down, and records nothing", async () => {
-    stripeDown = true;
-    useToken(B.token);
-    const result = await callTool("upgrade_plan", { plan: "pro" });
-    expect(result.isError).toBe(true);
-    expect(result.content[0]!.text).toMatch(/Nothing was charged/);
-    expect((await forTenant({ orgId: B.orgId }, (c) => c.query("SELECT 1 FROM checkout_sessions WHERE org_id = $1", [B.orgId]))).rows).toEqual([]);
-  });
-});
+    expect((await retry("decline")).result.structuredContent).toMatchObject({ status: "declined" });
+    expect((await retry("accept")).result.structuredContent).toMatchObject({ status: "page_opened" });
+    expect((await retry("accept", { plan: "tutor_seats" })).result.isError).toBe(true);
 
-describe("the webhook's signature", () => {
-  const event: EventInput = { type: "checkout.session.completed", created: T0, object: completed("cs_unknown", "sub_unknown") };
+    const id = ask.params.url.split("/pay/")[1];
+    await pay(id, { method: "card" });
+    settleAs([...safepay.trackers.keys()].pop()!, "TRACKER_ENDED");
+    expect((await retry("accept")).result.structuredContent).toMatchObject({ status: "paid" });
 
-  it("refuses a missing, wrong or altered signature, a live-mode event and a GET", async () => {
-    expect((await deliver(event, { signature: null })).status).toBe(400);
-    expect((await deliver(event, { secret: "whsec_someone_else" })).status).toBe(400);
-    expect((await deliver(event, { tamper: true })).status).toBe(400);
-    expect((await deliver({ ...event, livemode: true })).status).toBe(400);
-    expect((await exports.default.fetch(new Request("https://example.com/stripe/webhook"))).status).toBe(405);
-  });
-
-  it("ignores a signed event for a session this server never made", async () => {
-    expect(await deliver(event)).toMatchObject({ status: 200, body: { outcome: "ignored" } });
+    // Sealed to this student.
+    await as(await student());
+    expect((await retry("accept")).error).toMatchObject({ code: -32602 });
   });
 });
 
-describe("changing the plan", () => {
-  const sub = `sub_${run}_a`;
-
-  it("follows the stored record, not the metadata, and handles a repeat once", async () => {
-    const session = await startCheckout(A, "pro");
-    subscriptions.set(sub, { status: "active", price: prices.pro });
-    const event: EventInput = {
-      id: `evt_${run}_paid`,
-      type: "checkout.session.completed",
-      created: T0 + 10,
-      object: completed(session, sub, { metadata: { org_id: B.orgId }, client_reference_id: B.orgId }),
-    };
-    // Two copies at the same moment: the company's lock lets one through.
-    const outcomes = (await Promise.all([deliver(event), deliver(event)])).map((r) => r.body.outcome).sort();
-    expect(outcomes).toEqual(["applied", "duplicate"]);
-    expect(await planOf(A.orgId)).toEqual({ plan: "pro", status: "active", sub });
-    expect(await planOf(B.orgId)).toBeNull();
-
-    const audit = await forTenant({ orgId: A.orgId }, (c) => c.query("SELECT actor, code FROM audit_log WHERE org_id = $1 AND request_id = $2 ORDER BY code", [A.orgId, event.id]));
-    expect(audit.rows).toEqual([
-      { actor: "service:stripe-webhook", code: "duplicate" },
-      { actor: "service:stripe-webhook", code: "plan_pro" },
-    ]);
-  });
-
-  it("sends a company that already pays to the customer portal, not a second Checkout", async () => {
-    useToken(A.token);
-    const result = await callTool("upgrade_plan", { plan: "team" });
-    expect(result.structuredContent).toMatchObject({ status: "manage_existing_subscription", url: "https://billing.stripe.com/p/session/test" });
-    expect(calls.map((c) => c.path)).toEqual(["/v1/billing_portal/sessions"]);
-  });
-
-  it("keeps nothing from a failed delivery, so Stripe's retry works", async () => {
-    subscriptions.set(sub, { status: "active", price: prices.team });
-    const event: EventInput = { id: `evt_${run}_retry`, type: "customer.subscription.updated", created: T0 + 20, object: { id: sub } };
-    stripeDown = true;
-    expect((await deliver(event)).status).toBe(500);
-    expect((await planOf(A.orgId))!.plan).toBe("pro");
-    stripeDown = false;
-    expect((await deliver(event)).body.outcome).toBe("applied");
-    expect((await planOf(A.orgId))!.plan).toBe("team");
-  });
-
-  it("keeps the plan while Stripe retries a failed card", async () => {
-    subscriptions.set(sub, { status: "past_due", price: prices.team });
-    await deliver({ type: "customer.subscription.updated", created: T0 + 30, object: { id: sub } });
-    expect(await planOf(A.orgId)).toMatchObject({ plan: "team", status: "past_due" });
-  });
-
-  it("goes back to Free on a cancellation, and an older event can't undo that", async () => {
-    subscriptions.set(sub, { status: "canceled", price: prices.team });
-    expect((await deliver({ type: "customer.subscription.deleted", created: T0 + 50, object: { id: sub } })).body.outcome).toBe("applied");
-    // Even if Stripe would now say "active", the older event isn't looked at.
-    subscriptions.set(sub, { status: "active", price: prices.team });
-    expect((await deliver({ type: "customer.subscription.updated", created: T0 + 40, object: { id: sub } })).body.outcome).toBe("stale");
-    expect(await planOf(A.orgId)).toMatchObject({ plan: "free", status: "canceled" });
-  });
-
-  it("waits for the money when the payment method is slow", async () => {
-    const session = await startCheckout(B, "pro");
-    const slow = `sub_${run}_b`;
-    subscriptions.set(slow, { status: "active", price: prices.pro });
-    const pending = await deliver({ type: "checkout.session.completed", created: T0 + 10, object: completed(session, slow, { payment_status: "unpaid" }) });
-    expect(pending.body.outcome).toBe("unpaid");
-    expect(await planOf(B.orgId)).toBeNull();
-    await deliver({ type: "checkout.session.async_payment_succeeded", created: T0 + 60, object: completed(session, slow) });
-    expect(await planOf(B.orgId)).toMatchObject({ plan: "pro" });
-  });
-});
-
-describe("what the connector role may do", () => {
-  it("can't edit the plans, or a record of a session or event", async () => {
-    for (const sql of ["UPDATE plans SET monthly_calls = 1", "UPDATE checkout_sessions SET org_id = org_id", "DELETE FROM stripe_events", "DELETE FROM company_plans"]) {
-      await expect(forTenant({ orgId: A.orgId }, (c) => c.query(sql)), sql).rejects.toThrow(/permission denied/);
+describe("what the server's own database role may do", () => {
+  it("can't edit a plan, a pass, a price or an event, or see another student's", async () => {
+    const [ann, ben] = [await student(), await student()];
+    const { tracker } = await started(ann);
+    for (const sql of [
+      "UPDATE plans SET price_paisa = 1",
+      "UPDATE org_passes SET ends_at = now() + interval '9 years'",
+      "UPDATE checkouts SET amount_paisa = 1",
+      "DELETE FROM payment_events",
+      "DELETE FROM org_passes",
+    ]) {
+      await expect(forTenant(ann, (c) => c.query(sql)), sql).rejects.toMatchObject({ code: "42501" });
+    }
+    await expect(forTenant(ben, (c) => c.query("SELECT undo_payment($1)", [tracker]))).rejects.toThrow();
+    await expect(forTenant(ben, (c) => c.query("SELECT add_pass($1, 'monthly', 'manual', 'x')", [ann.orgId]))).rejects.toMatchObject({ code: "42501" });
+    for (const table of ["checkouts", "payments", "payment_events", "org_passes", "seats"]) {
+      expect((await forTenant(ben, (c) => c.query(`SELECT 1 FROM ${table} WHERE org_id = $1`, [ann.orgId]))).rowCount, table).toBe(0);
     }
   });
 });
