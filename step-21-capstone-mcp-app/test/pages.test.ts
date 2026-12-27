@@ -52,48 +52,17 @@ describe("page scripts", () => {
 });
 
 describe("the consent page", () => {
-  async function signUp(): Promise<{ cookie: string; orgName: string }> {
-    const email = `consent-${crypto.randomUUID().slice(0, 8)}@example.com`;
-    const res = await exports.default.fetch(
-      new Request(new URL("/api/auth/sign-up/email", ORIGIN), {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: ORIGIN, "cf-connecting-ip": `198.51.100.${Math.floor(Math.random() * 250) + 1}` },
-        body: JSON.stringify({ email, password: "correct-horse-battery", name: "Casey <b>Consent</b>" }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    const cookie = res.headers.getSetCookie().map((line) => line.split(";")[0]).join("; ");
-    const { user } = (await res.json()) as { user: { id: string } };
-    const org = await env.DB.prepare(
-      "SELECT o.name FROM organization o JOIN member m ON m.organizationId = o.id WHERE m.userId = ?",
-    ).bind(user.id).first<{ name: string }>();
-    return { cookie, orgName: org!.name };
-  }
-
-  it("names the company the app will act in, escaped", async () => {
-    const { cookie, orgName } = await signUp();
-    const html = await get("/consent", cookie);
-    const escaped = orgName.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
-    expect(html).toContain(`inside <b>${escaped}</b>`);
-    // A name with markup in it is shown as text, never as HTML.
-    expect(html).not.toContain("<b>Consent</b>");
+  it("says the app reaches only the person's own study space", async () => {
+    expect(await get("/consent")).toContain("only your own study space");
   });
+});
 
-  it("falls back to 'your company' when nobody is signed in", async () => {
-    expect(await get("/consent")).toContain("inside your company");
-  });
-
-  it("keeps each permission's label and detail apart for screen readers and copied text", async () => {
-    const html = await get("/consent");
-    expect(html).toContain(`<b>Read your company's sales</b><span><span class="sr">: </span>customers, products, orders and summaries</span>`);
-    expect(html).toContain("Record new orders");
-  });
-
-  it("tells the user the app can start reports and show the plan, without a checkout on the page", async () => {
-    const html = await get("/consent");
-    expect(html).toContain("Start reports and imports");
-    expect(html).toContain("Show your plan and usage");
-    // Paying happens on Stripe's own page, never here.
-    expect(html).not.toMatch(/card number|checkout\.stripe\.com|<input/i);
+describe("the sign-in page", () => {
+  it("offers Google, and email with a password", async () => {
+    const html = await get("/sign-in");
+    expect(html).toContain("Continue with Google");
+    expect(html).toMatch(/type="password"/);
+    // For every subject, not one.
+    expect(html).toContain("your AKU-EB subjects");
   });
 });
