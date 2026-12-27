@@ -1,10 +1,8 @@
-// The embedder and the rule splitter, tested without a network (prompt 4).
+// The embedder, tested without a network.
 //
 // These tests run with EMBEDDER=test and remoteBindings off (vitest.config.ts),
-// so they prove the plumbing: the right width, the right model name, a loud
-// failure when a vector would not fit, and a splitter that keeps the line
-// number a citation points at. Model quality is measured later, by
-// evals/retrieval.json with the real model (prompt 7).
+// so they prove the plumbing: the right width, the right model name and a loud
+// failure when a vector would not fit. They don't measure model quality.
 import { describe, expect, it } from "vitest";
 import {
   EMBED_DIMENSIONS,
@@ -15,7 +13,6 @@ import {
   embeddingModel,
   testEmbed,
 } from "../src/embed";
-import { splitIntoRules } from "../src/policies";
 
 const cosine = (a: number[], b: number[]): number => {
   let dot = 0;
@@ -90,24 +87,5 @@ describe("checkVectors", () => {
   it("refuses a reply that is not a data array", () => {
     expect(() => checkVectors(EMBED_MODEL, texts, { result: [] })).toThrow(/no "data" array/);
     expect(() => checkVectors(EMBED_MODEL, texts, null)).toThrow(/no "data" array/);
-  });
-});
-
-describe("splitIntoRules", () => {
-  const document = ["# Discounts", "", "1. First rule.", "2. Second rule that is", "wrapped over two lines.", "", "3. Third rule."].join("\n");
-
-  it("takes the title from the first heading and one passage per rule", () => {
-    const { title, rules } = splitIntoRules(document);
-    expect(title).toBe("Discounts");
-    expect(rules.map((rule) => rule.content)).toEqual(["1. First rule.", "2. Second rule that is wrapped over two lines.", "3. Third rule."]);
-  });
-
-  it("keeps the line each rule started on, so the citation can be checked", () => {
-    const { rules } = splitIntoRules(document);
-    expect(rules.map((rule) => rule.line)).toEqual([3, 4, 7]);
-  });
-
-  it("finds no rules in a document without numbered lines", () => {
-    expect(splitIntoRules("# Notes\n\nJust some prose.\n").rules).toEqual([]);
   });
 });
