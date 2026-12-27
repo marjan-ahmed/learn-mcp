@@ -1,0 +1,176 @@
+{
+  "syllabus": "2025",
+  "topics": [
+    {
+      "number": 11,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Organic Compounds",
+          "slos": [
+            {
+              "code": "11.1.1",
+              "text": "The general features that organic compounds share.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.1.2",
+              "text": "Why organic compounds are so numerous and so varied.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.1.3",
+              "text": "Where organic compounds come from.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.1.4",
+              "text": "How organic compounds are used in everyday life.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Classification of Organic Compounds",
+          "slos": [
+            {
+              "code": "11.2.1",
+              "text": "Sort organic compounds into open-chain and ring compounds, with examples.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.2.2",
+              "text": "What a homologous series is and what its members have in common.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.2.3",
+              "text": "The meaning of functional group.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.2.4",
+              "text": "Put compounds into families by their functional group.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "Alkanes, alkenes, alkynes, alkyl halides, alcohols, amines, ethers, aldehydes, ketones, carboxylic acids, acid amides, esters and nitro compounds.",
+              "examined": true
+            },
+            {
+              "code": "11.2.5",
+              "text": "Find the functional group of a molecule from its formula or systematic name.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "The families in 11.2.4, up to seven carbon atoms; structural, condensed and skeletal formulae.",
+              "examined": true
+            },
+            {
+              "code": "11.2.6",
+              "text": "Draw the formulae of simple organic compounds.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "Structural, condensed, skeletal and molecular formulae of alkanes, alkenes, alkynes, alcohols and carboxylic acids, up to seven carbon atoms.",
+              "examined": true
+            },
+            {
+              "code": "11.2.7",
+              "text": "Tell carboxylic acids, phenols, aldehydes and ketones apart by chemical tests.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "Sodium bicarbonate, ferric chloride, Tollen's, Fehling's and sodium nitroprusside tests.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Alkyl Group",
+          "slos": [
+            {
+              "code": "11.3.1",
+              "text": "Show how an alkyl group forms when an alkane loses a hydrogen atom.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Up to five carbon atoms.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Isomerism",
+          "slos": [
+            {
+              "code": "11.4.1",
+              "text": "The meanings of isomerism and structural isomerism.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.4.2",
+              "text": "The kinds of structural isomerism, with examples.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "Chain, position and functional group isomerism.",
+              "examined": true
+            },
+            {
+              "code": "11.4.3",
+              "text": "Draw the possible chain isomers of an alkane.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "Up to five carbon atoms.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Nomenclature",
+          "slos": [
+            {
+              "code": "11.5.1",
+              "text": "How the IUPAC rules name organic compounds.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "11.5.2",
+              "text": "Name compounds using the IUPAC rules.",
+              "command_word": "apply",
+              "level": "apply",
+              "depth_note": "Alkanes, alkenes, alkynes, alcohols and carboxylic acids, up to seven carbon atoms.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
