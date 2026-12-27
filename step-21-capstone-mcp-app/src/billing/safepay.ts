@@ -25,10 +25,13 @@ export function paymentsReady(): boolean {
   return Boolean(env.SAFEPAY_API_KEY && env.SAFEPAY_SECRET_KEY && env.SAFEPAY_WEBHOOK_SECRET);
 }
 
-// Anyone can look up Safepay's test cards, so in the sandbox only these emails
-// may pay. Otherwise a paid plan would be free to whoever read the docs.
+// A demo choice: true lets every account pay in the sandbox, so anyone with a
+// public Safepay test card gets the paid plan without paying anything. Set it to
+// false to keep the sandbox to the SAFEPAY_TESTERS emails. It changes nothing
+// once the sandbox lines above point at the live service.
+const SANDBOX_OPEN_TO_ALL = true;
 export function mayPay(email: string): boolean {
-  if (!TEST_MODE) return true;
+  if (!TEST_MODE || SANDBOX_OPEN_TO_ALL) return true;
   const testers = (env.SAFEPAY_TESTERS ?? "").toLowerCase().split(",").map((e) => e.trim());
   return testers.includes(email.trim().toLowerCase());
 }

@@ -305,11 +305,10 @@ describe("upgrade_plan", () => {
     await as(user);
   };
 
-  it("in the sandbox, is open only to the chosen accounts", async () => {
+  it("in the sandbox, is open to every account while the demo switch is on", async () => {
     await as(await student());
     const { result } = await call({ plan: "monthly" });
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(/isn't open to this account/);
+    expect(result.structuredContent).toMatchObject({ status: "awaiting_payment" });
   });
 
   it("gives a plain link and says the plan has not changed", async () => {
