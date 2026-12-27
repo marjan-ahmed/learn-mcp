@@ -10,7 +10,7 @@ import { authHeader, readReply } from "./mcp";
 // tool or speaks to the model or the user. Routing is done by the tool's name, its
 // schema and a plain statement of what it does, not by telling the model what to call.
 type Schema = { description?: string; properties?: Record<string, Schema>; items?: Schema; anyOf?: Schema[]; oneOf?: Schema[]; allOf?: Schema[] };
-type Tool = { name: string; description?: string; inputSchema?: Schema; outputSchema?: Schema };
+type Tool = { name: string; title?: string; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } }; description?: string; inputSchema?: Schema; outputSchema?: Schema };
 
 async function listTools(): Promise<Tool[]> {
   const res = await exports.default.fetch(
@@ -57,7 +57,7 @@ const INSTRUCTION = /\b(tell the user|ask the user|tell them|ask them|you (must|
 describe("tool descriptions in the directory", () => {
   it("lists every tool with a description, and none of them names another tool or instructs the model", async () => {
     const tools = await listTools();
-    expect(tools.length).toBeGreaterThanOrEqual(31);
+    expect(tools.length).toBeGreaterThanOrEqual(2);
     const names = tools.map((t) => t.name);
     const problems: string[] = [];
     for (const tool of tools) {
@@ -74,5 +74,14 @@ describe("tool descriptions in the directory", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  // The intent eval (scripts/intent-eval.ts) reads this file. After changing a
+  // description, run this test with -u and then npm run eval:intents.
+  it("are the ones the intent eval was run on", async () => {
+    const seen = (await listTools())
+      .filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true)
+      .map((t) => ({ name: t.name, title: t.title, description: t.description, inputs: Object.keys(t.inputSchema?.properties ?? {}), page: t._meta?.ui?.resourceUri ?? null }));
+    await expect(`${JSON.stringify(seen, null, 2)}\n`).toMatchFileSnapshot("../evals/tools.json");
   });
 });

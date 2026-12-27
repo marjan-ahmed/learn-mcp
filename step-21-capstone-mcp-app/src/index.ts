@@ -3,36 +3,24 @@ import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import type { JWTPayload } from "jose";
 import { getAuth } from "./auth";
-import { acceptInvitationPage } from "./auth/accept-invitation";
 import { consentPage, signInPage } from "./auth/pages";
-import { selectCompanyPage } from "./auth/select-company";
+import { ICON_PATH, SITE_URL, iconResponse } from "./auth/layout";
+import { fontResponse } from "./auth/fonts";
 import { CHALLENGE_SCOPES, scopesFromClaims } from "./auth/scopes";
-import { billingCancelledPage, billingDonePage } from "./billing/pages";
-import { stripeWebhook } from "./billing/webhook";
-import { handleEventsQueue } from "./events/consumer";
 import { EVAL_CLIENT_PATH, evalClientDocument } from "./auth/eval-client";
-import { runOutboxRelay } from "./events/relay";
-import { handleImportQueue } from "./imports/consumer";
+import { payRoute } from "./billing/page";
+import { safepayWebhook } from "./billing/webhook";
+import { PROFILE_FIELDS, profileRoute } from "./profile-web";
 import { createServer } from "./server";
 import { resolveTenant } from "./tenant";
-import { withSpan } from "./observability";
-
-// A Durable Object class must be exported from the Worker's entry file, so
-// Cloudflare can create instances of it.
-export { UserState } from "./state/user-state";
-// Step 13: the report Workflow lives in this Worker too (cloudflare.config.ts, exports).
-export { SalesReportWorkflow } from "./reports/workflow";
-// Step 15: one object per company with its event subscriptions.
-export { CompanyEvents } from "./events/company-events";
-export { CompanyUsage } from "./billing/usage";
 
 // Created once, when the Worker starts. The handler itself holds no request
 // data: for each request it calls createServer() to get a fresh MCP server.
 // It answers only at /mcp (its default route) and returns 404 elsewhere.
 const mcpHandler = createMcpHandler(createServer, { route: "/mcp" });
 
-// Step 16: the most a /mcp request body may be (see the check in fetch below).
-const MAX_MCP_BODY_BYTES = 1_000_000;
+// The most a /mcp request body may be (see the check in fetch below).
+const MAX_MCP_BODY_BYTES = 100_000;
 
 // The MCP endpoint, behind a token. requireMcpAuth checks the bearer token's
 // signature (against our own JWKS), issuer, audience (this server's /mcp URL,
@@ -40,7 +28,7 @@ const MAX_MCP_BODY_BYTES = 1_000_000;
 // a bad one it answers 401 with
 //   WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"
 // which is how Claude and ChatGPT find our sign-in. The challenge also names
-// the scopes this server's tools ask for (step 16), so a client asks for them
+// the scopes this server's tools ask for, so a client asks for them
 // up front instead of meeting the first one at a 403.
 
 // The client the token was issued to (RFC 8707 puts it in client_id, RFC 9068
@@ -91,19 +79,18 @@ function protectedMcp(ctx: ExecutionContext) {
   return requireMcpAuth(
     getAuth(),
     async (request, claims) => {
-      // Resolve the whole tenant context once: company, user, role (re-read
-      // from the membership table on this request), tier and the binding that
-      // reaches the company's database, plus an ID that ties every log line of
-      // this request together.
+      // Resolve the whole tenant context once: org, user and role (re-read from
+      // the member table on this request), plus an ID that ties every log line
+      // of this request together.
       const tenant = await resolveTenant(claims, request.headers.get("cf-ray") ?? "");
       if ("status" in tenant) {
-        // A real token, but this user may not use this company (any more).
+        // A real token, but this user may not use this org (any more).
         return Response.json({ jsonrpc: "2.0", error: { code: -32003, message: tenant.message }, id: null }, { status: tenant.status });
       }
       // The handler hands ctx.props to getMcpAuthContext(), so every tool,
       // resource and prompt handler of this request can call getTenant().
       // ctx.auth is the second thing it hands over: the verified token's
-      // scopes, which the per-tool requireScopes check reads (step 16).
+      // scopes, which the per-tool requireScopes check reads.
       const ctxWithTenant = {
         waitUntil: (promise: Promise<unknown>) => ctx.waitUntil(promise),
         passThroughOnException: () => ctx.passThroughOnException(),
@@ -119,6 +106,8 @@ function protectedMcp(ctx: ExecutionContext) {
   );
 }
 
+const WEBSITE_PATHS = new Set(["/", "/docs", "/privacy", "/terms", "/support"]);
+
 export default {
   // The types are written out: cloudflare.config.ts reads this file's exports to
   // build the Env type, so TypeScript can't infer them from Env itself.
@@ -133,28 +122,29 @@ export default {
       return getAuth().handler(request);
     }
 
-    // The pages Better Auth sends the browser to during sign-in, the company
-    // picker for a person in several companies, and the invitation page.
-    if (pathname === "/sign-in" && request.method === "GET") return signInPage();
-    if (pathname === "/consent" && request.method === "GET") return consentPage(request);
-    if (pathname === "/select-company" && request.method === "GET") return selectCompanyPage(request);
-    // GET shows the invitation; POST is the confirmed join.
-    if (pathname === "/accept-invitation") return acceptInvitationPage(request);
-    // Step 17: the eval script's client document (src/auth/eval-client.ts).
-    if (pathname === EVAL_CLIENT_PATH && request.method === "GET") return evalClientDocument(env.BETTER_AUTH_URL);
+    // The website is on Cloudflare Pages. Its old addresses here lead to it.
+    if (request.method === "GET") {
+      if (WEBSITE_PATHS.has(pathname)) return Response.redirect(`${SITE_URL}${pathname}`, 302);
+      if (pathname === ICON_PATH) return iconResponse();
+      if (pathname.startsWith("/fonts/")) return fontResponse(pathname);
+    }
 
-    // Step 20: Stripe reports payments here (its signature is the only proof of
-    // who is calling), and sends the browser to one of these pages afterwards.
-    if (pathname === "/stripe/webhook") return stripeWebhook(request);
-    if (pathname === "/billing/done" && request.method === "GET") return billingDonePage();
-    if (pathname === "/billing/cancelled" && request.method === "GET") return billingCancelledPage();
+    // The pages Better Auth sends the browser to during sign-in.
+    if (pathname === "/sign-in" && request.method === "GET") return signInPage();
+    if (pathname === "/consent" && request.method === "GET") return consentPage(PROFILE_FIELDS);
+    if (pathname === "/api/profile" && (request.method === "GET" || request.method === "POST")) return profileRoute(request, env.BETTER_AUTH_URL);
+    // Paying, outside the chat. Neither route has a signed-in person: the link
+    // holds an ID nobody can guess, and the webhook is signed by Safepay.
+    if (pathname === "/billing/safepay/webhook") return safepayWebhook(request);
+    if (pathname.startsWith("/pay/")) return payRoute(request);
+    // The eval script's client document (src/auth/eval-client.ts).
+    if (pathname === EVAL_CLIENT_PATH && request.method === "GET") return evalClientDocument(env.BETTER_AUTH_URL);
 
     if (pathname === "/mcp") {
       // CORS preflights carry no token by design, so they skip the check.
       if (request.method === "OPTIONS") return mcpHandler(request, env, ctx);
-      // Step 16 (SECURITY.md R8): refuse an oversized body before anything
-      // reads it, token check included. The largest real call (a 200 KB CSV,
-      // JSON-escaped) fits easily.
+      // Refuse an oversized body before anything
+      // reads it, token check included. No real call comes close.
       const length = Number(request.headers.get("content-length") ?? "0");
       if (length > MAX_MCP_BODY_BYTES) {
         return Response.json(
@@ -166,27 +156,5 @@ export default {
     }
 
     return new Response("Not Found", { status: 404 });
-  },
-
-  // Step 12: Cloudflare calls this with batches from the order-imports queue and
-  // from its dead-letter queue (cloudflare.config.ts, triggers). The same Worker
-  // that serves /mcp consumes, so the consumer shares the tenant module and RLS.
-  // Step 15 adds the events queue and its dead-letter queue: each batch comes
-  // from one queue, so route by its name.
-  async queue(batch: MessageBatch<unknown>): Promise<void> {
-    // Step 17: one span per batch, named by queue, with its size.
-    await withSpan("queue.consume", { "queue.name": batch.queue, "queue.messages": batch.messages.length }, async () => {
-      if (/-events(-dlq)?$/.test(batch.queue)) {
-        await handleEventsQueue(batch);
-      } else {
-        await handleImportQueue(batch);
-      }
-    });
-  },
-
-  // Step 15: the cron trigger (every hour) runs the outbox relay, which
-  // re-sends events whose publish after the commit failed.
-  async scheduled(_controller: ScheduledController, _env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runOutboxRelay());
   },
 } satisfies ExportedHandler<Env>;

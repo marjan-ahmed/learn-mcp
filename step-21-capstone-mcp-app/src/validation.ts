@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Step 16 (risk R8 in SECURITY.md): shared rules for free text a tool accepts.
+// Shared rules for free text a tool accepts.
 //
 // Every other input is already an enum, a bounded number, a date, a UUID or an
 // email. Free text is the one place a caller can send anything, so it gets the

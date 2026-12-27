@@ -115,40 +115,11 @@ export async function rpc(method: string, params: Args, name?: string): Promise<
   return readReply(await exports.default.fetch(modernRequest(method, params, name))) as Promise<{ result?: any; error?: any }>;
 }
 
-// Like modernRequest, but the client declares the Tasks extension
-// (io.modelcontextprotocol/tasks), so a server may answer with a task.
-export function taskRequest(method: string, params: Args, name?: string, withTasks = true): Request {
-  const headers: Record<string, string> = { ...baseHeaders, "mcp-protocol-version": "2026-07-28", "mcp-method": method };
-  if (name) headers["mcp-name"] = name;
-  return new Request("https://example.com/mcp", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: nextId++,
-      method,
-      params: {
-        ...params,
-        _meta: {
-          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-          "io.modelcontextprotocol/clientCapabilities": withTasks ? { extensions: { "io.modelcontextprotocol/tasks": {} } } : {},
-          "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "1" },
-        },
-      },
-    }),
-  });
-}
-
-// `any` on purpose, as in rpc().
-export async function taskRpc(method: string, params: Args, name?: string, withTasks = true): Promise<{ result?: any; error?: any }> {
-  return readReply(await exports.default.fetch(taskRequest(method, params, name, withTasks))) as Promise<{ result?: any; error?: any }>;
-}
-
-// Step 16: the destructive tools ask for a confirmation first (src/confirm.ts).
+// The destructive tools ask for a confirmation first (src/confirm.ts).
 // With no elicitation declared, the first call changes nothing and returns a
 // confirmation_token and the word the person must type. This helper plays the
 // person who agrees: it sends the same arguments again with the token and the
-// word. Any other first answer (a 403, "not a member", no draft) comes back as
+// word. Any other first answer (a 403, "not in this group") comes back as
 // it is. test/confirm.test.ts covers every way a confirmation is refused.
 export function confirmationOf(result: ToolResult): { token: string; word: string } | undefined {
   const text = result.content[0]?.text ?? "";

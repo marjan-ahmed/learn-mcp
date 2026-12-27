@@ -11,8 +11,7 @@ export function toolError(text: string): ToolError {
 
 // What may go into a log about a database error: never row data (book
 // lesson 19.10). A Postgres error carries the failing row in `detail`
-// ("Failing row contains (org_..., 406, 2, 0, 12.50)", "Key (org_id,
-// customer_id)=(org_..., 1) already exists"), the statement's context in
+// ("Failing row contains (org_..., user_..., ...)"), the statement's context in
 // `where`, and some messages quote a value ('invalid input syntax for type
 // integer: "abc"'). So for an error from Postgres (one with a five-character
 // SQLSTATE code) we log only the code, the table and the constraint: enough
@@ -27,24 +26,15 @@ export function safeDbErrorFields(err: unknown): Record<string, string> {
     if (typeof e.constraint === "string") fields.constraint = e.constraint;
     return fields;
   }
-  // Step 16 (R10): a non-SQL error (network, TLS, a driver message) can quote a
+  // A non-SQL error (network, TLS, a driver message) can quote a
   // connection string or a value, so its message is redacted before logging.
   return { message: redactedMessage(err) };
 }
 
-// Neon failed (a network fault, a cold start that took too long, an outage)
-// or a statement was refused. The safe fields go to the Worker's logs for us;
-// the model gets a plain next step and nothing about our internals or anyone's
-// data (no SQL, no host names, no rows).
-export function salesDbUnavailable(tool: string, err: unknown): ToolError {
-  console.error(JSON.stringify({ event: "sales_db_error", tool, ...safeDbErrorFields(err) }));
-  return toolError(`The sales database didn't respond just now. Nothing was changed. Try ${tool} again in a moment.`);
-}
-
-// The caller's company has no sales rows yet (a new company that was never
-// seeded). Recoverable: the user runs the seed script once, then asks again.
-export function noSalesData(orgId: string, tool: string): ToolError {
-  return toolError(
-    `Your company has no sales data yet, so ${tool} has nothing to read. To load the demo sales data into your company, run this once in the step folder: npm run db:seed -- ${orgId}  Then ask again.`,
-  );
+// Neon or D1 failed (a network fault, a slow cold start, an outage). The safe
+// fields go to our logs; the model gets a plain next step and nothing about our
+// internals or anyone's data.
+export function databaseUnavailable(tool: string, err: unknown): ToolError {
+  console.error(JSON.stringify({ event: "db_error", tool, ...safeDbErrorFields(err) }));
+  return toolError(`Slate's records didn't respond just now. Nothing was changed. Try ${tool} again in a moment.`);
 }
