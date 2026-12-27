@@ -13,7 +13,10 @@ import sloCardHtml from "../../dist/widgets/slo-card.html";
 // page with resources/read and shows it in a sandboxed iframe. The version
 // changes when the page changes in a way old hosts' caches must not keep.
 export const PROGRESS_URI = "ui://slate/progress-v2.html";
-export const SLO_CARD_URI = "ui://slate/slo-card-v1.html";
+export const SLO_CARD_URI = "ui://slate/slo-card-v2.html";
+// Apps keep a connector's old tool list, even after reconnecting, and go on asking
+// for the page by its old address. So an address in use is never taken away.
+export const OLD_SLO_CARD_URI = "ui://slate/slo-card-v1.html";
 export const PRACTICE_URI = "ui://slate/practice-v1.html";
 export const MOCK_PAPER_URI = "ui://slate/mock-paper-v1.html";
 
@@ -38,6 +41,12 @@ const WIDGETS: Widget[] = [
     name: "SLO card",
     description: "For learning one syllabus point: what its command word asks for, the book passages with their pages, and any structures drawn.",
     uri: SLO_CARD_URI,
+    html: sloCardHtml,
+  },
+  {
+    name: "SLO card (earlier address)",
+    description: "The same page as the SLO card, for apps that still hold its earlier address.",
+    uri: OLD_SLO_CARD_URI,
     html: sloCardHtml,
   },
   {

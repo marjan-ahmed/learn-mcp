@@ -1,6 +1,6 @@
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
-import { MOCK_PAPER_URI, PRACTICE_URI, PROGRESS_URI, SLO_CARD_URI } from "../src/ui/widgets";
+import { MOCK_PAPER_URI, OLD_SLO_CARD_URI, PRACTICE_URI, PROGRESS_URI, SLO_CARD_URI } from "../src/ui/widgets";
 import { rpc } from "./mcp";
 
 // The MCP Apps wiring, read the way a host reads it: each tool names a ui://
@@ -66,6 +66,11 @@ describe("MCP Apps widgets", () => {
     // Deny-all content security policy, declared where hosts read it.
     expect(item._meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: [] });
     expect(new TextEncoder().encode(item.text).length).toBeLessThan(PAGE_BUDGET_BYTES);
+  });
+
+  it("still serves the SLO card at the address older tool lists hold", async () => {
+    const read = async (uri: string) => (await rpc("resources/read", { uri }, uri)).result.contents[0];
+    expect((await read(OLD_SLO_CARD_URI)).text).toBe((await read(SLO_CARD_URI)).text);
   });
 
   it("refuses a widget address it doesn't serve", async () => {

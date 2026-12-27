@@ -15,8 +15,12 @@ type Data = {
   passages: { book: string; chapter: string; pdf_pages: string; text: string }[];
   structures: { name: string; smiles: string; note: string | null }[];
   known_errors: string[];
+  practice_questions: string[];
   nearest_source: { title: string; publisher: string; pdf_pages: string | null } | null;
 };
+
+// Some books already number the title as "Chapter 9: ...".
+const chapterName = (name: string) => (/^chapter\b/i.test(name) ? name : `chapter ${name}`);
 
 const isData = (d: unknown): d is Data => typeof d === "object" && d !== null && "slo" in d && Array.isArray((d as Data).passages);
 
@@ -75,7 +79,7 @@ export function SloCard() {
           {passages.map((p, i) => (
             <details className="sr-passage" key={i}>
               <summary>
-                {plain(p.book)}, chapter {plain(p.chapter)}, PDF pages {plain(p.pdf_pages)}
+                {plain(p.book)}, {chapterName(plain(p.chapter))}, PDF pages {plain(p.pdf_pages)}
               </summary>
               <Passage text={p.text} />
             </details>
@@ -94,11 +98,13 @@ export function SloCard() {
         </>
       )}
 
-      <FormActions>
-        <button type="button" className="sr-button sr-button--solid" disabled={asked === "sent"} onClick={async () => setAsked((await say(app, request)) ? "sent" : "typed")}>
-          Practise this SLO
-        </button>
-      </FormActions>
+      {data.practice_questions?.length > 0 && (
+        <FormActions>
+          <button type="button" className="sr-button sr-button--solid" disabled={asked === "sent"} onClick={async () => setAsked((await say(app, request)) ? "sent" : "typed")}>
+            Practise this SLO
+          </button>
+        </FormActions>
+      )}
       <div role="status">
         {asked === "typed" && (
           <Notice kind="note" inline>
