@@ -28,6 +28,8 @@ create table "oauthConsent" ("id" text not null primary key, "clientId" text not
 
 create table "oauthClientAssertion" ("id" text not null primary key, "expiresAt" date not null);
 
+create table "rateLimit" ("id" text not null primary key, "key" text not null unique, "count" integer not null, "lastRequest" bigint not null);
+
 create index "session_userId_idx" on "session" ("userId");
 
 create index "account_userId_idx" on "account" ("userId");
