@@ -1,12 +1,12 @@
 # Step 21 notes: Slate
 
-**Live `/mcp` URL:** TODO(me): add after the first deploy.
+**Live `/mcp` URL:** https://slate.marjan-ahmed.workers.dev/mcp
 
-**Status:** design agreed on 25 December 2026. The clean base and the core tools are built and work against the development database. Topic 11 has approved packets for its 17 SLOs and 24 practice questions. The online sign-in database, the widgets (except progress), billing and the deploy are not done. Section 12 has the order.
+**Status:** deployed. Class X Chemistry has been live since 27 December 2026 with all 153 SLOs: 121 have approved book passages, and the other 32 answer that no approved source covers them yet. Claude checked the passages; a teacher has not. Billing runs in the Safepay sandbox only, so no real money moves, and no sandbox payment has been completed yet. `CHANGELOG.md` has the history.
 
 **The client.** Slate is a tutor connector for AKU-EB students. Each student signs up and studies alone. No tutor manages them. Students start from the SLO list (Student Learning Outcomes), ask a chatbot, and then have to cut its answer down into exam points themselves. Their complaint is depth, not marking. So the core of Slate is one thing: **the approved points for one SLO, at the depth its command word asks for, with book, chapter and page.** Everything else supports that.
 
-**Scope now:** all of SSC-II (Class X) Chemistry, the eight topics 9 to 16, 2025 syllabus (decided 25 December 2026). Topic 11 (17 SLOs) is built and checked first; the SLOs of the other seven topics are not loaded yet. **End goal:** every AKU-EB subject from SSC-I to HSSC-II (Classes 9 to 12).
+**Scope now:** SSC-II (Class X) Chemistry, the eight topics 9 to 16, 2025 syllabus. All 153 SLOs are loaded. Only Topic 11 (17 SLOs) has practice questions, 24 of them. **End goal:** every AKU-EB subject from SSC-I to HSSC-II (Classes 9 to 12).
 
 Slate is not affiliated with or endorsed by AKU-EB, and its pages and listings must say so.
 
