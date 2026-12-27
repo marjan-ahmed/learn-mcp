@@ -1,0 +1,95 @@
+import { env } from "cloudflare:workers";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createTestUser, type TestUser } from "./auth";
+import { callTool, useToken } from "./mcp";
+import { deleteRowsOf, requireDatabase, testQuestion, withOwner } from "./neon";
+
+// SECURITY.md, risk 5: keeping more about a student than Slate needs. Every
+// column that can hold something about a person is written down here, so a new
+// one fails until somebody has decided it is needed and changed the privacy page.
+
+const NEON = {
+  attempts: "attempt_id attempted_at marks_awarded org_id question_id user_id",
+  audit_log: "arg_keys at code duration_ms id org_id outcome request_id tool user_id",
+  checkouts: "amount_paisa checkout_id created_at expires_at org_id plan seats user_id",
+  confirmations: "args code expires_at org_id tool used user_id",
+  marking_checks: "answer_hash expires_at org_id question_id user_id",
+  org_passes: "ends_at org_id pass_id plan reference revoked_at source starts_at",
+  payment_events: "event_id org_id outcome received_at tracker type user_id",
+  payments: "checkout_id created_at method org_id settled_at status tracker user_id",
+  seats: "code created_at expires_at org_id redeemed_at reference revoked_at user_id",
+  study_profiles: "grade org_id subjects updated_at user_id",
+  usage_counters: "calls kind org_id user_id window_start",
+};
+const SIGN_IN = {
+  user: "createdAt email emailVerified id image name updatedAt",
+  session: "activeOrganizationId createdAt expiresAt id ipAddress token updatedAt userAgent userId",
+};
+
+const ANSWER = "Zebra-crossing answer number 8841.";
+let ann: TestUser;
+let question = 0;
+let point = 0;
+
+beforeAll(async () => {
+  requireDatabase();
+  ann = await createTestUser();
+  question = await testQuestion("slo-kept-data");
+  point = await withOwner(async (c) => (await c.query("INSERT INTO mark_points (question_id, position, text) VALUES ($1, 1, 'a point') RETURNING mark_point_id AS id", [question])).rows[0].id);
+});
+afterAll(async () => {
+  await deleteRowsOf([ann]);
+  await withOwner((c) => c.query("DELETE FROM questions WHERE question_id = $1", [question]));
+});
+
+// Everything the database holds about Ann, as text.
+const allRows = () =>
+  withOwner(async (c) => {
+    const found: Record<string, string> = {};
+    for (const table of Object.keys(NEON)) found[table] = JSON.stringify((await c.query(`SELECT * FROM ${table} WHERE ${NEON[table as keyof typeof NEON].includes("user_id") ? "user_id" : "org_id"} = $1`, [NEON[table as keyof typeof NEON].includes("user_id") ? ann.userId : ann.orgId])).rows);
+    return found;
+  });
+
+describe("what Slate can store about a person", () => {
+  it("is only these columns in Neon", async () => {
+    const { rows } = await withOwner((c) =>
+      c.query<{ t: string; cols: string }>(
+        `SELECT table_name AS t, string_agg(column_name, ' ' ORDER BY column_name COLLATE "C") AS cols FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name IN (
+            SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables b USING (table_schema, table_name)
+             WHERE c.table_schema = 'public' AND b.table_type = 'BASE TABLE' AND c.column_name IN ('user_id', 'org_id'))
+          GROUP BY 1`,
+      ),
+    );
+    expect(Object.fromEntries(rows.map((r) => [r.t, r.cols]))).toEqual(NEON);
+  });
+
+  it("is only these columns for sign-in, where photo, address and browser stay empty", async () => {
+    for (const [table, cols] of Object.entries(SIGN_IN)) {
+      const { results } = await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all<{ name: string }>();
+      expect(results.map((r) => r.name).sort().join(" "), table).toBe(cols);
+    }
+    // test/signin.test.ts checks that image, ipAddress and userAgent are null.
+  });
+});
+
+describe("a student's own words", () => {
+  it("are in no table and no log line, before or after marking", async () => {
+    const lines: string[] = [];
+    const spies = (["log", "warn", "error"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...a) => void lines.push(a.map(String).join(" "))));
+    useToken(ann.token);
+    expect((await callTool("check_answer", { question_id: question, answer: ANSWER })).structuredContent.status).toBe("award_points");
+    const waiting = await allRows();
+    const done = await callTool("check_answer", { question_id: question, answer: ANSWER, awards: [{ point_id: point, quote: "Zebra-crossing" }] });
+    spies.forEach((s) => s.mockRestore());
+
+    expect(done.structuredContent.status).toBe("marked");
+    // Only a hash waits between the two calls, and it goes once the answer is marked.
+    expect(JSON.parse(waiting.marking_checks!)).toHaveLength(1);
+    const kept = await allRows();
+    expect(kept.marking_checks).toBe("[]");
+    expect(JSON.parse(kept.attempts!)).toHaveLength(1);
+    expect(lines.join("\n")).toContain('"tool":"check_answer"');
+    expect(JSON.stringify([waiting, kept, lines])).not.toMatch(/zebra|8841/i);
+  });
+});
