@@ -47,6 +47,90 @@
     "apply": {
       "rule": "use the principle, rule or law on a new case or problem",
       "source": "AKU-EB Command Word Guide 2025, page 9, in Slate's words"
+    },
+    "state": {
+      "rule": "give the fact clearly and briefly; no details or reasons are needed",
+      "source": "AKU-EB Command Word Guide 2025, page 5, in Slate's words"
+    },
+    "compare": {
+      "rule": "say how the things are alike and how they differ",
+      "source": "AKU-EB Command Word Guide 2025, page 6, in Slate's words"
+    },
+    "differentiate": {
+      "rule": "say what is different between the things, point against point",
+      "source": "AKU-EB Command Word Guide 2025, page 6, in Slate's words"
+    },
+    "distinguish": {
+      "rule": "say what is different between the things, point against point",
+      "source": "AKU-EB Command Word Guide 2025, page 6, in Slate's words"
+    },
+    "exemplify": {
+      "rule": "make the idea clear with fitting examples",
+      "source": "AKU-EB Command Word Guide 2025, page 7, in Slate's words"
+    },
+    "elaborate": {
+      "rule": "open the idea out with examples or more than one setting, so it is clearer",
+      "source": "AKU-EB Command Word Guide 2025, page 7, in Slate's words"
+    },
+    "relate": {
+      "rule": "show how the ideas or quantities are connected",
+      "source": "AKU-EB Command Word Guide 2025, page 8, in Slate's words"
+    },
+    "calculate": {
+      "rule": "work out the answer with numbers, algebra or a graph, and show the working",
+      "source": "AKU-EB Command Word Guide 2025, page 9, in Slate's words"
+    },
+    "solve": {
+      "rule": "work out the answer with numbers, algebra or a graph, and show the working",
+      "source": "AKU-EB Command Word Guide 2025, page 9, in Slate's words"
+    },
+    "derive": {
+      "rule": "reach the formula or result in logical steps from known rules",
+      "source": "AKU-EB Command Word Guide 2025, page 9, in Slate's words"
+    },
+    "analyse": {
+      "rule": "break it into parts, look closely at each with reasons and evidence, and show how the parts connect",
+      "source": "AKU-EB Command Word Guide 2025, page 13, in Slate's words"
+    },
+    "discuss": {
+      "rule": "weigh the different sides, causes or effects with evidence, and end with a balanced conclusion",
+      "source": "AKU-EB Command Word Guide 2025, page 15, in Slate's words"
+    },
+    "assess": {
+      "rule": "weigh the strengths and limits against the evidence, and give a reasoned judgement",
+      "source": "AKU-EB Command Word Guide 2025, page 15, in Slate's words"
+    },
+    "deduce": {
+      "rule": "use the clues given to reason your way to a conclusion",
+      "source": "AKU-EB Command Word Guide 2025, page 16, in Slate's words"
+    },
+    "recommend": {
+      "rule": "give workable solutions for the situation, each with a clear reason",
+      "source": "AKU-EB Command Word Guide 2025, page 16, in Slate's words"
+    },
+    "suggest": {
+      "rule": "give workable solutions for the situation, each with a clear reason",
+      "source": "AKU-EB Command Word Guide 2025, page 16, in Slate's words"
+    },
+    "construct": {
+      "rule": "put the given parts together in the right order to build the equation, model or diagram",
+      "source": "AKU-EB Command Word Guide 2025, page 20, in Slate's words"
+    },
+    "evaluate": {
+      "rule": "weigh the strengths and limits against the evidence, and give a reasoned judgement",
+      "source": "AKU-EB Command Word Guide 2025, page 15, in Slate's words"
+    },
+    "interpret": {
+      "rule": "draw out what the information, graph or data shows but does not say, and connect the details",
+      "source": "AKU-EB Command Word Guide 2025, page 22, in Slate's words"
+    },
+    "balance": {
+      "rule": "adjust the coefficients until each side has the same number of every atom",
+      "source": "AKU-EB Command Word Guide 2025, page 13, in Slate's words"
+    },
+    "infer": {
+      "rule": "go beyond what is given, and reason your way to what it implies",
+      "source": "AKU-EB Command Word Guide 2025, page 14, in Slate's words"
     }
   },
   "command_word_guide": {
@@ -273,6 +357,348 @@
     ]
   },
   "grades": {
+    "9": {
+      "syllabus": {
+        "edition": "2025"
+      },
+      "topics": [
+        {
+          "number": 1,
+          "title": "Fundamentals of Chemistry"
+        },
+        {
+          "number": 2,
+          "title": "Stoichiometry"
+        },
+        {
+          "number": 3,
+          "title": "Atomic Structure"
+        },
+        {
+          "number": 4,
+          "title": "Periodic Table and Periodicity"
+        },
+        {
+          "number": 5,
+          "title": "Structure of Molecules"
+        },
+        {
+          "number": 6,
+          "title": "States of Matter"
+        },
+        {
+          "number": 7,
+          "title": "Solutions"
+        },
+        {
+          "number": 8,
+          "title": "Electrochemistry"
+        }
+      ],
+      "sources": [
+        {
+          "slug": "nbf-9",
+          "title": "Chemistry Grade 9",
+          "publisher": "National Book Foundation",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 1,
+          "file": "books/nbf-9.pdf",
+          "watermarks": [
+            "National Book Foundation"
+          ],
+          "running_headers": ["Unit 2: Matter", "Unit 3: Atomic Structure", "Unit 4: Periodic Table and Periodicity of Properties", "Unit 5: Chemical Bonding", "Unit 5: Chemical Bounding"],
+          "chapters": [
+            {
+              "page": 1,
+              "title": "Front matter"
+            },
+            {
+              "page": 7,
+              "title": "1. Nature of Science in Chemistry"
+            },
+            {
+              "page": 17,
+              "title": "2. Matter"
+            },
+            {
+              "page": 29,
+              "title": "3. Atomic Structure"
+            },
+            {
+              "page": 47,
+              "title": "4. Periodic Table and Periodicity of Properties"
+            },
+            {
+              "page": 75,
+              "title": "5. Chemical Bonding"
+            }
+          ]
+        },
+        {
+          "slug": "caravan-9",
+          "title": "Chemistry 9",
+          "publisher": "Caravan Book House",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 2,
+          "file": "books/caravan-9.pdf",
+          "watermarks": [],
+          "running_headers": ["Chemistry - IX"],
+          "chapters": [
+            { "page": 1, "title": "1. Fundamentals of Chemistry" },
+            { "page": 28, "title": "2. Structure of Atoms" },
+            { "page": 45, "title": "3. Periodic Table and Periodicity of Properties" },
+            { "page": 59, "title": "4. Structure of Molecules" },
+            { "page": 76, "title": "5. Physical States of Matter" },
+            { "page": 97, "title": "6. Solutions" },
+            { "page": 114, "title": "7. Electrochemistry" },
+            { "page": 139, "title": "8. Chemical Reactivity" }
+          ]
+        },
+        {
+          "slug": "stbb-9",
+          "title": "Chemistry IX",
+          "publisher": "Sindh Textbook Board",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 3,
+          "file": "books/stbb-9.pdf",
+          "watermarks": [],
+          "running_headers": ["Fundamentals of Chemistry", "Atomic Structure", "Periodic Table and Periodicity of Properties", "Chemical Bonding", "Physical States of Matter", "Solutions", "Electrochemistry", "Chemical Reactivity"],
+          "chapters": [
+            {
+              "page": 1,
+              "title": "Front matter"
+            },
+            {
+              "page": 5,
+              "title": "1. Fundamentals of Chemistry"
+            },
+            {
+              "page": 37,
+              "title": "2. Atomic Structure"
+            },
+            {
+              "page": 59,
+              "title": "3. Periodic Table and Periodicity of Properties"
+            },
+            {
+              "page": 76,
+              "title": "4. Chemical Bonding"
+            },
+            {
+              "page": 98,
+              "title": "5. Physical States of Matter"
+            },
+            {
+              "page": 124,
+              "title": "6. Solutions"
+            },
+            {
+              "page": 148,
+              "title": "7. Electrochemistry"
+            },
+            {
+              "page": 165,
+              "title": "8. Chemical Reactivity"
+            }
+          ]
+        },
+        {
+          "slug": "stbb-12",
+          "title": "Chemistry XII",
+          "publisher": "Sindh Textbook Board",
+          "edition": null,
+          "kind": "book",
+          "aku_rank": 2,
+          "file": "books/stbb-12.pdf",
+          "chapters": [
+            { "page": 10, "title": "1. Chemistry of Representative Elements" },
+            { "page": 43, "title": "2. Chemistry of Outer Transition (d-Block) Elements" },
+            { "page": 67, "title": "3. Organic Compounds" },
+            { "page": 85, "title": "4. Nomenclature of Organic Compounds" },
+            { "page": 108, "title": "5. Hydrocarbons" },
+            { "page": 146, "title": "6. Alkyl Halides and Amines" },
+            { "page": 169, "title": "7. Alcohols, Phenols and Ethers" },
+            { "page": 197, "title": "8. Carbonyl Compounds I: Aldehydes and Ketones" },
+            { "page": 213, "title": "9. Carbonyl Compounds II: Carboxylic Acid and Functional Derivatives" },
+            { "page": 226, "title": "10. Biochemistry" },
+            { "page": 245, "title": "11. Industrial Chemistry" },
+            { "page": 261, "title": "12. Environmental Chemistry" },
+            { "page": 278, "title": "13. Spectroscopy" },
+            { "page": 294, "title": "Appendices" }
+          ],
+          "watermarks": [],
+          "running_headers": []
+        }
+      ],
+      "blueprint": {
+        "edition": "2027",
+        "papers": [
+          {
+            "paper": 1,
+            "minutes": 70,
+            "marks": 40,
+            "sections": [
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    1
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    2
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    3
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    4
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    5
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    6
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    7
+                  ]
+                ]
+              },
+              {
+                "type": "mcq",
+                "count": 5,
+                "marks_each": 1,
+                "choices": [
+                  [
+                    8
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "paper": 2,
+            "minutes": 110,
+            "marks": 25,
+            "sections": [
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    1
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    3
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 4,
+                "choices": [
+                  [
+                    4
+                  ]
+                ]
+              },
+              {
+                "type": "crq",
+                "count": 1,
+                "marks_each": 3,
+                "choices": [
+                  [
+                    6
+                  ]
+                ]
+              },
+              {
+                "type": "erq",
+                "count": 1,
+                "marks_each": 6,
+                "choices": [
+                  [
+                    2
+                  ],
+                  [
+                    5
+                  ]
+                ]
+              },
+              {
+                "type": "erq",
+                "count": 1,
+                "marks_each": 6,
+                "choices": [
+                  [
+                    7
+                  ],
+                  [
+                    8
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "10": {
       "syllabus": {
         "edition": "2025"
@@ -321,6 +747,16 @@
           "kind": "book",
           "aku_rank": 1,
           "file": "books/nbf-10.pdf",
+          "chapters": [
+            { "page": 7, "title": "9. Chemical Equilibrium" },
+            { "page": 21, "title": "10. Acids, Bases and Salts" },
+            { "page": 47, "title": "11. Organic Chemistry" },
+            { "page": 73, "title": "12. Hydrocarbons" },
+            { "page": 91, "title": "13. Biochemistry" },
+            { "page": 109, "title": "14. Environmental Chemistry I: Atmosphere" },
+            { "page": 127, "title": "15. Environmental Chemistry II: Water" },
+            { "page": 145, "title": "16. Chemical Industries" }
+          ],
           "watermarks": [],
           "running_headers": []
         },
@@ -332,6 +768,22 @@
           "kind": "book",
           "aku_rank": 2,
           "file": "books/stbb-12.pdf",
+          "chapters": [
+            { "page": 10, "title": "1. Chemistry of Representative Elements" },
+            { "page": 43, "title": "2. Chemistry of Outer Transition (d-Block) Elements" },
+            { "page": 67, "title": "3. Organic Compounds" },
+            { "page": 85, "title": "4. Nomenclature of Organic Compounds" },
+            { "page": 108, "title": "5. Hydrocarbons" },
+            { "page": 146, "title": "6. Alkyl Halides and Amines" },
+            { "page": 169, "title": "7. Alcohols, Phenols and Ethers" },
+            { "page": 197, "title": "8. Carbonyl Compounds I: Aldehydes and Ketones" },
+            { "page": 213, "title": "9. Carbonyl Compounds II: Carboxylic Acid and Functional Derivatives" },
+            { "page": 226, "title": "10. Biochemistry" },
+            { "page": 245, "title": "11. Industrial Chemistry" },
+            { "page": 261, "title": "12. Environmental Chemistry" },
+            { "page": 278, "title": "13. Spectroscopy" },
+            { "page": 294, "title": "Appendices" }
+          ],
           "watermarks": [],
           "running_headers": []
         },

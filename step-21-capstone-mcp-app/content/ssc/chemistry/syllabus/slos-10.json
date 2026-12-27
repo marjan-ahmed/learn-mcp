@@ -2,6 +2,422 @@
   "syllabus": "2025",
   "topics": [
     {
+      "number": 9,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Reversible Reactions and Dynamic Equilibrium",
+          "slos": [
+            {
+              "code": "9.1.1",
+              "text": "The meaning of chemical equilibrium.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "As a dynamic state of a reversible reaction.",
+              "examined": true
+            },
+            {
+              "code": "9.1.2",
+              "text": "What can be observed of forward and reverse reactions, and of dynamic equilibrium.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "Large-scale (macroscopic) features only.",
+              "examined": true
+            },
+            {
+              "code": "9.1.3",
+              "text": "What a reaction needs to reach equilibrium, and how to tell that it has.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.1.4",
+              "text": "Write balanced equations for the forward and the reverse reaction.",
+              "command_word": "construct",
+              "level": "analyse",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Thermal Reactions",
+          "slos": [
+            {
+              "code": "9.2.1",
+              "text": "How a system and its surroundings exchange energy.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Open, closed and isolated systems.",
+              "examined": true
+            },
+            {
+              "code": "9.2.2",
+              "text": "How exothermic and endothermic reactions differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": "With examples.",
+              "examined": true
+            },
+            {
+              "code": "9.2.3",
+              "text": "The meaning of enthalpy change.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.2.4",
+              "text": "The activation energy of a reaction with and without a catalyst.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Include how a catalyst changes the rate.",
+              "examined": true
+            },
+            {
+              "code": "9.2.5",
+              "text": "Show the energy profile of an exothermic and of an endothermic reaction.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Law of Mass Action and Le Chatelier's Principle",
+          "slos": [
+            {
+              "code": "9.3.1",
+              "text": "What the law of mass action says.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.3.2",
+              "text": "Work out a reaction's equilibrium constant expression and its unit.",
+              "command_word": "derive",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.3.3",
+              "text": "Which way a reversible reaction will go, and how far, by comparing Qc with Kc.",
+              "command_word": "predict",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.3.4",
+              "text": "Work out Qc from molar concentrations and use it to say which way the reaction will go.",
+              "command_word": "predict",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.3.5",
+              "text": "What Le Chatelier's principle says.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "9.3.6",
+              "text": "What changing the conditions does to a reaction at equilibrium.",
+              "command_word": "deduce",
+              "level": "evaluate",
+              "depth_note": "Catalyst, temperature, pressure and concentration.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Concepts of Acids and Bases",
+          "slos": [
+            {
+              "code": "10.1.1",
+              "text": "Examples of Arrhenius acids and of Arrhenius bases.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.2",
+              "text": "Show with equations how acids or bases split into ions in water.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.3",
+              "text": "What the Brønsted-Lowry theory says.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.4",
+              "text": "Sort substances into proton donors (acids) and proton acceptors (bases).",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "Using the Brønsted-Lowry theory.",
+              "examined": true
+            },
+            {
+              "code": "10.1.5",
+              "text": "Where the Arrhenius and the Brønsted-Lowry theories fall short.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.6",
+              "text": "The Lewis idea of an acid and of a base.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.7",
+              "text": "Sort substances into Lewis acids and Lewis bases.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.1.8",
+              "text": "How water acts as both an acid and a base.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "Use the equation for its self-ionisation.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Properties of Acids and Bases",
+          "slos": [
+            {
+              "code": "10.2.1",
+              "text": "The physical properties of acids and of bases.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.2.2",
+              "text": "How an alkali differs from a base.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.2.3",
+              "text": "Show the chemical reactions typical of acids and of bases.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Acids with bases, active metals, metal oxides, carbonates and bicarbonates; bases with ammonium salts.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Strengths and Applications of Acids and Bases",
+          "slos": [
+            {
+              "code": "10.3.1",
+              "text": "What the basicity of an acid and the acidity of a base mean.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.3.2",
+              "text": "Examples of strong and of weak acids and bases.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.3.3",
+              "text": "Where acids and bases are used.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": "At home, in industry, and in art such as etching glass and metal. Formative only: not in the board paper.",
+              "examined": false
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "pH and pOH",
+          "slos": [
+            {
+              "code": "10.4.1",
+              "text": "pH and pOH through their equations.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.4.2",
+              "text": "Show how pH paper and a pH meter measure the pH of everyday liquids.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Body fluids, drinks, fruit juices, personal care products and household items.",
+              "examined": true
+            },
+            {
+              "code": "10.4.3",
+              "text": "Decide from the pH and pOH scale whether a solution is acidic, basic or neutral.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "From its hydrogen ion or hydroxide ion concentration.",
+              "examined": true
+            },
+            {
+              "code": "10.4.4",
+              "text": "Find pH and pOH from the concentration of H⁺ or OH⁻ ions.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Acid-Base Titration",
+          "slos": [
+            {
+              "code": "10.5.1",
+              "text": "Write balanced equations for neutralisation.",
+              "command_word": "construct",
+              "level": "analyse",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.5.2",
+              "text": "Show how indicators reveal the endpoint of an acid-base titration.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Phenolphthalein, methyl orange and litmus paper.",
+              "examined": true
+            },
+            {
+              "code": "10.5.3",
+              "text": "How the endpoint of a titration differs from its equivalence point.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.5.4",
+              "text": "Solve problems on acid-base titrations.",
+              "command_word": "solve",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Salts",
+          "slos": [
+            {
+              "code": "10.6.1",
+              "text": "The meaning of salt.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.6.2",
+              "text": "The properties of salts.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.6.3",
+              "text": "Examples of each type of salt.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": "Acidic, basic and normal salts (by their replaceable H⁺ and OH⁻ ions), and double, mixed and complex salts.",
+              "examined": true
+            },
+            {
+              "code": "10.6.4",
+              "text": "Which salts dissolve in water, from the general solubility rules.",
+              "command_word": "predict",
+              "level": "evaluate",
+              "depth_note": "Common ionic compounds.",
+              "examined": true
+            },
+            {
+              "code": "10.6.5",
+              "text": "Show how soluble salts are made from an acid, then separated and purified.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Acid with an alkali (titration), excess metal, excess insoluble base, and excess insoluble carbonate.",
+              "examined": true
+            },
+            {
+              "code": "10.6.6",
+              "text": "Show how precipitation makes an insoluble salt.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "10.6.7",
+              "text": "How salts are used in daily life and in industry.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            }
+          ]
+        }
+      ]
+    },
+    {
       "number": 11,
       "subtopics": [
         {
@@ -166,6 +582,929 @@
               "command_word": "apply",
               "level": "apply",
               "depth_note": "Alkanes, alkenes, alkynes, alcohols and carboxylic acids, up to seven carbon atoms.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Saturated and Unsaturated Hydrocarbons",
+          "slos": [
+            {
+              "code": "12.1.1",
+              "text": "The meaning of hydrocarbon.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "12.1.2",
+              "text": "How saturated and unsaturated hydrocarbons differ, and the tests that tell them apart.",
+              "command_word": "distinguish",
+              "level": "understand",
+              "depth_note": "Tests with iodine, bromine and potassium permanganate.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Uses of Hydrocarbons",
+          "slos": [
+            {
+              "code": "12.2.1",
+              "text": "How hydrocarbons serve as fuels and as raw materials for industry.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Alkanes",
+          "slos": [
+            {
+              "code": "12.3.1",
+              "text": "The tetrahedral shape around the carbon atoms of an alkane.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "Refer to each carbon's four bonds.",
+              "examined": true
+            },
+            {
+              "code": "12.3.2",
+              "text": "Show the ways alkanes are prepared.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Cracking larger hydrocarbons, adding hydrogen to alkenes and alkynes, and reducing alkyl halides.",
+              "examined": true
+            },
+            {
+              "code": "12.3.3",
+              "text": "The physical properties of alkanes.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Physical state, melting and boiling points, density, odour and solubility.",
+              "examined": true
+            },
+            {
+              "code": "12.3.4",
+              "text": "What happens when alkanes burn completely and incompletely.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Alkenes",
+          "slos": [
+            {
+              "code": "12.4.1",
+              "text": "The flat shape and the bond angles around the carbon atoms of an alkene.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "12.4.2",
+              "text": "The physical properties of alkenes.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Physical state, melting and boiling points, density, odour and solubility.",
+              "examined": true
+            },
+            {
+              "code": "12.4.3",
+              "text": "Show the ways alkenes are prepared.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Cracking large alkanes with heat and a catalyst, dehydrating alcohols, and dehydrohalogenating alkyl halides.",
+              "examined": true
+            },
+            {
+              "code": "12.4.4",
+              "text": "Show how alkenes add hydrogen and steam.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Hydrogen with a nickel catalyst; steam with an acid catalyst.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Alkynes",
+          "slos": [
+            {
+              "code": "12.5.1",
+              "text": "The physical properties of alkynes.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Physical state, melting and boiling points, density, odour and solubility.",
+              "examined": true
+            },
+            {
+              "code": "12.5.2",
+              "text": "Why ethyne is used for welding and for ripening fruit.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "12.5.3",
+              "text": "Show the ways alkynes are prepared.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "From 1,2-dihalides (dehydrohalogenation) and from tetrahalides (dehalogenation).",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Reactions of Hydrocarbons",
+          "slos": [
+            {
+              "code": "12.6.1",
+              "text": "Show how alkanes, alkenes and alkynes react with halogens.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Up to three carbon atoms.",
+              "examined": true
+            },
+            {
+              "code": "12.6.2",
+              "text": "Show how KMnO₄ oxidises ethene and ethyne.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "12.6.3",
+              "text": "Tell ethene from ethyne with silver nitrate.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Types of Polymers and Polymerisation",
+          "slos": [
+            {
+              "code": "13.1.1",
+              "text": "The meanings of monomer, polymer and polymerisation.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.1.2",
+              "text": "How natural polymers differ from synthetic ones.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.1.3",
+              "text": "How addition polymerisation differs from condensation polymerisation.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Synthetic Polymers",
+          "slos": [
+            {
+              "code": "13.2.1",
+              "text": "Find the repeating unit in the structure of an addition polymer.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": "Polyethene and PVC.",
+              "examined": true
+            },
+            {
+              "code": "13.2.2",
+              "text": "What plastics do to the environment.",
+              "command_word": "elaborate",
+              "level": "understand",
+              "depth_note": "Especially the problems of putting them in landfill.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Carbohydrates",
+          "slos": [
+            {
+              "code": "13.3.1",
+              "text": "The meaning of carbohydrate.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.3.2",
+              "text": "Sort carbohydrates into monosaccharides, oligosaccharides and polysaccharides.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "With examples.",
+              "examined": true
+            },
+            {
+              "code": "13.3.3",
+              "text": "How well starch and glucose dissolve in water.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.3.4",
+              "text": "Show how dextrose is used in medicine.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Proteins and Enzymes",
+          "slos": [
+            {
+              "code": "13.4.1",
+              "text": "The meaning of protein.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.4.2",
+              "text": "The peptide link that joins amino acids in a polypeptide.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.4.3",
+              "text": "The primary, secondary and tertiary structure of a protein.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.4.4",
+              "text": "How enzymes work as the body's catalysts.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "What they are, what they do, what affects them, and examples from the human body.",
+              "examined": true
+            },
+            {
+              "code": "13.4.5",
+              "text": "Examples of enzymes used in industry.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": "Food, detergents and pharmaceuticals.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Lipids",
+          "slos": [
+            {
+              "code": "13.5.1",
+              "text": "The meaning of lipid.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.5.2",
+              "text": "How the structures of fats and oils are alike and different.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.5.3",
+              "text": "How hydrogen is added to vegetable oil, and what that does.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Nucleic Acids",
+          "slos": [
+            {
+              "code": "13.6.1",
+              "text": "The meaning of nucleic acid.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.6.2",
+              "text": "The basic structure of DNA and of RNA.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.6.3",
+              "text": "Why nucleic acids matter.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "title": "Vitamins",
+          "slos": [
+            {
+              "code": "13.7.1",
+              "text": "What vitamins are and what they do for living things.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.7.2",
+              "text": "Sort vitamins by what they dissolve in.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.7.3",
+              "text": "Where each vitamin comes from, what it does, and the disease its lack causes.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": "Vitamins A, B complex, C, D, E and K.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "title": "Sources and Uses",
+          "slos": [
+            {
+              "code": "13.8.1",
+              "text": "Foods that supply carbohydrates, proteins and lipids.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            },
+            {
+              "code": "13.8.2",
+              "text": "Why people need carbohydrates, proteins and lipids.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "13.8.3",
+              "text": "Why the sciences of farming and nutrition matter.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Environmental Spheres",
+          "slos": [
+            {
+              "code": "14.1.1",
+              "text": "The meaning of environmental chemistry.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            },
+            {
+              "code": "14.1.2",
+              "text": "How the four environmental spheres differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": "Lithosphere, hydrosphere, biosphere and atmosphere.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Layers of Atmosphere",
+          "slos": [
+            {
+              "code": "14.2.1",
+              "text": "What clean air is made of.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.2.2",
+              "text": "The layers of the atmosphere.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.2.3",
+              "text": "How the stratosphere differs from the troposphere.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Air Pollutants, Their Effects and Control",
+          "slos": [
+            {
+              "code": "14.3.1",
+              "text": "Sort the main air pollutants into primary and secondary.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "By where they come from and how they form.",
+              "examined": true
+            },
+            {
+              "code": "14.3.2",
+              "text": "Where air pollutants come from, and the harm they do to nature and to health.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": "Carbon dioxide, carbon monoxide, particulates, methane, nitrogen oxides and sulphur dioxide.",
+              "examined": true
+            },
+            {
+              "code": "14.3.3",
+              "text": "How nitrogen oxides form in car engines, and how catalytic converters cut them.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.3.4",
+              "text": "Ways to control air pollution.",
+              "command_word": "recommend",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Environmental Issues (Acid Rain, Ozone Depletion and Global Warming), Their Effects and Control",
+          "slos": [
+            {
+              "code": "14.4.1",
+              "text": "What acid rain is.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.2",
+              "text": "Link the damage acid rain does to the properties of acids.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.3",
+              "text": "How ozone forms.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.4",
+              "text": "How the ozone layer is lost, and what that causes.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.5",
+              "text": "The meaning of greenhouse effect.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.6",
+              "text": "How greenhouse gases add to global warming.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Such as carbon dioxide and methane.",
+              "examined": true
+            },
+            {
+              "code": "14.4.7",
+              "text": "What global warming leads to.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "14.4.8",
+              "text": "Ways to lessen the effects of global warming and acid rain.",
+              "command_word": "suggest",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Properties of Water",
+          "slos": [
+            {
+              "code": "15.1.1",
+              "text": "What water is made of, and its physical properties.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.1.2",
+              "text": "Water's unusual behaviour and why it matters.",
+              "command_word": "analyse",
+              "level": "analyse",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.1.3",
+              "text": "How distilled water differs from tap water, and where each is used in practical chemistry.",
+              "command_word": "distinguish",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.1.4",
+              "text": "Why so many substances dissolve in water.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.1.5",
+              "text": "Why the oxygen and minerals dissolved in natural water matter.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Softness and Hardness of Water",
+          "slos": [
+            {
+              "code": "15.2.1",
+              "text": "How soft, temporarily hard and permanently hard water differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.2.2",
+              "text": "Use the methods that remove temporary and permanent hardness.",
+              "command_word": "apply",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.2.3",
+              "text": "Why soap works less well in hard water.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Water Pollution and Treatment",
+          "slos": [
+            {
+              "code": "15.3.1",
+              "text": "The water pollutants that come from farms, factories and homes.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.3.2",
+              "text": "What farm, factory and household waste does to living things.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.3.3",
+              "text": "How treating raw water is like and unlike treating sewage.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "15.3.4",
+              "text": "How chlorine keeps a swimming pool clean.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Water Borne Diseases",
+          "slos": [
+            {
+              "code": "15.4.1",
+              "text": "The causes, symptoms and prevention of diseases carried by water.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": "Diarrhoea, cholera, dysentery, cryptosporidiosis, fluorosis, jaundice, hepatitis, typhoid and hookworm.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Industries and Basic Metallurgical Operations",
+          "slos": [
+            {
+              "code": "16.1.1",
+              "text": "Link studying chemistry to jobs in industry.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.1.2",
+              "text": "The main steps of getting a metal from its ore.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Crushing and grinding, concentrating, extracting, and refining.",
+              "examined": true
+            },
+            {
+              "code": "16.1.3",
+              "text": "Which extraction method suits a metal, from its place in the reactivity series.",
+              "command_word": "assess",
+              "level": "evaluate",
+              "depth_note": "Electrolysis for the most reactive, reduction by carbon or hydrogen for the middle, and heating or finding it native for the least.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Extraction of Metals",
+          "slos": [
+            {
+              "code": "16.2.1",
+              "text": "How a blast furnace gets iron from haematite.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.2.2",
+              "text": "How iron differs from steel.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.2.3",
+              "text": "How electrolysis gets aluminium from purified bauxite.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.2.4",
+              "text": "How copper is extracted and refined.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Manufacturing of Mineral Acids and Sodium Carbonate",
+          "slos": [
+            {
+              "code": "16.3.1",
+              "text": "Show how the Contact process makes sulphuric acid.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Include a flowchart.",
+              "examined": true
+            },
+            {
+              "code": "16.3.2",
+              "text": "Show how the Ostwald process makes nitric acid.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Include a flowchart.",
+              "examined": true
+            },
+            {
+              "code": "16.3.3",
+              "text": "Show the basic reactions of the Solvay process for sodium carbonate.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Include a flowchart.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Ammonia and its Uses",
+          "slos": [
+            {
+              "code": "16.4.1",
+              "text": "Show how the Haber process makes ammonia.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Include a flowchart.",
+              "examined": true
+            },
+            {
+              "code": "16.4.2",
+              "text": "Show how urea is manufactured.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Include a flowchart.",
+              "examined": true
+            },
+            {
+              "code": "16.4.3",
+              "text": "How urea, ammonium salts and nitrates are used to make fertilisers.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.4.4",
+              "text": "How synthetic and natural fertilisers differ in their benefits and drawbacks.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Petroleum Industry",
+          "slos": [
+            {
+              "code": "16.5.1",
+              "text": "What petroleum and natural gas are made of, how they formed, and their properties.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.5.2",
+              "text": "How fractional distillation separates petroleum.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "16.5.3",
+              "text": "How the properties of petroleum's fractions let them be separated.",
+              "command_word": "analyse",
+              "level": "analyse",
+              "depth_note": "Carbon chain length, volatility, boiling point range and density.",
+              "examined": true
+            },
+            {
+              "code": "16.5.4",
+              "text": "What each petroleum fraction is used for in daily life.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": "Formative only: not in the board paper.",
+              "examined": false
+            },
+            {
+              "code": "16.5.5",
+              "text": "Why different fires need different ways to put them out.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": "Wood, oil and electrical fires.",
               "examined": true
             }
           ]

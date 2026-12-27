@@ -1,0 +1,1327 @@
+{
+  "syllabus": "2025",
+  "topics": [
+    {
+      "number": 1,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Chemistry and its Branches",
+          "slos": [
+            {
+              "code": "1.1.1",
+              "text": "The meaning of chemistry and of each of its branches.",
+              "command_word": "define",
+              "level": "understand",
+              "depth_note": "Analytical, astrochemistry, biochemistry, environmental, geochemistry, industrial, inorganic, nuclear, organic, physical and polymer chemistry.",
+              "examined": true
+            },
+            {
+              "code": "1.1.2",
+              "text": "Why each branch of chemistry matters.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "The same branches as SLO 1.1.1.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "History of Chemistry",
+          "slos": [
+            {
+              "code": "1.2.1",
+              "text": "What Jabir Ibn Hayyan and Al-Razi gave to chemistry.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "In the Islamic Golden Age, 8th to 14th centuries.",
+              "examined": false
+            },
+            {
+              "code": "1.2.2",
+              "text": "The meaning of a scientific paradigm.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": false
+            },
+            {
+              "code": "1.2.3",
+              "text": "Two past paradigms in chemistry.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "The phlogiston theory and the plum pudding model.",
+              "examined": false
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Basic Definitions, Comparisons, Valencies, and Chemical Formulae",
+          "slos": [
+            {
+              "code": "1.3.1",
+              "text": "The meaning of atom, element, compound, mixture and molecule.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "1.3.2",
+              "text": "How particles that are easily confused differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": "Atoms and molecules, atoms and ions, molecules and molecular ions, ions and free radicals.",
+              "examined": true
+            },
+            {
+              "code": "1.3.3",
+              "text": "How elements, compounds and mixtures differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "1.3.4",
+              "text": "Sort chemical species into their kinds.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "Elements, mixtures, compounds, ions, molecular ions and free radicals.",
+              "examined": true
+            },
+            {
+              "code": "1.3.5",
+              "text": "The meaning of valency.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "1.3.6",
+              "text": "Find the valency of a common element or ion.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "Alone or inside a compound. Ions are also called radicals.",
+              "examined": true
+            },
+            {
+              "code": "1.3.7",
+              "text": "Work out a compound's formula from valencies.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "Valencies of elements and of ions (radicals).",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Avogadro's Number and Mole",
+          "slos": [
+            {
+              "code": "2.1.1",
+              "text": "The meaning of the terms used for counting and weighing particles.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Gram atomic mass, gram molecular mass, gram formula mass, formula unit, mole and Avogadro's number.",
+              "examined": true
+            },
+            {
+              "code": "2.1.2",
+              "text": "How gram atomic, molecular and formula masses connect to the mole and Avogadro's number.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "2.1.3",
+              "text": "Work out moles, particles, molar mass and mass.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": "Particles are atoms, molecules or ions. Molar mass can be atomic, molecular or formula mass.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Formulae and Percentage Composition",
+          "slos": [
+            {
+              "code": "2.2.1",
+              "text": "How an empirical formula differs from a molecular formula.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "2.2.2",
+              "text": "How much of a compound's mass is one element, as a percentage.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "2.2.3",
+              "text": "An empirical formula from the percentages or masses of the elements.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "2.2.4",
+              "text": "A molecular formula from the molecular mass and the empirical formula.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Chemical Reactions and Calculations",
+          "slos": [
+            {
+              "code": "2.3.1",
+              "text": "What a chemical reaction and a chemical equation are.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "2.3.2",
+              "text": "Show each type of chemical reaction.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Single and double displacement, decomposition, addition (synthesis or combination), complete and incomplete combustion, neutralisation and hydrolysis.",
+              "examined": true
+            },
+            {
+              "code": "2.3.3",
+              "text": "Judge from what is observed how effective a reaction is.",
+              "command_word": "evaluate",
+              "level": "evaluate",
+              "depth_note": "Change of state, colour or temperature, gas given off, a precipitate forming, and sound.",
+              "examined": true
+            },
+            {
+              "code": "2.3.4",
+              "text": "Write chemical and ionic equations for a reaction.",
+              "command_word": "construct",
+              "level": "analyse",
+              "depth_note": "Include state symbols.",
+              "examined": true
+            },
+            {
+              "code": "2.3.5",
+              "text": "Balance a chemical equation.",
+              "command_word": "balance",
+              "level": "analyse",
+              "depth_note": "By inspection or by trial and error.",
+              "examined": true
+            },
+            {
+              "code": "2.3.6",
+              "text": "Stoichiometry problems that link the amounts in an equation.",
+              "command_word": "solve",
+              "level": "apply",
+              "depth_note": "Mass, moles, molecules, mole ratio, and gas volume at RTP (24 dm³, or 24000 cm³, for each mole).",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Features of an Atom",
+          "slos": [
+            {
+              "code": "3.1.1",
+              "text": "The structure of an atom.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "Where the proton, electron and neutron are, with their relative charges and masses.",
+              "examined": true
+            },
+            {
+              "code": "3.1.2",
+              "text": "The meaning of atomic number, mass number, atomic mass and atomic mass unit.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Also called proton number and nucleon number.",
+              "examined": true
+            },
+            {
+              "code": "3.1.3",
+              "text": "The atomic number, mass number, electrons and neutrons of an atom or ion.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "3.1.4",
+              "text": "An atom or ion of any element from hydrogen to calcium.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "The first twenty elements, as atoms, cations and anions. From the mass number and atomic number.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Isotopes",
+          "slos": [
+            {
+              "code": "3.2.1",
+              "text": "The meaning of the terms used for isotopes and radioactivity.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Isotopes, average atomic mass, relative atomic mass on the C-12 scale, radioactive isotopes and radioactivity.",
+              "examined": true
+            },
+            {
+              "code": "3.2.2",
+              "text": "How many of each particle an isotope has.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "Protons, neutrons and electrons. Isotopes of H, C, O, Cl and U.",
+              "examined": true
+            },
+            {
+              "code": "3.2.3",
+              "text": "An element's relative atomic mass from its isotopes.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": "Chlorine and boron. From the mass numbers of their isotopes and how common each is.",
+              "examined": true
+            },
+            {
+              "code": "3.2.4",
+              "text": "How isotopes are used in dating, power and medicine.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Carbon for dating, uranium for power, and iodine, sodium, technetium, thallium, arsenic, cobalt and xenon for medical imaging.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Models to Understand the Structure of an Atom",
+          "slos": [
+            {
+              "code": "3.3.1",
+              "text": "How Rutherford's experiment led to the discovery of the nucleus.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "3.3.2",
+              "text": "What was wrong with Rutherford's model of the atom.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "3.3.3",
+              "text": "The main points of Bohr's model of the atom.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Shells and Sub-shells",
+          "slos": [
+            {
+              "code": "3.4.1",
+              "text": "How shells and sub-shells differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Electronic Configuration",
+          "slos": [
+            {
+              "code": "3.5.1",
+              "text": "Work out how the electrons of an atom or ion are arranged.",
+              "command_word": "deduce",
+              "level": "evaluate",
+              "depth_note": "In shells and in sub-shells, for the first twenty elements and their ions, from the atomic number and any charge.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Periodic Table",
+          "slos": [
+            {
+              "code": "4.1.1",
+              "text": "What the modern periodic law says.",
+              "command_word": "state",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "4.1.2",
+              "text": "How a period differs from a group.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "4.1.3",
+              "text": "Find an element's group, period and block from its electronic configuration.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "First twenty elements.",
+              "examined": true
+            },
+            {
+              "code": "4.1.4",
+              "text": "How the periodic table is split into blocks.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": "The s, p, d and f blocks.",
+              "examined": true
+            },
+            {
+              "code": "4.1.5",
+              "text": "Find where a family sits in the periodic table.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "From its characteristics and electronic configuration. Representative elements.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Periodic Properties",
+          "slos": [
+            {
+              "code": "4.2.1",
+              "text": "The meaning of the properties that change across the periodic table.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Shielding effect, electronegativity, atomic radius, electron affinity, and first and second ionisation energy.",
+              "examined": true
+            },
+            {
+              "code": "4.2.2",
+              "text": "How and why periodic properties change down a group and across a period.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "The same properties as SLO 4.2.1.",
+              "examined": true
+            },
+            {
+              "code": "4.2.3",
+              "text": "The reactivity and physical properties of elements in the same family.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": "Metallic character, physical state, conductivity, density, melting point and boiling point. Representative elements.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Properties of Elements in a Group",
+          "slos": [
+            {
+              "code": "4.3.1",
+              "text": "Tell from its electronic configuration which family an element belongs to.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": "Alkali metal, alkaline earth metal, halogen or noble gas.",
+              "examined": true
+            },
+            {
+              "code": "4.3.2",
+              "text": "Metals with non-metals, by their general properties.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": "State, density, malleability, ductility, melting and boiling points, conductivity, sonority, lustre, hardness or brittleness, and whether the oxides are basic, acidic or amphoteric.",
+              "examined": true
+            },
+            {
+              "code": "4.3.3",
+              "text": "The properties of Group I and Group II elements.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Found combined in nature, softness, and reactions with water, hydrogen, oxygen and dilute acids.",
+              "examined": true
+            },
+            {
+              "code": "4.3.4",
+              "text": "The properties of Group VII elements.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Diatomic molecules, colour and state, displacement of other halogens, and reaction with metals.",
+              "examined": true
+            },
+            {
+              "code": "4.3.5",
+              "text": "The properties of Group VIII elements.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Single free atoms in nature, chemical inertness, and why the noble gas configuration matters when ions form.",
+              "examined": true
+            },
+            {
+              "code": "4.3.6",
+              "text": "The properties of transition metals.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Hardness, density, melting and boiling points, variable oxidation states and coloured compounds.",
+              "examined": true
+            },
+            {
+              "code": "4.3.7",
+              "text": "Why noble metals hardly react.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": false
+            },
+            {
+              "code": "4.3.8",
+              "text": "Why silver, gold and platinum matter in trade and industry.",
+              "command_word": "discuss",
+              "level": "understand",
+              "depth_note": null,
+              "examined": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Formation of Chemical Bond",
+          "slos": [
+            {
+              "code": "5.1.1",
+              "text": "How the duplet and octet rules lead atoms to form bonds.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Atoms reach a stable electron configuration.",
+              "examined": true
+            },
+            {
+              "code": "5.1.2",
+              "text": "The meaning of a chemical bond and of each type.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Ionic, covalent, coordinate covalent and metallic.",
+              "examined": true
+            },
+            {
+              "code": "5.1.3",
+              "text": "How a metal atom forms a cation and a non-metal atom forms an anion.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.1.4",
+              "text": "How the electronegativity difference decides the kind of bond.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Use the Linus Pauling scale.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Ionic Bond",
+          "slos": [
+            {
+              "code": "5.2.1",
+              "text": "How an ionic bond forms.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.2.2",
+              "text": "The general characteristics of ionic compounds.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.2.3",
+              "text": "Recognise a compound that has an ionic bond.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.2.4",
+              "text": "The dot and cross structure of an ionic compound of two elements.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "Such as NaCl, MgO, K₂O and CaCl₂.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Covalent Bond",
+          "slos": [
+            {
+              "code": "5.3.1",
+              "text": "How a covalent bond forms between two non-metals.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.3.2",
+              "text": "Single, double and triple covalent bonds.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.3.3",
+              "text": "The general characteristics of covalent compounds.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.3.4",
+              "text": "The dot and cross structures of simple covalent molecules.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "H₂, Cl₂, O₂, N₂, H₂O, CH₄, NH₃, HCl, CO₂, HCN, C₂H₆, C₂H₄ and C₂H₂.",
+              "examined": true
+            },
+            {
+              "code": "5.3.5",
+              "text": "What makes a covalent compound polar or non-polar.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.3.6",
+              "text": "How ionic and covalent compounds differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": "By their characteristics, with examples.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Coordinate Covalent Bond",
+          "slos": [
+            {
+              "code": "5.4.1",
+              "text": "How a coordinate covalent bond forms.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "5.4.2",
+              "text": "The dot and cross structures of coordinate covalent compounds.",
+              "command_word": "draw",
+              "level": "apply",
+              "depth_note": "Such as the ammonium ion, the hydronium (oxonium) ion, the aluminium tetrachloride anion, and the adduct of ammonia and boron trifluoride.",
+              "examined": true
+            },
+            {
+              "code": "5.4.3",
+              "text": "Coordinate covalent compounds with covalent compounds.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": "How they form, and their characteristics.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Metallic Bond",
+          "slos": [
+            {
+              "code": "5.5.1",
+              "text": "How metallic bonding forms.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "The electron-sea model.",
+              "examined": true
+            },
+            {
+              "code": "5.5.2",
+              "text": "How a metal's structure and moving electrons give it its properties.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Malleability, ductility, melting and boiling points, lustre, tensile strength, and electrical and thermal conductivity.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Intermolecular Forces",
+          "slos": [
+            {
+              "code": "5.6.1",
+              "text": "Show the weak forces between molecules, and what they do to melting and boiling points.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": "Van der Waals forces (London dispersion and dipole-dipole) and hydrogen bonding.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Kinetic Molecular Theory and Phase Changes",
+          "slos": [
+            {
+              "code": "6.1.1",
+              "text": "Solids, liquids and gases by the forces between their molecules.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.1.2",
+              "text": "What happens to the particles when a substance changes state.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Melting, freezing, vaporisation, condensation, sublimation and deposition, caused by changes in temperature and pressure.",
+              "examined": true
+            },
+            {
+              "code": "6.1.3",
+              "text": "How melting and boiling points show whether a substance is pure.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.1.4",
+              "text": "Read heating and cooling curves.",
+              "command_word": "interpret",
+              "level": "evaluate",
+              "depth_note": "In terms of kinetic theory.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Gaseous State",
+          "slos": [
+            {
+              "code": "6.2.1",
+              "text": "The properties of gases, using kinetic theory.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Diffusion, effusion, density and compressibility.",
+              "examined": true
+            },
+            {
+              "code": "6.2.2",
+              "text": "How molecular mass and temperature affect the rate of diffusion.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": "Qualitative only.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Laws Related to Gases",
+          "slos": [
+            {
+              "code": "6.3.1",
+              "text": "How a gas's pressure and volume are linked by Boyle's law.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.3.2",
+              "text": "How a gas's temperature and volume are linked by Charles's law.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.3.3",
+              "text": "How the number of molecules and the volume of a gas are linked by Avogadro's law.",
+              "command_word": "relate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Liquid State",
+          "slos": [
+            {
+              "code": "6.4.1",
+              "text": "The properties of liquids, and what affects them.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Vapour pressure, boiling point, freezing point, density and compressibility.",
+              "examined": true
+            },
+            {
+              "code": "6.4.2",
+              "text": "How evaporation differs from boiling.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.4.3",
+              "text": "How temperature affects vapour pressure, and how outside pressure affects boiling point.",
+              "command_word": "discuss",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.4.4",
+              "text": "Why the rate of diffusion matters in medicine.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": false
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Solid State",
+          "slos": [
+            {
+              "code": "6.5.1",
+              "text": "The physical properties of solids.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Melting point, density and compressibility.",
+              "examined": true
+            },
+            {
+              "code": "6.5.2",
+              "text": "Everyday uses of sublimation.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Solid air fresheners, dry ice, mothballs (naphthalene) and 3D printing.",
+              "examined": false
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Types of Solid",
+          "slos": [
+            {
+              "code": "6.6.1",
+              "text": "The meaning of allotropes.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "6.6.2",
+              "text": "The allotropes of carbon and sulphur.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Diamond, graphite, buckyballs and coal; rhombic, monoclinic and plastic sulphur.",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Introduction to Solutions",
+          "slos": [
+            {
+              "code": "7.1.1",
+              "text": "The basic terms for solutions and filtering.",
+              "command_word": "exemplify",
+              "level": "understand",
+              "depth_note": "Solvent, solute, solution, aqueous and non-aqueous solution, residue and filtrate.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Types of Solution According to Phases",
+          "slos": [
+            {
+              "code": "7.2.1",
+              "text": "Sort solutions by the states of the solute and solvent.",
+              "command_word": "classify",
+              "level": "understand",
+              "depth_note": "All nine pairs of gas, liquid and solid.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Types of Solution According to Concentration",
+          "slos": [
+            {
+              "code": "7.3.1",
+              "text": "How saturated, unsaturated and supersaturated solutions differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.3.2",
+              "text": "How dilute and concentrated solutions differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Comparison of Solution, Suspension and Colloid",
+          "slos": [
+            {
+              "code": "7.4.1",
+              "text": "Solutions, suspensions and colloids.",
+              "command_word": "compare",
+              "level": "understand",
+              "depth_note": "Their characteristics, with examples.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Concentration Units and Dilution of Solutions",
+          "slos": [
+            {
+              "code": "7.5.1",
+              "text": "The meaning of molarity.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.5.2",
+              "text": "Problems on the molarity of a solution.",
+              "command_word": "solve",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.5.3",
+              "text": "The meaning of percentage as a unit of concentration.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.5.4",
+              "text": "The percentage composition of a solution.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": "% m/m, % m/v, % v/m and % v/v.",
+              "examined": true
+            },
+            {
+              "code": "7.5.5",
+              "text": "Problems on diluting a concentrated solution.",
+              "command_word": "solve",
+              "level": "apply",
+              "depth_note": "From a solution of known molarity.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Factors Affecting Solubility",
+          "slos": [
+            {
+              "code": "7.6.1",
+              "text": "The meaning of solubility.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.6.2",
+              "text": "What affects solubility.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Temperature, pressure, and the nature of the solute and solvent.",
+              "examined": true
+            },
+            {
+              "code": "7.6.3",
+              "text": "Whether one substance will dissolve in another.",
+              "command_word": "predict",
+              "level": "evaluate",
+              "depth_note": "Use the rule \"like dissolves like\".",
+              "examined": true
+            },
+            {
+              "code": "7.6.4",
+              "text": "Read solubility graphs to see how temperature affects different salts.",
+              "command_word": "interpret",
+              "level": "evaluate",
+              "depth_note": "Such as KNO₃, KCl, Li₂SO₄, Ce₂(SO₄)₃ and NaCl in water. Link each to heat taken in, given out or unchanged.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "title": "Methods for Separating Mixtures and Purification Techniques",
+          "slos": [
+            {
+              "code": "7.7.1",
+              "text": "How the methods of separating and purifying substances work.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Evaporation, decantation, filtration, crystallisation, distillation and fractional distillation.",
+              "examined": true
+            },
+            {
+              "code": "7.7.2",
+              "text": "The meaning of chromatography and its terms.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": "Stationary phase, mobile phase, chromatogram, locating agent and retention factor (Rf).",
+              "examined": true
+            },
+            {
+              "code": "7.7.3",
+              "text": "Use paper chromatography to separate a mixture and isolate its compounds.",
+              "command_word": "apply",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "7.7.4",
+              "text": "Read a chromatogram to find what is in a mixture.",
+              "command_word": "interpret",
+              "level": "evaluate",
+              "depth_note": "Use the Rf equation and locating agents.",
+              "examined": true
+            },
+            {
+              "code": "7.7.5",
+              "text": "Which technique would separate or purify an everyday mixture.",
+              "command_word": "predict",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "subtopics": [
+        {
+          "number": 1,
+          "title": "Oxidation and Reduction (Redox) Reactions",
+          "slos": [
+            {
+              "code": "8.1.1",
+              "text": "How oxidation and reduction differ.",
+              "command_word": "differentiate",
+              "level": "understand",
+              "depth_note": "By loss or gain of oxygen, hydrogen or electrons.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "Oxidation States and Rules for Assigning Oxidation States",
+          "slos": [
+            {
+              "code": "8.2.1",
+              "text": "The meaning of oxidation state.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.2.2",
+              "text": "The common rules for giving oxidation numbers.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "For free elements, ions, molecules and atoms.",
+              "examined": true
+            },
+            {
+              "code": "8.2.3",
+              "text": "An atom's oxidation number inside a compound or a polyatomic ion.",
+              "command_word": "calculate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "title": "Oxidising and Reducing Agents",
+          "slos": [
+            {
+              "code": "8.3.1",
+              "text": "What oxidising and reducing agents do in a redox reaction.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.3.2",
+              "text": "Work out the oxidising and the reducing agent in a redox reaction.",
+              "command_word": "deduce",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Electrochemical Cells",
+          "slos": [
+            {
+              "code": "8.4.1",
+              "text": "The meaning of electrolyte, weak electrolyte, non-electrolyte and electrolysis.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.2",
+              "text": "What an electrochemical cell is, and its two types.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.3",
+              "text": "How a galvanic (voltaic) cell differs from an electrolytic cell.",
+              "command_word": "distinguish",
+              "level": "understand",
+              "depth_note": "Parts, working and examples.",
+              "examined": true
+            },
+            {
+              "code": "8.4.4",
+              "text": "Which electrode the cations and the anions move to in an electrolytic cell.",
+              "command_word": "deduce",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.5",
+              "text": "How well a solution conducts, from how far its substances split into ions.",
+              "command_word": "infer",
+              "level": "analyse",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.6",
+              "text": "How reactive an element is, using the reactivity series.",
+              "command_word": "identify",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.7",
+              "text": "Show how one metal displaces another in water.",
+              "command_word": "illustrate",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.8",
+              "text": "Which half-cell of a voltaic cell has oxidation, and which has reduction.",
+              "command_word": "determine",
+              "level": "apply",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.9",
+              "text": "Which way the electrons flow in a voltaic cell.",
+              "command_word": "deduce",
+              "level": "evaluate",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.4.10",
+              "text": "How a dry cell makes electricity.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "Electrochemical Industries",
+          "slos": [
+            {
+              "code": "8.5.1",
+              "text": "How sodium metal is made in the Down cell.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "From fused NaCl.",
+              "examined": true
+            },
+            {
+              "code": "8.5.2",
+              "text": "How sodium hydroxide is made in the Nelson cell.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "From NaCl solution.",
+              "examined": true
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "Corrosion and its Prevention",
+          "slos": [
+            {
+              "code": "8.6.1",
+              "text": "The meaning of corrosion.",
+              "command_word": "define",
+              "level": "remember",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.6.2",
+              "text": "How iron rusts, as an example of corrosion.",
+              "command_word": "describe",
+              "level": "understand",
+              "depth_note": null,
+              "examined": true
+            },
+            {
+              "code": "8.6.3",
+              "text": "How corrosion is prevented.",
+              "command_word": "explain",
+              "level": "understand",
+              "depth_note": "Barrier coatings (paint and galvanising), electroplating (tin and chromium), and sacrificial protection (magnesium blocks).",
+              "examined": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
