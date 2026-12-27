@@ -9,10 +9,11 @@
   {
     "name": "set_my_profile",
     "title": "Change my class and subjects",
-    "description": "Changes the saved part, the saved subjects, or both. Whatever is left out stays as it was. A subjects list replaces the old one.",
+    "description": "Changes the saved part, subjects, exam date, or any of them. Whatever is left out stays as it was. A subjects list replaces the old one.",
     "inputs": [
       "grade",
-      "subjects"
+      "subjects",
+      "exam_date"
     ],
     "page": null
   },
@@ -106,6 +107,15 @@
     "page": "ui://slate/progress-v2.html"
   },
   {
+    "name": "today",
+    "title": "What to do today",
+    "description": "What is next for the signed-in person, as at the start of a study chat: days to their saved exam, their three weakest SLOs (Student Learning Outcomes), this week's SLOs, written answers still waiting to be marked, and calls left today. It changes nothing.",
+    "inputs": [
+      "subject"
+    ],
+    "page": null
+  },
+  {
     "name": "my_progress",
     "title": "My progress",
     "description": "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades.",
@@ -129,7 +139,7 @@
   {
     "name": "get_my_plan",
     "title": "My Slate plan and calls left",
-    "description": "Shows which Slate plan the signed-in person is on (Free, Monthly or a tutor seat), how many calls they have used today, when paid time ends, and any tutor seat codes they bought. It also checks unfinished payments with Safepay, so a payment that just went through is added. It doesn't count as a call.",
+    "description": "Shows which Slate plan the signed-in person is on (Free, Monthly or a tutor seat), how many of the day's calls they have used, when paid time ends, and any tutor seat codes they bought. It also checks unfinished payments with Safepay, so a payment that just went through is added. It doesn't count as a call.",
     "inputs": [],
     "page": null
   },
