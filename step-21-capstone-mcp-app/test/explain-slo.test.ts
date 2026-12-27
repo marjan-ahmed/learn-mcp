@@ -35,7 +35,9 @@ beforeAll(async () => {
 describe("explain_slo", () => {
   it("returns the whole approved passage with its citation", async () => {
     const result = await callTool("explain_slo", { subject: "test-subject", slo: "slo-packet", marks: 2 });
-    expect(result.structuredContent).toMatchObject({ status: "full", nearest_source: null });
+    expect(result.structuredContent).toMatchObject({ status: "full", nearest_source: null, practice_questions: [expect.stringMatching(/\(\d+\)$/)] });
+    expect(result.structuredContent.answer_rule).toContain("no quiz, question or mark scheme of your own");
+    expect(result.structuredContent.answer_rule).toContain("Get one with practice_question");
     expect(result.structuredContent.passages).toEqual([{ book: "Made-up Book", chapter: "One", pdf_pages: "3-4", text: body.passages[0]!.text }]);
     expect(result.content[0]!.text).toContain(body.passages[0]!.text);
     expect(result.content[0]!.text).toContain("2 distinct points");

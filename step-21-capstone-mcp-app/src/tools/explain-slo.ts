@@ -2,7 +2,7 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
-import { findSlo, packetStatus, packetText, RULES, type PacketRow } from "../packet";
+import { answerRule, findSlo, packetStatus, packetText, type PacketRow } from "../packet";
 import { filterInputs, LEVELS } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
@@ -29,7 +29,7 @@ const outputSchema = z.object({
   slo: z.object({
     code: z.string(),
     text: z.string(),
-    level: z.string().describe("The cognitive level: remember, understand or apply."),
+    level: z.string().describe("The cognitive level: remember, understand, apply, analyse or evaluate."),
     command_word: z.string(),
     command_word_rule: z.string().describe("What an answer to this command word has to do."),
     depth_note: z.string().nullable().describe("How far the syllabus goes."),
@@ -53,6 +53,7 @@ const outputSchema = z.object({
     .object({ title: z.string(), publisher: z.string(), kind: z.enum(["book", "website"]), pdf_pages: z.string().nullable().describe("Pages that may help, when known. They are not approved.") })
     .nullable()
     .describe("Filled only for not_covered: the first source AKU-EB lists for this part of the syllabus."),
+  practice_questions: z.array(z.string()).describe("The kinds of practice question Slate has for this SLO, with how many. Empty when it has none."),
   answer_rule: z.string(),
 });
 
@@ -98,7 +99,8 @@ export function registerExplainSlo(server: McpServer): void {
         structures: row.structures,
         known_errors: row.errors,
         nearest_source: status === "not_covered" ? row.nearest : null,
-        answer_rule: RULES[status],
+        practice_questions: row.questions,
+        answer_rule: answerRule(row),
       };
       const text = packetText(row, marks);
       return { content: [{ type: "text", text }], structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["passages[].text"] } };
