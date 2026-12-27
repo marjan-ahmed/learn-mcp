@@ -31,11 +31,17 @@ const RULES = {
 // Said in the text and in the structured answer, because some apps read only one.
 const NO_EXTRAS = "Add no facts, pictures or links from anywhere else, and no quiz, question or mark scheme of your own.";
 
+// The shape students asked for. It goes with every answer, because a chat app may
+// hold on to older server instructions or cut them short.
+const LAYOUT =
+  "Lay out the explanation as a short opening paragraph that gives the main point, then a bulleted list with one bullet for each separate fact, part, step or trade-off, each ending with its book and page. Don't write it as one long paragraph.";
+
 export function answerRule(row: PacketRow): string {
   const practice = row.questions.length
     ? `To practise this SLO, Slate has: ${row.questions.join(", ")}. Get one with practice_question. If the student asks for a kind that isn't listed, say Slate doesn't have it and offer one that is.`
     : "Slate has no practice question for this SLO yet. If the student asks for one, say so.";
-  return `${RULES[packetStatus(row)]} ${NO_EXTRAS} ${practice}`;
+  const status = packetStatus(row);
+  return `${RULES[status]} ${status === "not_covered" ? "" : `${LAYOUT} `}${NO_EXTRAS} ${practice}`;
 }
 
 // Two rows only when SSC and HSSC both have the number and no level was given.
