@@ -26,7 +26,7 @@ const SIGN_IN = {
   session: "activeOrganizationId createdAt expiresAt id ipAddress token updatedAt userAgent userId",
 };
 
-const ANSWER = "Zebra-crossing answer number 8841.";
+const ANSWER = "Zebra-crossing is a point, number 8841.";
 let ann: TestUser;
 let question = 0;
 let point = 0;
@@ -80,7 +80,7 @@ describe("a student's own words", () => {
     useToken(ann.token);
     expect((await callTool("check_answer", { question_id: question, answer: ANSWER })).structuredContent.status).toBe("award_points");
     const waiting = await allRows();
-    const done = await callTool("check_answer", { question_id: question, answer: ANSWER, awards: [{ point_id: point, quote: "Zebra-crossing" }] });
+    const done = await callTool("check_answer", { question_id: question, answer: ANSWER, awards: [{ point_id: point, quote: "Zebra-crossing is a point" }] });
     spies.forEach((s) => s.mockRestore());
 
     expect(done.structuredContent.status).toBe("marked");

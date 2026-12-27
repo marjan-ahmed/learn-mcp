@@ -77,14 +77,58 @@ const forms = (s: string) =>
     .map((t) => t.replace(/-/g, "").replace(/\.$/, ""))
     .filter(Boolean);
 
+// A shorter quote could be lifted from almost any answer.
+const MIN_WORDS = 3;
+// CH3CH=CH2 is one word and shares none with its point, so written notation for
+// these kinds, and a ticked box, are left to the rules that read notation.
+const WRITTEN_KINDS = new Set(["formula", "balance", "structure", "wrong_tick"]);
+const isNotation = (point: MarkPoint, quote: string) => /\[x\]|✓/.test(quote) || (WRITTEN_KINDS.has(point.kind) && /\p{L}\p{N}|[=≡→✓]|->/u.test(quote));
+
+// Words of four letters or more, a plural "s" dropped.
+const contentWords = (s: string) => new Set((plain(s).match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/s$/, "")));
+
+type Refusal = { why: string; reused?: boolean };
+
+// Which awards the server accepts. verdictProblems and mark() both ask here, so
+// they can't disagree. Points are read in the scheme's order, not the judge's.
+function checkAwards(said: string, scheme: Scheme, awards: Verdict["awards"]) {
+  const place = (id: number) => scheme.points.find((p) => p.id === id)?.position ?? 0;
+  const accepted: { award: Verdict["awards"][number]; quote: string; notation: boolean }[] = [];
+  const refused: (Refusal & { point_id: number })[] = [];
+  for (const award of [...awards].sort((a, b) => place(a.point_id) - place(b.point_id))) {
+    const point = scheme.points.find((p) => p.id === award.point_id);
+    const quote = plain(award.quote);
+    const notation = point ? isNotation(point, quote) : false;
+    const refusal = ((): Refusal | undefined => {
+      if (!point) return { why: "not a mark point of this question" };
+      if (quote.length < 2 || !said.includes(quote)) return { why: "the quoted words are not in the answer" };
+      if (!notation && quote.split(" ").filter((t) => /[\p{L}\p{N}]/u.test(t)).length < MIN_WORDS)
+        return { why: `the quote is shorter than ${MIN_WORDS} words; quote the whole phrase or sentence` };
+      // One equation may earn both its formulas and its balancing.
+      const other = accepted.find((a) => a.award.point_id !== point.id && !(a.notation && notation) && (a.quote.includes(quote) || quote.includes(a.quote)));
+      if (other) return { why: `these words, or part of them, already earn point ${other.award.point_id}`, reused: true };
+      const terms = contentWords([point.text, ...point.accept, ...point.needs].join(" "));
+      // A point such as "20 g" has no word to share.
+      if (!notation && terms.size > 0 && ![...contentWords(quote)].some((w) => terms.has(w))) return { why: "the quote shares no word with what this point says" };
+      return undefined;
+    })();
+    if (refusal) refused.push({ ...refusal, point_id: award.point_id });
+    else accepted.push({ award, quote, notation });
+  }
+  return { accepted: accepted.map((a) => a.award), refused };
+}
+
 /** Quotes and points the judge got wrong. Nothing is marked until they are put right. */
 export function verdictProblems(answer: string, scheme: Scheme, verdict: Verdict): string[] {
   const said = answerOnly(answer);
-  return [...verdict.awards, ...(verdict.contradictions ?? [])].flatMap(({ point_id, quote }) => {
+  const awarded = checkAwards(said, scheme, verdict.awards).refused.map((r) => `point ${r.point_id}: ${r.why}`);
+  // A contradiction only takes a mark away, so it need only be real.
+  const against = (verdict.contradictions ?? []).flatMap(({ point_id, quote }) => {
     if (!scheme.points.some((p) => p.id === point_id)) return [`point ${point_id}: not a mark point of this question`];
     if (plain(quote).length < 2 || !said.includes(plain(quote))) return [`point ${point_id}: the quoted words are not in the answer`];
     return [];
   });
+  return [...awarded, ...against];
 }
 
 export function mark(answer: string, scheme: Scheme, verdict: Verdict, rules: MarkingRule[]): Marked {
@@ -98,7 +142,8 @@ export function mark(answer: string, scheme: Scheme, verdict: Verdict, rules: Ma
 
   const penalty = find("ticks")[0];
   const scoring = scheme.points.filter((p) => p.kind !== penalty?.kind);
-  const awards = new Map(verdict.awards.filter((a) => said.includes(plain(a.quote)) && plain(a.quote).length >= 2).map((a) => [a.point_id, a]));
+  const { accepted, refused } = checkAwards(said, scheme, verdict.awards);
+  const awards = new Map(accepted.map((a) => [a.point_id, a]));
   const against = new Map((verdict.contradictions ?? []).filter((c) => said.includes(plain(c.quote))).map((c) => [c.point_id, c]));
 
   const offTarget = find("off_target")[0];
@@ -106,11 +151,13 @@ export function mark(answer: string, scheme: Scheme, verdict: Verdict, rules: Ma
   const zero =
     verdict.off_target && offTarget ? offTarget : ownTerms && scheme.own_terms.length > 0 && !scheme.own_terms.some((t) => says(said, t)) ? ownTerms : undefined;
 
-  const usedInGroup = new Map<string, string[]>();
   for (const p of [...scoring].sort((a, b) => a.position - b.position)) {
     const award = awards.get(p.id);
     if (!award) {
-      lose(p, undefined, "The answer doesn't say this.");
+      const refusal = refused.find((r) => r.point_id === p.id);
+      const repeat = find("repeat")[0];
+      if (refusal?.reused && repeat) lose(p, repeat);
+      else lose(p, undefined, refusal ? `The quote was refused: ${refusal.why}.` : "The answer doesn't say this.");
       continue;
     }
     const quote = plain(award.quote);
@@ -121,17 +168,14 @@ export function mark(answer: string, scheme: Scheme, verdict: Verdict, rules: Ma
     const rejects = find("reject")[0];
     const needs = find("needs").find((r) => r.kinds?.includes(p.kind)) ?? find("needs").find((r) => !r.kinds);
     const form = find("form").find((r) => r.kinds.includes(p.kind));
-    const repeat = find("repeat")[0];
     const carry = find("carry")[0];
     const source = scheme.points.find((x) => x.part === p.part && x.position === p.carries_from);
     const carried = Boolean(award.carried && carry && source && !earned(source));
     const missing = p.needs.filter((t) => !says(context, t));
     const rejected = p.reject.find((r) => says(quote, r));
-    const used = p.group ? (usedInGroup.get(p.group) ?? []) : [];
 
     if (zero) lose(p, zero);
     else if (contradiction && against.has(p.id)) lose(p, contradiction, `${contradiction.text} It also says "${against.get(p.id)!.quote}".`);
-    else if (repeat && used.includes(quote)) lose(p, repeat);
     else if (carried) results.set(p.id, { ...results.get(p.id)!, rule: carry!.id, why: carry!.text });
     else if (rejects && rejected) lose(p, rejects, `${rejects.text} "${rejected}" is not accepted here.`);
     else if (needs && missing.length > 0) lose(p, needs, `${needs.text} Missing: ${missing.map((m) => m.split("|").join(" or ")).join(", ")}.`);
@@ -142,7 +186,6 @@ export function mark(answer: string, scheme: Scheme, verdict: Verdict, rules: Ma
       const by = other && p.accept.some((x) => says(quote, x)) ? other : find("distinct")[0];
       results.set(p.id, { ...results.get(p.id)!, rule: by?.id ?? "said", why: by?.text ?? "The answer says this." });
     }
-    if (p.group) usedInGroup.set(p.group, [...used, quote]);
   }
 
   // Rules about two points at once.

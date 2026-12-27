@@ -209,13 +209,13 @@ describe("practice and marking", () => {
     expect(swapped.isError).toBe(true);
     const invented = await callTool("check_answer", { question_id: crq, answer, awards: [{ point_id: points[1], quote: "blue" }] });
     expect(invented.isError).toBe(true);
-    const done = await callTool("check_answer", { question_id: crq, answer, awards: [{ point_id: points[0], quote: "is round" }] });
+    const done = await callTool("check_answer", { question_id: crq, answer, awards: [{ point_id: points[0], quote: "A widget is round" }] });
     expect(done.structuredContent).toMatchObject({
       status: "marked",
       label: "Practice estimate, not a grade",
       marks_awarded: 1,
       marks_total: 2,
-      points: [{ outcome: "earned", rule: "distinct", quote: "is round" }, { outcome: "lost", rule: "not-said" }],
+      points: [{ outcome: "earned", rule: "distinct", quote: "A widget is round" }, { outcome: "lost", rule: "not-said" }],
       traps: [],
       // The second point is cited to a passage nobody approved, so it is left out.
       model_answer: [{ text: "it is round", pages: [{ book: "Made-up Book", chapter: "One", pages: "3-4" }] }],
@@ -264,9 +264,9 @@ describe("practice and marking", () => {
     expect(again.marks_awarded).toBe(0);
 
     // A written mark given in the chat afterwards joins the score.
-    const answer = "It is round and blue.";
+    const answer = "The widget is round. Its colour is blue.";
     await callTool("check_answer", { question_id: crq, answer });
-    await callTool("check_answer", { question_id: crq, answer, awards: [{ point_id: points[0], quote: "round" }, { point_id: points[1], quote: "blue" }] });
+    await callTool("check_answer", { question_id: crq, answer, awards: [{ point_id: points[0], quote: "widget is round" }, { point_id: points[1], quote: "colour is blue" }] });
     expect((await callTool("mark_paper", { ...paper, answers: [] })).structuredContent).toMatchObject({ marks_awarded: 2, waiting: 0, weak_slos: [] });
 
     // Someone else asking about the same paper sees none of it.
