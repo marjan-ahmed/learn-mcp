@@ -52,7 +52,7 @@ export function registerPlanTools(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "My Slate plan and calls left",
       description:
-        "Shows which Slate plan the signed-in person is on (Free, Monthly or a tutor seat), how many calls they have used today, when paid time ends, and any tutor seat codes they bought. " +
+        "Shows which Slate plan the signed-in person is on (Free, Monthly or a tutor seat), how many of the day's calls they have used, when paid time ends, and any tutor seat codes they bought. " +
         "It also checks unfinished payments with Safepay, so a payment that just went through is added. It doesn't count as a call.",
       inputSchema: z.strictObject({}),
       outputSchema: planOutput,

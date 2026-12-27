@@ -19,14 +19,14 @@ export const ProfileSchema = z.strictObject({
     .min(1)
     .max(SUBJECTS.length)
     .describe("Every subject the person wants to study."),
-  exam_date: z.iso.date().optional().describe("The day of the person's exam as YYYY-MM-DD, after today. Left out, the saved date stays."),
+  exam_date: z.iso.date().optional().describe("The day of the person's exam as YYYY-MM-DD, in the future. Left out, the saved date stays."),
 });
 export const ProfileInputSchema = ProfileSchema.extend({
   exam_date: ProfileSchema.shape.exam_date
     .unwrap()
     .refine((d) => daysUntil(d, new Date()) >= 1, "The exam date must be after today.")
     .optional()
-    .describe("The day of the person's exam as YYYY-MM-DD, after today. Left out, the saved date stays."),
+    .describe("The day of the person's exam as YYYY-MM-DD, in the future. Left out, the saved date stays."),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 
