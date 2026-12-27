@@ -56,6 +56,7 @@ describe("tool annotations", () => {
       // Saves the MCQ marks, once per paper.
       mark_paper: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       revision_plan: READ,
+      today: READ,
       my_progress: READ,
       // It deletes records for good, so a host should ask first.
       delete_my_data: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },

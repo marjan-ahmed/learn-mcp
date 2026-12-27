@@ -16,6 +16,7 @@ import { registerMockPaper } from "./tools/mock-paper";
 import { registerPracticeQuestion } from "./tools/practice-question";
 import { registerRevisionPlan } from "./tools/revision-plan";
 import { registerSearchBooks } from "./tools/search-books";
+import { registerToday } from "./tools/today";
 import { registerDeleteMyData } from "./tools/delete-my-data";
 import { registerExplainSlo } from "./tools/explain-slo";
 import { registerMyProgress } from "./tools/my-progress";
@@ -112,6 +113,7 @@ export function createServer(): McpServer {
   registerMockPaper(server);
   registerMarkPaper(server);
   registerRevisionPlan(server);
+  registerToday(server);
   registerMyProgress(server);
   registerDeleteMyData(server);
   registerPlanTools(server);

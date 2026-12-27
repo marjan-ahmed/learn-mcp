@@ -21,6 +21,7 @@ const STUDY_TOOLS = new Set([
   "mark_paper",
   "revision_plan",
   "my_progress",
+  "today",
 ]);
 
 export const partName = (grade: number) => CLASSES.find((c) => c.grade === grade)?.name ?? `Class ${grade}`;

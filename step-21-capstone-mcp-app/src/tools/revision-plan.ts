@@ -28,7 +28,8 @@ const outputSchema = z.object({
 
 const DEFAULT_WEEKS = 4;
 
-async function build(c: Client, who: Self, subject: string, level: string | null, grade: number | null, topic: string | null) {
+// One subject's examined SLOs with the person's marks, as the plan needs them.
+export async function revisionSteps(c: Client, who: Self, subject: string, level: string | null, grade: number | null, topic: string | null) {
   const slos = (await slosOf(c, { subject, level, grade, topic })).filter((s) => s.examined);
   const done = await sloProgress(c, who, { subject, grade: grade ?? undefined, topic: topic ?? undefined });
   const { rows: weights } = await c.query<{ topic: number; grade: number; marks: number }>(
@@ -53,6 +54,7 @@ async function build(c: Client, who: Self, subject: string, level: string | null
     const inTopic = slos.filter((o) => o.grade === s.grade && o.topic === s.topic).length;
     return {
       slo: s.code,
+      grade: s.grade,
       text: s.text,
       command_word: s.command_word,
       attempts: p?.attempts ?? 0,
@@ -94,7 +96,7 @@ export function registerRevisionPlan(server: McpServer): void {
       const days = exam_date ? daysUntil(exam_date, now) : DEFAULT_WEEKS * 7;
       if (days < 1) return toolError("That exam date has passed. Send a later exam_date, or leave it out.");
       try {
-        const { steps: slos, absent } = await forTenant(tenant, (c) => build(c, tenant, subject, level ?? null, grade ?? null, topic ?? null));
+        const { steps: slos, absent } = await forTenant(tenant, (c) => revisionSteps(c, tenant, subject, level ?? null, grade ?? null, topic ?? null));
         if (slos.length === 0) return toolError(`Slate has no examined SLOs for that in ${subject}. Call list_slos to see what there is.`);
         const total = Math.ceil(days / 7);
         const weeks = revisionPlan(slos, total, now);

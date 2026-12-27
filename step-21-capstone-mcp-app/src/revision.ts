@@ -22,6 +22,12 @@ export function daysUntil(examDate: string, now: Date): number {
   return Math.ceil((Date.parse(`${examDate}T00:00:00Z`) - now.getTime()) / DAY);
 }
 
+// The SLOs to look at next: those never practised first, then the lowest marks.
+// Among equals, the one worth more in the paper; otherwise the syllabus order.
+export function weakest<T extends { attempts: number; percent: number | null; weight: number }>(slos: T[], n: number): T[] {
+  return [...slos].sort((a, b) => Number(a.attempts > 0) - Number(b.attempts > 0) || (a.percent ?? 0) - (b.percent ?? 0) || b.weight - a.weight).slice(0, n);
+}
+
 // Without a complete pacing guide every SLO counts the same, so a plan never
 // mixes real periods with guesses.
 export function revisionPlan(slos: RevisionInput[], weeks: number, now: Date): RevisionWeek[] {
