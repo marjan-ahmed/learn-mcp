@@ -2,7 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchClientMetadataResource } from "../src/auth/cimd-fetch";
 import { RESOURCE, signAccessToken } from "./auth";
-import { modernCall } from "./mcp";
+import { modernRequest } from "./mcp";
 
 // The security checks from the step 4 review: the CIMD fetcher, the token
 // issuer, redirect URIs and sign-in rate limiting.
@@ -143,34 +143,34 @@ describe("client lookup during sign-in (CIMD)", () => {
 describe("token validation", () => {
   it("refuses a token from another issuer, even when correctly signed", async () => {
     const token = await signAccessToken({ iss: "https://other-auth.example.com", sub: "user_x" });
-    const request = modernCall("list_company_members", {}, 1);
+    const request = modernRequest("tools/list", {});
     const res = await exports.default.fetch(new Request(request, { headers: { ...Object.fromEntries(request.headers), authorization: `Bearer ${token}` } }));
     expect(res.status).toBe(401);
   });
 
   it("refuses a token with no azp (the client it was issued to)", async () => {
     const token = await signAccessToken({ azp: undefined, sub: "user_x" });
-    const request = modernCall("list_company_members", {}, 1);
+    const request = modernRequest("tools/list", {});
     const res = await exports.default.fetch(new Request(request, { headers: { ...Object.fromEntries(request.headers), authorization: `Bearer ${token}` } }));
     expect(res.status).toBe(401);
   });
 });
 
 describe("sign-in rate limiting", () => {
-  it("answers 429 after too many password attempts from one address", async () => {
+  it("answers 429 after too many sign-in attempts from one address", async () => {
     const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
     const statuses: number[] = [];
     for (let i = 0; i < 5; i++) {
       const res = await exports.default.fetch(
-        new Request(`${ORIGIN}/api/auth/sign-in/email`, {
+        new Request(`${ORIGIN}/api/auth/sign-in/social`, {
           method: "POST",
           headers: { "content-type": "application/json", origin: ORIGIN, "cf-connecting-ip": ip },
-          body: JSON.stringify({ email: "nobody@example.com", password: "wrong-password" }),
+          body: JSON.stringify({ provider: "google", callbackURL: "/sign-in" }),
         }),
       );
       statuses.push(res.status);
     }
-    expect(statuses.slice(0, 3).every((s) => s === 401)).toBe(true);
+    expect(statuses.slice(0, 3).every((s) => s === 200)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
   });
 });
