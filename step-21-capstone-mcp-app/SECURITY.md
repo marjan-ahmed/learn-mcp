@@ -34,6 +34,8 @@ It follows the [MCP security best practices](https://modelcontextprotocol.io/doc
 - A line in a passage can't pose as one of Slate's citation lines, and invisible characters are removed (`src/fenced.ts`).
 - `delete_my_data` waits for the student to type a word. A guessed code is refused.
 - `check_answer` gives a mark only for a quote that is really in the answer. Words aimed at the marker are cut out first, so they can't be quoted.
+- The quote must also have at least 3 words, share a word of 4 or more letters with the point (its text, accepted answers or needed words), and not be the words, or part of the words, already used for another point. So a two-letter quote or one reused sentence can't collect every mark. Formulas, structures, balanced equations and ticked boxes are excused where the quote is written notation, and a point with no such word (such as "20 g") has nothing to share.
+- This proves that the words are the student's and touch the point's subject. **It can't judge meaning:** a sentence that says the opposite, or repeats the point's words without the idea, still passes, and shared words such as "with" or "same" count. A written answer of only one or two words can't earn a point.
 
 **What is left.** Marking text as data is a signal, and a model can still be fooled into saying something wrong. In an app that shows no confirmation form, the AI is told to ask the student for the word, but it could type the word itself.
 
