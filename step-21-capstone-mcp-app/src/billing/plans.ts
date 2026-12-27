@@ -1,51 +1,29 @@
 import type { Client } from "pg";
 
-// Reading and writing a company's plan. Every query runs inside forTenant, so
-// row-level security applies too.
+export type PlanId = "free" | "monthly" | "tutor_seats";
+export type PaidPlan = Exclude<PlanId, "free">;
+export type Plan = { plan: PlanId; name: string; price_paisa: number; days: number | null; calls_per_day: number; all_chapters: boolean };
 
-export const PAID_PLANS = ["pro", "team"] as const;
-export type PaidPlan = (typeof PAID_PLANS)[number];
-export type PlanName = "free" | PaidPlan;
+export async function planRow(c: Client, plan: PlanId): Promise<Plan> {
+  const row = (await c.query<Plan>("SELECT plan, name, price_paisa, days, calls_per_day, all_chapters FROM plans WHERE plan = $1", [plan])).rows[0];
+  if (!row) throw new Error(`The plans table has no row for ${plan}`);
+  return row;
+}
 
-export type CompanyPlan = {
-  plan: PlanName;
-  status: string;
-  customerId: string;
-  subscriptionId: string;
-  // Unix seconds, the units of a Stripe event's `created`.
-  lastEventAt: number;
-};
-
-export async function readCompanyPlan(client: Client, orgId: string): Promise<CompanyPlan | null> {
-  const { rows } = await client.query<CompanyPlan>(
-    `SELECT plan, status, stripe_customer_id AS "customerId", stripe_subscription_id AS "subscriptionId",
-            extract(epoch FROM last_event_at)::float8 AS "lastEventAt"
-       FROM company_plans WHERE org_id = $1`,
+// The org's plan right now: its running pass, or Free. paid_until covers passes
+// that start when this one ends.
+export async function currentPlan(c: Client, orgId: string): Promise<Plan & { paid_until: string | null }> {
+  const { rows } = await c.query<{ plan: PlanId; paid_until: Date }>(
+    `SELECT plan, (SELECT max(ends_at) FROM org_passes WHERE org_id = $1 AND revoked_at IS NULL) AS paid_until
+       FROM org_passes
+      WHERE org_id = $1 AND revoked_at IS NULL AND now() >= starts_at AND now() < ends_at
+      ORDER BY ends_at LIMIT 1`,
     [orgId],
   );
-  return rows[0] ?? null;
+  const pass = rows[0];
+  return { ...(await planRow(c, pass?.plan ?? "free")), paid_until: pass ? new Date(pass.paid_until).toISOString() : null };
 }
 
-export async function saveCompanyPlan(client: Client, orgId: string, p: CompanyPlan): Promise<void> {
-  await client.query(
-    `INSERT INTO company_plans (org_id, plan, status, stripe_customer_id, stripe_subscription_id, last_event_at)
-     VALUES ($1, $2, $3, $4, $5, to_timestamp($6))
-     ON CONFLICT (org_id) DO UPDATE SET
-       plan = EXCLUDED.plan, status = EXCLUDED.status, stripe_customer_id = EXCLUDED.stripe_customer_id,
-       stripe_subscription_id = EXCLUDED.stripe_subscription_id, last_event_at = EXCLUDED.last_event_at, updated_at = now()`,
-    [orgId, p.plan, p.status, p.customerId, p.subscriptionId, p.lastEventAt],
-  );
-}
-
-// Statuses in which the company has what it paid for. past_due counts: Stripe
-// is still retrying the card, and a late payment shouldn't cut a company off.
-// If the retries fail, Stripe ends the subscription and the plan becomes Free.
-export function keepsPlan(status: string): boolean {
-  return status === "active" || status === "trialing" || status === "past_due";
-}
-
-// Is there still a subscription at Stripe to change or pay, rather than a new
-// one to buy? A second Checkout would charge the company twice.
-export function hasOpenSubscription(p: CompanyPlan): boolean {
-  return !["canceled", "incomplete", "incomplete_expired"].includes(p.status);
-}
+export const rupees = (paisa: number) => `Rs ${(paisa / 100).toLocaleString("en-US")}`;
+export const dateOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+export const planLine = (p: Plan) => `${p.name}: ${rupees(p.price_paisa)} for ${p.days} days, ${p.calls_per_day} calls a day, every chapter Slate has loaded`;
