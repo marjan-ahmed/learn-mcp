@@ -4,11 +4,10 @@
 // I upload to the Cloudflare Pages project "getslate" in the dashboard (Create
 // deployment). The `cf` command can't upload to Pages yet.
 // The Worker keeps only the connector and the sign-in pages.
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createServer } from "vite";
 
-const MCP_URL = "https://slate.marjan-ahmed.workers.dev/mcp";
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "dist", "site");
 
@@ -16,20 +15,26 @@ const out = join(root, "dist", "site");
 const vite = await createServer({ root, configFile: false, appType: "custom", logLevel: "warn", server: { middlewareMode: true, hmr: false, watch: null } });
 try {
   const pages = (await vite.ssrLoadModule("/src/site/pages.ts")) as typeof import("../src/site/pages.ts");
-  const { iconResponse } = (await vite.ssrLoadModule("/src/auth/layout.ts")) as typeof import("../src/auth/layout.ts");
-  const { fontResponse } = (await vite.ssrLoadModule("/src/auth/fonts.ts")) as typeof import("../src/auth/fonts.ts");
+  const { iconResponse, MCP_URL, SITE_URL } = (await vite.ssrLoadModule("/src/auth/layout.ts")) as typeof import("../src/auth/layout.ts");
+  const { fontResponse, FONT_PATHS } = (await vite.ssrLoadModule("/src/auth/fonts.ts")) as typeof import("../src/auth/fonts.ts");
 
   // Pages serves docs.html at /docs, and 404.html for an unknown address.
   const files: Record<string, Response> = {
     "index.html": pages.homePage(),
+    "plans.html": pages.plansPage(),
     "docs.html": pages.docsPage(MCP_URL),
     "privacy.html": pages.privacyPage(),
     "terms.html": pages.termsPage(),
     "support.html": pages.supportPage(),
     "404.html": pages.notFoundPage(),
     "icon.svg": iconResponse(),
-    "fonts/lexend.woff2": fontResponse("/fonts/lexend.woff2"),
-    "fonts/caveat.woff2": fontResponse("/fonts/caveat.woff2"),
+    ...Object.fromEntries(FONT_PATHS.map((path) => [path.slice(1), fontResponse(path)])),
+    // The picture a link to Slate shows in WhatsApp and other apps.
+    "share.png": new Response(await readFile(join(root, "src", "site", "share.png"))),
+    "robots.txt": new Response(`User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`),
+    "sitemap.xml": new Response(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/plans", "/docs", "/support", "/privacy", "/terms"].map((path) => `  <url><loc>${SITE_URL}${path}</loc></url>`).join("\n")}\n</urlset>\n`,
+    ),
   };
   // A static file has no headers of its own, so the same policy goes in _headers.
   const policy = files["index.html"]!.headers.get("content-security-policy");
