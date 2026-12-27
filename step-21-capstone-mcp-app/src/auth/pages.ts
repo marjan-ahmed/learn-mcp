@@ -105,16 +105,20 @@ const TRY_ASKING = `<aside class="slate" aria-labelledby="board-title">
 
 const GOOGLE_MARK = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.980-6.190C.92 16.46 0 20.12 0 24c0 3.880.92 7.54 2.56 10.78l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 
-export function signInPage(): Response {
+export function signInPage(google: boolean): Response {
   return authPage(
     "Sign in to Slate",
     `    <h1>Sign in to Slate</h1>
     <p class="lede">Study your AKU-EB subjects from your own textbooks.</p>
-    <div class="actions">
+${
+  google
+    ? `    <div class="actions">
       <button type="button" id="google" data-busy="Opening Google…">${GOOGLE_MARK}<span>Continue with Google</span></button>
     </div>
     <p class="or">or use your email</p>
-    <form id="form">
+`
+    : ""
+}    <form id="form">
       <fieldset class="mode"><legend>Do you have an account?</legend>
         <label><input type="radio" name="mode" value="in" checked><span>Sign in</span></label>
         <label><input type="radio" name="mode" value="up"><span>Create account</span></label>
@@ -129,14 +133,18 @@ export function signInPage(): Response {
     <p class="foot">By continuing you accept the <a href="${SITE_URL}/terms" target="_blank" rel="noopener">terms</a> and <a href="${SITE_URL}/privacy" target="_blank" rel="noopener">privacy policy</a>.</p>
 `,
     COMMAND_WORDS,
-    `${POST_AND_FOLLOW}
+    `${POST_AND_FOLLOW}${
+      google
+        ? `
   // Better Auth answers with Google's sign-in address. The signed OAuth request
   // goes along, so after Google the browser comes straight back to the next
   // page of the connection.
   document.getElementById("google").addEventListener("click", () =>
     postAndFollow("/sign-in/social", { provider: "google", callbackURL: next || "/sign-in", errorCallbackURL: "/sign-in" }));
   if (params.get("error") === "account_not_linked") showError("This email already has a password account. Sign in with your password.");
-  else if (params.get("error")) showError("Google sign-in didn't finish. Try again.");
+  else if (params.get("error")) showError("Google sign-in didn't finish. Try again.");`
+        : ""
+    }
   const form = document.getElementById("form");
   const field = (name) => form.elements.namedItem(name);
   const creating = () => field("mode").value === "up";

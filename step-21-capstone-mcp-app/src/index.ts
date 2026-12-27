@@ -2,7 +2,7 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import type { JWTPayload } from "jose";
-import { getAuth } from "./auth";
+import { getAuth, googleEnabled } from "./auth";
 import { consentPage, signInPage } from "./auth/pages";
 import { ICON_PATH, SITE_URL, iconResponse } from "./auth/layout";
 import { fontResponse } from "./auth/fonts";
@@ -130,7 +130,7 @@ export default {
     }
 
     // The pages Better Auth sends the browser to during sign-in.
-    if (pathname === "/sign-in" && request.method === "GET") return signInPage();
+    if (pathname === "/sign-in" && request.method === "GET") return signInPage(googleEnabled());
     if (pathname === "/consent" && request.method === "GET") return consentPage(PROFILE_FIELDS);
     if (pathname === "/api/profile" && (request.method === "GET" || request.method === "POST")) return profileRoute(request, env.BETTER_AUTH_URL);
     // Paying, outside the chat. Neither route has a signed-in person: the link

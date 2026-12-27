@@ -65,4 +65,23 @@ describe("the sign-in page", () => {
     // For every subject, not one.
     expect(html).toContain("your AKU-EB subjects");
   });
+
+  for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] as const) {
+    it(`offers only email when ${name} isn't set`, async () => {
+      const secrets = env as unknown as Record<typeof name, string>;
+      const kept = secrets[name];
+      secrets[name] = "";
+      try {
+        const html = await get("/sign-in");
+        expect(html).not.toContain("Continue with Google");
+        // A listener on the missing button would stop the whole script.
+        expect(html).not.toContain('getElementById("google")');
+        expect(html).not.toContain("or use your email");
+        expect(html).toMatch(/type="password"/);
+        expect(scriptOf(html)).toContain('document.getElementById("form")');
+      } finally {
+        secrets[name] = kept;
+      }
+    });
+  }
 });

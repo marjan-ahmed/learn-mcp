@@ -42,6 +42,11 @@ function createAuth() {
   );
 }
 
+// The sign-in page offers Google only when both halves of the setup are there.
+export function googleEnabled(): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+}
+
 let instance: ReturnType<typeof createAuth> | undefined;
 
 // Call this from inside a request handler, never at the top of a module.
