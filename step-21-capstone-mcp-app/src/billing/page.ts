@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
 import { renderSVG } from "uqr";
 import { z } from "zod";
-import { siteFooter, siteHeader } from "../auth/layout";
+import { siteFooter, slimHeader } from "../auth/layout";
 import { escapeHtml, page } from "../auth/page-shell";
 import { ownerOf, type Self } from "../db/tenant";
 import { safeDbErrorFields } from "../tools/errors";
+import { PLAN_STYLE, monthlyCard } from "../site/plan-cards";
 import { readCheckout, startPayment, type CheckoutState } from "./checkout";
 import { rupees } from "./plans";
 import { paymentsReady, RaastNotEnabled, TEST_MODE } from "./safepay";
@@ -82,12 +83,23 @@ async function start(request: Request, who: Self, id: string, checkout: Checkout
 const notFound = () => simplePage("This link isn't right", "Ask Slate in your chat for a new payment link.", 404);
 
 function simplePage(title: string, text: string, status = 200): Response {
-  return page(title, `${siteHeader(true)}\n<main class="layout"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p></div></main>\n${siteFooter(true)}`, "", status);
+  return page(title, `${slimHeader("Paying for Slate")}\n<main class="layout" id="main"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p></div></main>\n${siteFooter(true)}`, "", status);
 }
 
 const what = (c: CheckoutState) => (c.plan === "tutor_seats" ? `${c.seats} tutor seat${c.seats === 1 ? "" : "s"}, ${c.days} days each` : `Slate ${c.name}, ${c.days} days`);
 const doneText = (c: CheckoutState) =>
   c.plan === "tutor_seats" ? "Go back to your chat and ask Slate for your plan to see the seat codes." : "Go back to your chat. Your next question to Slate already uses the new plan.";
+
+const SAFE = `<p class="hint">Payments are handled by Safepay. Your card number never reaches Slate or the chat.</p>`;
+const SEATS_TIP = `<aside class="tip">
+    <h2>What each student gets</h2>
+    <ul class="asklist">
+      <li>Every chapter Slate has loaded. More are being added.</li>
+      <li>100 calls a day instead of 20.</li>
+      <li>A code for each student. You can't see their marks.</li>
+    </ul>
+    <p>Payments are handled by Safepay. Your card number never reaches Slate or the chat.</p>
+  </aside>`;
 
 function payPage(id: string, c: CheckoutState): Response {
   if (c.paid) return simplePage("Payment received", doneText(c));
@@ -95,8 +107,8 @@ function payPage(id: string, c: CheckoutState): Response {
   const price = escapeHtml(rupees(c.amountPaisa));
   return page(
     "Pay for Slate",
-    `${siteHeader(true)}
-<main class="layout">
+    `${slimHeader("Paying for Slate")}
+<main class="layout" id="main">
   <div>
     <h1 id="title">Pay ${price}</h1>
     <p id="intro">${escapeHtml(what(c))}. One payment, and nothing renews by itself.</p>
@@ -116,18 +128,12 @@ function payPage(id: string, c: CheckoutState): Response {
     <p class="error" id="error" role="alert"></p>
     <div class="actions" id="again" hidden><button id="retry"><span>Choose another way to pay</span></button></div>
   </div>
-  <aside class="slate">
-    <h2>What you get</h2>
-    <ul class="asklist">
-      <li>Every chapter Slate has loaded. More are being added.</li>
-      <li>100 calls a day instead of 20.</li>
-      <li>${c.plan === "tutor_seats" ? "A code for each student. You can't see their marks." : "Your progress stays when the 30 days end."}</li>
-    </ul>
-    <p>Payments are handled by Safepay. Your card number never reaches Slate or the chat.</p>
-  </aside>
+  ${c.plan === "tutor_seats" ? SEATS_TIP : `<aside aria-label="What you get">${monthlyCard("h2")}${SAFE}</aside>`}
 </main>
 ${siteFooter(true)}`,
     `const DONE = ${JSON.stringify(doneText(c))};${SCRIPT}`,
+    200,
+    { style: PLAN_STYLE },
   );
 }
 
