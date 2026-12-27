@@ -38,7 +38,7 @@
       "level",
       "marks"
     ],
-    "page": "ui://slate/slo-card-v1.html"
+    "page": "ui://slate/slo-card-v2.html"
   },
   {
     "name": "search_books",
@@ -59,6 +59,7 @@
     "inputs": [
       "subject",
       "level",
+      "grade",
       "topic",
       "slo",
       "type"
