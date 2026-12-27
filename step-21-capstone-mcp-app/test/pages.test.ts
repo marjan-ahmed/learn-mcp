@@ -57,6 +57,33 @@ describe("the consent page", () => {
   });
 });
 
+describe("the app that is connecting", () => {
+  const asking = (path: string, id: string) => get(`${path}?client_id=${encodeURIComponent(id)}`);
+
+  it("is named in the header, only when its address is exactly right", async () => {
+    for (const path of ["/sign-in", "/consent"]) {
+      expect(await asking(path, "https://claude.ai/oauth/client.json")).toContain("Connecting Slate to Claude<");
+      expect(await asking(path, "https://chatgpt.com/oauth/client.json")).toContain("Connecting Slate to ChatGPT<");
+      expect(await asking(path, "https://claude.ai.example.com/client.json")).toContain(">Connecting Slate<");
+      expect(await get(path)).toContain(">Connecting Slate<");
+    }
+  });
+
+  it("can't put markup in the page", async () => {
+    const html = await asking("/consent", "<img src=x onerror=alert(1)>");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;img src=x");
+  });
+
+  it("is a step, so there is no menu and no search listing", async () => {
+    for (const path of ["/sign-in", "/consent"]) {
+      const html = await get(path);
+      expect(html).not.toContain('aria-label="Main"');
+      expect(html).toContain('content="noindex"');
+    }
+  });
+});
+
 describe("the sign-in page", () => {
   it("offers Google, and email with a password", async () => {
     const html = await get("/sign-in");
