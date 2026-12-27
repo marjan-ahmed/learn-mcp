@@ -10,6 +10,7 @@ const SUBJECT = "made-up-today";
 let fresh: TestUser;
 let practised: TestUser;
 let pending: TestUser;
+let dated: TestUser;
 let crq = 0;
 
 const as = async (user: TestUser) => useToken(await signAccessToken({ sub: user.userId, [ORG_CLAIM]: user.orgId, scope: "mcp:read mcp:write" }));
@@ -45,11 +46,11 @@ beforeAll(async () => {
     crq = await id("INSERT INTO questions (slo_id, type, marks, stem) VALUES ($1, 'crq', 2, 'Describe a widget.') RETURNING question_id AS id", [first]);
     await c.query("INSERT INTO mark_points (question_id, position, text) VALUES ($1, 1, 'it is round'), ($1, 2, 'it is blue')", [crq]);
   });
-  [fresh, practised, pending] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+  [fresh, practised, pending, dated] = await Promise.all([createTestUser(), createTestUser(), createTestUser(), createTestUser()]);
 });
 
 afterAll(async () => {
-  await deleteRowsOf([fresh, practised, pending]);
+  await deleteRowsOf([fresh, practised, pending, dated]);
   await removeSubject();
 });
 
@@ -69,10 +70,7 @@ describe("today", () => {
     await withOwner((c) =>
       c.query("INSERT INTO attempts (org_id, user_id, question_id, marks_awarded) VALUES ($1, $2, $3, 0)", [practised.orgId, practised.userId, crq]),
     );
-    expect((await callTool("set_my_profile", { exam_date: day(-1) })).isError).toBe(true);
-    await callTool("set_my_profile", { exam_date: day(14) });
-    // Left out, the saved date stays.
-    await callTool("set_my_profile", { grade: 11 });
+    await withOwner((c) => c.query("UPDATE study_profiles SET exam_date = $2 WHERE user_id = $1", [practised.userId, day(14)]));
 
     const out = await today();
     expect(out.exam_date).toBe(day(14));
@@ -86,6 +84,17 @@ describe("today", () => {
     // Someone else's attempts and date are not seen.
     await as(fresh);
     expect(await today()).toMatchObject({ exam_date: null, weakest: [] });
+  });
+
+  it("saves an exam date through set_my_profile and keeps it", async () => {
+    await as(dated);
+    await callTool("set_my_profile", { grade: 10, subjects: ["chemistry"] });
+    expect((await callTool("set_my_profile", { exam_date: day(-1) })).isError).toBe(true);
+    await callTool("set_my_profile", { exam_date: day(14) });
+    // Left out, the saved date stays.
+    await callTool("set_my_profile", { grade: 9 });
+    expect((await callTool("get_my_profile", {})).structuredContent.profile).toEqual({ grade: 9, subjects: ["chemistry"], exam_date: day(14) });
+    expect(await today()).toMatchObject({ exam_date: day(14), days_to_exam: 14 });
   });
 
   it("names a written answer still waiting to be marked", async () => {
