@@ -1,5 +1,5 @@
 import { SITE_URL } from "./layout";
-import { authPage } from "./page-shell";
+import { authPage, escapeHtml } from "./page-shell";
 
 // The two pages a person sees while connecting the server from Claude or
 // ChatGPT. Better Auth's OAuth server sends the browser here:
@@ -14,6 +14,26 @@ import { authPage } from "./page-shell";
 // on this server, never another site.
 //
 // The look and the HTML safety rules live in page-shell.ts.
+
+// Which app is connecting. With CIMD the client ID is the app's own URL, so its
+// host names the app. Only an exact host gets a friendly name, so a look-alike
+// address shows as what it is. Everything returned here is already escaped.
+const APPS: Record<string, string> = { "claude.ai": "Claude", "chatgpt.com": "ChatGPT" };
+
+function connecting(clientId: string | null): { app: string; host: string; doing: string } {
+  let host = "";
+  try {
+    host = new URL(clientId ?? "").host;
+  } catch {
+    // Not a URL: a plain ID, or a sign-in with no app behind it.
+  }
+  const known = Object.hasOwn(APPS, host) ? APPS[host]! : "";
+  return {
+    app: escapeHtml(known || (host || clientId || "An app").slice(0, 80)),
+    host: escapeHtml((host || clientId || "not given").slice(0, 80)),
+    doing: known ? `Connecting Slate to ${known}` : "Connecting Slate",
+  };
+}
 
 // Shared by both pages: POST JSON to a Better Auth route with the signed
 // query, then follow the URL it returns. While a request is out, the buttons
@@ -69,7 +89,7 @@ const POST_AND_FOLLOW = `
   }
 `;
 
-// The sign-in page's slate teaches something that costs students marks in
+// The tip beside the sign-in form teaches something that costs students marks in
 // every subject: reading the command word. Plain radio buttons and CSS, so it works
 // without script and with the keyboard. The advice is Slate's own, not an
 // AKU-EB marking rule, and the page says so.
@@ -81,20 +101,22 @@ const answer = (id: string, asks: string, question: string, body: string) =>
 
 const steps = (...lines: string[]) => `<p class="steps">${lines.map((l) => `<span>${l}</span>`).join("")}</p>`;
 
-const COMMAND_WORDS = `<section class="slate" aria-labelledby="board-title">
+const COMMAND_WORDS = `<section class="tip" aria-labelledby="board-title">
   <h2 id="board-title">Read the command word first</h2>
   <p>Pick one to see the answer it wants.</p>
-  <fieldset class="words"><legend>Command word</legend>
+  <fieldset class="words seg"><legend class="sr">Command word</legend><div>
     ${word("state", "State")}${word("define", "Define")}${word("calculate", "Calculate")}${word("explain", "Explain", " checked")}
-  </fieldset>
+  </div></fieldset>
+  <div class="answers">
   ${answer("state", "Give the fact. No reason is needed.", "Biology: <em>State</em> one job of red blood cells.", "<p>Red blood cells carry oxygen around the body.</p>")}
   ${answer("define", "Give the exact meaning, in the words of your book.", "Physics: <em>Define</em> velocity.", "<p>Velocity is the rate of change of displacement.</p>")}
   ${answer("calculate", "Show the formula, the numbers, then the result with its unit.", "Mathematics: <em>Calculate</em> the area of a circle of radius 7 cm. Take π as 22/7.", steps("A = πr²", "A = 22/7 × 7 × 7", "A = 154 cm²"))}
   ${answer("explain", "Say why. Join the reason to the fact with “because”.", "Biology: <em>Explain</em> why most leaves look green.", "<p>Leaves look green because their chlorophyll absorbs mostly red and blue light and reflects much of the green light.</p>")}
-  <p class="own">These are Slate's study tips, not an official AKU-EB marking scheme.</p>
+  </div>
+  <p>These are Slate's study tips, not an official AKU-EB marking scheme.</p>
 </section>`;
 
-const TRY_ASKING = `<aside class="slate" aria-labelledby="board-title">
+const TRY_ASKING = `<aside class="tip" aria-labelledby="board-title">
   <h2 id="board-title">Once you allow it, try asking</h2>
   <ul class="asklist">
     <li>“Explain SLO 11.2.3 from my SSC Part II Chemistry syllabus.”</li>
@@ -105,9 +127,10 @@ const TRY_ASKING = `<aside class="slate" aria-labelledby="board-title">
 
 const GOOGLE_MARK = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.980-6.190C.92 16.46 0 20.12 0 24c0 3.880.92 7.54 2.56 10.78l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 
-export function signInPage(google: boolean): Response {
+export function signInPage(google: boolean, clientId: string | null = null): Response {
   return authPage(
     "Sign in to Slate",
+    connecting(clientId).doing,
     `    <h1>Sign in to Slate</h1>
     <p class="lede">Study your AKU-EB subjects from your own textbooks.</p>
 ${
@@ -119,10 +142,10 @@ ${
 `
     : ""
 }    <form id="form">
-      <fieldset class="mode"><legend>Do you have an account?</legend>
+      <fieldset class="mode seg"><legend>Do you have a Slate account?</legend><div>
         <label><input type="radio" name="mode" value="in" checked><span>Sign in</span></label>
         <label><input type="radio" name="mode" value="up"><span>Create account</span></label>
-      </fieldset>
+      </div></fieldset>
       <label class="field" id="name-field" hidden><span>Your name</span><input name="name" autocomplete="name" maxlength="80"></label>
       <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="254"></label>
       <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
@@ -178,10 +201,12 @@ const permission = (label: string, detail: string) =>
 
 // `profile` is the class and subject form (src/profile-web.ts): sign-in code
 // doesn't know what a subject is.
-export function consentPage(profile: string): Response {
+export function consentPage(profile: string, clientId: string | null = null): Response {
+  const { app, host, doing } = connecting(clientId);
   return authPage(
     "Allow access to Slate?",
-    `    <h1><span class="app" id="client">An app</span> wants to use Slate</h1>
+    doing,
+    `    <h1><span class="app" id="client">${app}</span> wants to use Slate</h1>
     <p class="lede">It will act as you until you disconnect it. It can reach only your own study space.</p>
 ${profile}
     <ul class="slip">
@@ -189,7 +214,9 @@ ${permission("Explain your syllabus", "from approved textbook pages")}
 ${permission("See your progress", "your own attempts and marks")}
 ${permission("Delete your records", "only after you confirm it")}
     </ul>
-    <p class="scopes">Permissions requested: <code id="scopes">the defaults</code></p>
+    <details class="tech"><summary>Technical details</summary>
+      <p>App address: <code>${host}</code><br>Permissions requested: <code id="scopes">the defaults</code></p>
+    </details>
     <div class="actions">
       <button class="primary" id="allow" type="button" data-busy="Allowing…">Allow</button>
       <button id="deny" type="button" data-busy="Denying…">Deny</button>
@@ -203,11 +230,6 @@ ${permission("Delete your records", "only after you confirm it")}
   // \`params\` twice is a SyntaxError that stops the whole script, and then
   // Allow and Deny do nothing.
   const request = new URLSearchParams(oauthQuery);
-  // With CIMD the client ID is the app's own URL, so its host names the app
-  // (for example chatgpt.com). Shown with textContent: never as HTML.
-  let client = request.get("client_id") || "An app";
-  try { client = new URL(client).host; } catch {}
-  document.getElementById("client").textContent = client.slice(0, 80);
   document.getElementById("scopes").textContent = request.get("scope") || "the defaults";
   const picks = document.getElementById("profile");
   // Show what was chosen before, when this isn't the first app they connect.

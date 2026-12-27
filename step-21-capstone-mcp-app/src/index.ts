@@ -112,7 +112,7 @@ export default {
   // The types are written out: cloudflare.config.ts reads this file's exports to
   // build the Env type, so TypeScript can't infer them from Env itself.
   fetch(request: Request, env: Env, ctx: ExecutionContext): Response | Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
 
     // Better Auth: sign-in, the OAuth endpoints (authorize, token, JWKS) and the
     // discovery documents clients read after a 401:
@@ -130,8 +130,8 @@ export default {
     }
 
     // The pages Better Auth sends the browser to during sign-in.
-    if (pathname === "/sign-in" && request.method === "GET") return signInPage(googleEnabled());
-    if (pathname === "/consent" && request.method === "GET") return consentPage(PROFILE_FIELDS);
+    if (pathname === "/sign-in" && request.method === "GET") return signInPage(googleEnabled(), searchParams.get("client_id"));
+    if (pathname === "/consent" && request.method === "GET") return consentPage(PROFILE_FIELDS, searchParams.get("client_id"));
     if (pathname === "/api/profile" && (request.method === "GET" || request.method === "POST")) return profileRoute(request, env.BETTER_AUTH_URL);
     // Paying, outside the chat. Neither route has a signed-in person: the link
     // holds an ID nobody can guess, and the webhook is signed by Safepay.
