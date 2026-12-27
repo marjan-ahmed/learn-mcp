@@ -28,6 +28,7 @@ export function registerPracticeQuestion(server: McpServer): void {
       inputSchema: z.strictObject({
         subject: subjectInput,
         level: levelInput,
+        grade: filterInputs.grade,
         topic: filterInputs.topic,
         slo: z.string().trim().regex(/^[A-Za-z0-9.-]{1,20}$/).optional().describe("Only this SLO number."),
         type: z.enum(["mcq", "crq", "erq"]).optional().describe("Only this kind of question."),
@@ -36,7 +37,7 @@ export function registerPracticeQuestion(server: McpServer): void {
       annotations: { ...READ_HINTS, idempotentHint: true },
       _meta: { ui: { resourceUri: PRACTICE_URI } },
     },
-    async ({ subject, level, topic, slo, type }) => {
+    async ({ subject, level, grade, topic, slo, type }) => {
       const tenant = getTenant();
       try {
         const { rows, others } = await forTenant(tenant, async (c) => {
@@ -49,10 +50,10 @@ export function registerPracticeQuestion(server: McpServer): void {
                  JOIN topics t USING (topic_id)
                  JOIN subjects su USING (subject_id)
                 WHERE q.status <> 'rejected' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
-                  AND ($4::text IS NULL OR o.code = $4) AND ($5::text IS NULL OR q.type = $5)
+                  AND ($4::text IS NULL OR o.code = $4) AND ($5::text IS NULL OR q.type = $5) AND ($8::int IS NULL OR t.grade = $8)
                 ORDER BY tried, q.question_id
                 LIMIT 1`,
-              [subject, level ?? null, topic ?? null, slo ?? null, type ?? null, tenant.orgId, tenant.userId],
+              [subject, level ?? null, topic ?? null, slo ?? null, type ?? null, tenant.orgId, tenant.userId, grade ?? null],
             );
           if (rows.length || !type) return { rows, others: "" };
           // Nothing of this kind: say which kinds there are.
@@ -64,9 +65,9 @@ export function registerPracticeQuestion(server: McpServer): void {
                JOIN topics t USING (topic_id)
                JOIN subjects su USING (subject_id)
               WHERE q.status <> 'rejected' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
-                AND ($4::text IS NULL OR o.code = $4)
+                AND ($4::text IS NULL OR o.code = $4) AND ($5::int IS NULL OR t.grade = $5)
               GROUP BY q.type ORDER BY q.type`,
-            [subject, level ?? null, topic ?? null, slo ?? null],
+            [subject, level ?? null, topic ?? null, slo ?? null, grade ?? null],
           );
           return { rows, others: kinds.rows.map((k) => k.kind).join(", ") };
         });
