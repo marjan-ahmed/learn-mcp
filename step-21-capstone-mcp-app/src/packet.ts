@@ -23,8 +23,8 @@ export type PacketRow = {
 };
 
 const RULES = {
-  full: "Use only these passages, and cite the book, chapter and page. Tell the student about anything listed in known_errors.",
-  partial: "These passages teach only part of this SLO. Use only them, cite the book, chapter and page, tell the student about anything listed in known_errors, and say which part is missing.",
+  full: "Use only these passages. Tell the student about anything listed in known_errors.",
+  partial: "These passages teach only part of this SLO. Use only them, tell the student about anything listed in known_errors, and say which part is missing.",
   not_covered: "Slate has no approved source for this SLO yet. Say that, name the source in nearest_source as the place to check, and stop there: no explanation, hint or key point from memory.",
 };
 
@@ -34,7 +34,7 @@ const NO_EXTRAS = "Add no facts, pictures or links from anywhere else, and no qu
 // The shape students asked for. It goes with every answer, because a chat app may
 // hold on to older server instructions or cut them short.
 const LAYOUT =
-  "Lay out the explanation as a short opening paragraph that gives the main point, then a bulleted list with one bullet for each separate fact, part, step or trade-off, each ending with its book and page. Don't write it as one long paragraph.";
+  "Lay out the explanation as a short opening paragraph that gives the main point, then a bulleted list with one bullet for each separate fact, part, step or trade-off. Don't write it as one long paragraph. Don't put a citation after each sentence or bullet: end with one line, 'Source:', naming each book, chapter and page you used, once.";
 
 export function answerRule(row: PacketRow): string {
   const practice = row.questions.length
