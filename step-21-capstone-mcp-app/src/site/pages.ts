@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, siteFooter, siteHeader } from "../auth/layout";
 // support). Every claim here has to stay true of the code: when a tool is
 // added, or what is stored changes, change these words in the same edit.
 
-const UPDATED = "26 December 2026";
+const UPDATED = "28 December 2026";
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 
 // `hero` is full width, above the centred column.
@@ -144,7 +144,7 @@ export function privacyPage(): Response {
     `<h2>What we collect</h2>
 <ul>
 <li><b>Account:</b> your name and email address. If you use a password, only a scrambled form of it (a hash). If you use Google, only your name and email address are taken; the photo and Google's access tokens are not kept.</li>
-<li><b>Your part and subjects:</b> what you choose when you connect, so answers fit you.</li>
+<li><b>Your part, subjects and exam date:</b> what you choose when you connect or tell the assistant, so answers fit you. The exam date is optional.</li>
 <li><b>Study records:</b> for each marked answer, the subject, syllabus point, question type, marks and time. The text of your answer is not stored.</li>
 <li><b>Use records:</b> which tool was called, when, how it ended and the names of the inputs (not their values), plus counts used to limit how often tools are called.</li>
 <li><b>Plan and payments:</b> what was bought, the price, the time and the payment's ID, plus any seat codes. Card details are typed on Safepay's page and never reach Slate. A mobile number or IBAN typed for a Raast request is passed to Safepay and not kept.</li>
