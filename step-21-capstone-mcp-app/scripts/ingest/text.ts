@@ -75,6 +75,15 @@ function sections(pages: { page: number; text: string }[]): Section[] {
   return out;
 }
 
+// The chapter a passage is in, by the book's own list, or both when it runs from
+// one into the next. Only the label changes, so a corrected list never undoes
+// the review of a passage.
+export function nameChapters(passages: Passage[], chapters: { page: number; title: string }[]): Passage[] {
+  if (chapters.length === 0) return passages;
+  const at = (page: number) => chapters.findLast((c) => c.page <= page)?.title ?? "";
+  return passages.map((p) => ({ ...p, chapter: [...new Set([at(p.page_from), at(p.page_to)])].filter(Boolean).join(" / ") }));
+}
+
 // Passages of 200 to 500 words. A long section is cut between paragraphs, never
 // just before a worked example; a short one joins its neighbour in the same
 // chapter. A single paragraph over 500 words is kept whole.
@@ -108,4 +117,15 @@ export function splitIntoPassages(pages: { page: number; text: string }[]): Pass
     const text = p.blocks.map((b) => b.text).join("\n\n");
     return { chapter: p.chapter, section: p.section, page_from: p.blocks[0]!.page, page_to: p.blocks.at(-1)!.page, text, tokens: Math.ceil(text.length / 4) };
   });
+}
+
+// The part of the shorter text's word triples that the other text also has, 0 to 1.
+export function sharedWords(a: string, b: string): number {
+  const triples = (s: string) => {
+    const w = s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    return new Set(w.slice(2).map((_, i) => `${w[i]} ${w[i + 1]} ${w[i + 2]}`));
+  };
+  const [x, y] = [triples(a), triples(b)];
+  const [small, big] = x.size <= y.size ? [x, y] : [y, x];
+  return small.size === 0 ? 0 : [...small].filter((t) => big.has(t)).length / small.size;
 }

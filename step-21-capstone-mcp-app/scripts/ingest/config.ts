@@ -25,6 +25,9 @@ const Source = z.strictObject({
   // Text to strip from every OCR'd page: whole lines that match, ignoring case.
   watermarks: z.array(z.string()).default([]),
   running_headers: z.array(z.string()).default([]),
+  // Each chapter's first PDF page and name, for a book whose page headings
+  // don't give them reliably. Empty: take the names from the headings.
+  chapters: z.array(z.strictObject({ page: count, title: z.string().min(1) })).default([]),
 });
 export type Source = z.infer<typeof Source>;
 
@@ -79,7 +82,7 @@ const Slo = z.strictObject({
   code: z.string().min(1).max(20),
   text: z.string().min(1),
   command_word: z.string().min(1),
-  level: z.enum(["remember", "understand", "apply"]),
+  level: z.enum(["remember", "understand", "apply", "analyse", "evaluate"]),
   depth_note: z.string().nullable(),
   examined: z.boolean(),
 });

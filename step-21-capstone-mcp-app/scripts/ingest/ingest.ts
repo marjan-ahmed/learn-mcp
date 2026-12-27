@@ -16,6 +16,9 @@
 //
 // For ocr: --book <slug> for one book, --pages 3-7 to try a few pages first,
 // --force to read pages again (this overwrites your corrections).
+// For passages: a passage whose text is unchanged keeps its row. A changed one is
+// replaced, and the SLOs it was approved for go back to proposed. After small
+// corrections to a page, --keep-approvals moves them to the new passage instead.
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -24,11 +27,11 @@ import pg from "pg";
 import { PDFDocument } from "pdf-lib";
 import { embedTexts, ensureBucket, ocrPage, uploadPdf, BUCKET } from "./cloud.ts";
 import { loadSubject, OldSloFile, readJson } from "./config.ts";
+import { savePassages } from "./passages.ts";
 import { loadQuestions, reviewQuestions } from "./questions.ts";
 import { loadStructures } from "./structures.ts";
 import { loadSyllabus } from "./syllabus.ts";
-import { cleanPage, repeatedEdges, splitIntoPassages } from "./text.ts";
-import { EMBED_MODEL } from "../../src/embed.ts";
+import { cleanPage, nameChapters, repeatedEdges, splitIntoPassages } from "./text.ts";
 
 const root = join(import.meta.dirname, "..", "..");
 const { values: args } = parseArgs({
@@ -43,6 +46,7 @@ const { values: args } = parseArgs({
     approve: { type: "string", multiple: true },
     reject: { type: "string", multiple: true },
     by: { type: "string" },
+    "keep-approvals": { type: "boolean", default: false },
   },
 });
 
@@ -142,25 +146,8 @@ async function passages(): Promise<void> {
     }
     const files = (await readdir(folder)).filter((f) => /^p\d{3,4}\.md$/.test(f)).sort();
     const pages = await Promise.all(files.map(async (f) => ({ page: Number(f.slice(1, -3)), text: await readFile(join(folder, f), "utf8") })));
-    const list = splitIntoPassages(pages);
-    const vectors = await embedTexts(list.map((p) => `${p.chapter}\n${p.section}\n${p.text}`));
-    const id = await sourceId(source.slug);
-    await db.query("BEGIN");
-    try {
-      // Replaced whole. This fails, on purpose, once an approved packet cites one.
-      await db.query("DELETE FROM passages WHERE source_id = $1", [id]);
-      for (const [i, p] of list.entries()) {
-        await db.query(
-          `INSERT INTO passages (source_id, ordinal, chapter, section, page_from, page_to, text, tokens, embedding, embedding_model)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::vector, $10)`,
-          [id, i + 1, p.chapter, p.section, p.page_from, p.page_to, p.text, p.tokens, JSON.stringify(vectors[i]), EMBED_MODEL],
-        );
-      }
-      await db.query("COMMIT");
-    } catch (err) {
-      await db.query("ROLLBACK");
-      throw err;
-    }
+    const list = nameChapters(splitIntoPassages(pages), source.chapters);
+    console.log(await savePassages(db, await sourceId(source.slug), list, args["keep-approvals"]));
     console.log(`${source.slug}: ${list.length} passages from ${pages.length} pages`);
   }
 }
