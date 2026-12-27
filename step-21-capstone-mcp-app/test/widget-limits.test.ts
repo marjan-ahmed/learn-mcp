@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
-import dashboard from "../dist/widgets/dashboard.html";
-import orderForm from "../dist/widgets/order-form.html";
-import ordersTable from "../dist/widgets/orders-table.html";
-import planUsage from "../dist/widgets/plan-usage.html";
-import salesChart from "../dist/widgets/sales-chart.html";
-import taskStatus from "../dist/widgets/task-status.html";
+import mockPaper from "../dist/widgets/mock-paper.html";
+import practice from "../dist/widgets/practice.html";
+import progress from "../dist/widgets/progress.html";
+import sloCard from "../dist/widgets/slo-card.html";
 
 // Claude's directory reads every page an app shows in the chat and refuses the
 // server if one is 2048 KB or more, or if together they reach 2 MB, or if they
 // look like they take payment. 1,900,000 leaves room before the real limit.
-const pages = { dashboard, orderForm, ordersTable, planUsage, salesChart, taskStatus };
+const pages = { mockPaper, practice, progress, sloCard };
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 describe("widget pages fit the directory's limits", () => {

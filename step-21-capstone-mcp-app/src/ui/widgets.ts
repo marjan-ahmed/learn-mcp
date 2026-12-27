@@ -2,30 +2,22 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 // Built by `npm run build:widgets` (scripts/build-widgets.ts): one
 // self-contained HTML file per widget, React and all, with no outside requests.
-// Wrangler imports .html files as text, so the page ships inside the Worker:
+// Vite imports .html files as text, so the page ships inside the Worker:
 // no Assets binding, no extra fetch, and the page can't drift from the code.
-import dashboardHtml from "../../dist/widgets/dashboard.html";
-import orderFormHtml from "../../dist/widgets/order-form.html";
-import ordersTableHtml from "../../dist/widgets/orders-table.html";
-import planUsageHtml from "../../dist/widgets/plan-usage.html";
-import salesChartHtml from "../../dist/widgets/sales-chart.html";
-import taskStatusHtml from "../../dist/widgets/task-status.html";
+import mockPaperHtml from "../../dist/widgets/mock-paper.html";
+import practiceHtml from "../../dist/widgets/practice.html";
+import progressHtml from "../../dist/widgets/progress.html";
+import sloCardHtml from "../../dist/widgets/slo-card.html";
 
-// The ui:// address a tool names in _meta.ui.resourceUri. The host reads it,
-// fetches the page with resources/read and shows it in a sandboxed iframe.
-// The version in the path changes when the page changes in a way old hosts'
-// caches must not keep (Claude Desktop caches these pages hard).
-export const ORDERS_TABLE_URI = "ui://stockroom/orders-table-v1.html";
-export const SALES_CHART_URI = "ui://stockroom/sales-chart-v1.html";
-// v2 (step 19): the form also shows a draft order, for view_draft.
-export const ORDER_FORM_URI = "ui://stockroom/order-form-v2.html";
-export const TASK_STATUS_URI = "ui://stockroom/task-status-v2.html";
-// Step 19: the panels show_sales_dashboard chose (DESIGN.md).
-export const DASHBOARD_URI = "ui://stockroom/dashboard-v1.html";
-// Step 20: the plan and the month's usage, with no checkout inside it.
-export const PLAN_USAGE_URI = "ui://stockroom/plan-usage-v1.html";
+// The ui:// address a tool names in _meta.ui.resourceUri. The host fetches the
+// page with resources/read and shows it in a sandboxed iframe. The version
+// changes when the page changes in a way old hosts' caches must not keep.
+export const PROGRESS_URI = "ui://slate/progress-v2.html";
+export const SLO_CARD_URI = "ui://slate/slo-card-v1.html";
+export const PRACTICE_URI = "ui://slate/practice-v1.html";
+export const MOCK_PAPER_URI = "ui://slate/mock-paper-v1.html";
 
-// Every widget page is the same static file for every company: it holds no
+// Every widget page is the same static file for everyone: it holds no
 // data at all. Data reaches it only through tool results, and every tool call
 // (including the ones the page makes itself) goes through the caller's token
 // and resolveTenant, like any other call.
@@ -43,40 +35,28 @@ type Widget = { name: string; description: string; uri: string; html: string };
 
 const WIDGETS: Widget[] = [
   {
-    name: "Orders table",
-    description: "Table component: the signed-in company's individual orders, newest first, with a button to load more.",
-    uri: ORDERS_TABLE_URI,
-    html: ordersTableHtml,
+    name: "SLO card",
+    description: "For learning one syllabus point: what its command word asks for, the book passages with their pages, and any structures drawn.",
+    uri: SLO_CARD_URI,
+    html: sloCardHtml,
   },
   {
-    name: "Sales chart",
-    description: "KPI cards (revenue, orders, average order) plus a chart component: columns over time for months, ranked bars for products or customers, with the exact figures underneath.",
-    uri: SALES_CHART_URI,
-    html: salesChartHtml,
+    name: "Practice card",
+    description: "For practising one question: the question, a place to answer it, and the marks point by point once it is marked.",
+    uri: PRACTICE_URI,
+    html: practiceHtml,
   },
   {
-    name: "Order form",
-    description: "Form component: the receipt of a saved order (a table with its total) and a form to record another, or a draft order that isn't saved yet.",
-    uri: ORDER_FORM_URI,
-    html: orderFormHtml,
+    name: "Mock paper",
+    description: "For sitting a timed paper: its sections, a countdown, and at the end the score with the weak SLOs.",
+    uri: MOCK_PAPER_URI,
+    html: mockPaperHtml,
   },
   {
-    name: "Report progress",
-    description: "Report component: the steps of a yearly sales report as they happen, then the finished report (totals, top products, top customers) and the admin's approve-and-publish step.",
-    uri: TASK_STATUS_URI,
-    html: taskStatusHtml,
-  },
-  {
-    name: "Sales dashboard",
-    description: "Approved panels on one screen: KPI cards compared with the period before, charts (months as columns, rankings as bars), tables (slow movers, quiet customers, largest and recent orders) and lists (jobs in progress, recent events). The server runs every query.",
-    uri: DASHBOARD_URI,
-    html: dashboardHtml,
-  },
-  {
-    name: "Plan and usage",
-    description: "Meters component: the company's plan and how much of this month's tool calls, yearly reports and imported rows it has used, with the date the count starts again. It only shows numbers: nothing in it pays or upgrades, which happens on Stripe's own page.",
-    uri: PLAN_USAGE_URI,
-    html: planUsageHtml,
+    name: "Progress",
+    description: "For looking back or planning ahead: the signed-in person's own marks for each SLO, weakest first, or their week-by-week revision plan.",
+    uri: PROGRESS_URI,
+    html: progressHtml,
   },
 ];
 
@@ -93,9 +73,3 @@ export function registerWidgetResources(server: McpServer): void {
     );
   }
 }
-
-// Step 19, found in the ChatGPT eval: after a widget showed the figures, the
-// model drew them again as its own charts and tables. Every tool with a page
-// ends its text with this, so the model summarises instead of redrawing.
-export const ON_SCREEN = (what: string) =>
-  `Where the AI app shows this ${what}, the user already sees every figure above: don't redraw them as your own chart, table, image or HTML, and don't list them again. Reply with a short summary (two or three sentences, no table) of what stands out.`;
