@@ -18,6 +18,11 @@ export const filterInputs = {
   grade: z.number().int().min(9).max(12).optional().describe("Only this part: 9 is SSC Part I, 10 is SSC Part II, 11 is HSSC Part I, 12 is HSSC Part II."),
   topic: z.string().trim().min(1).max(20).optional().describe("Only this topic, by its number in the syllabus, such as 11."),
 };
+// The topics a call names: one as topic, or several as topics (mock_paper).
+export function askedTopics(args: Record<string, unknown>): string[] | null {
+  const list = [args.topic, ...(Array.isArray(args.topics) ? args.topics : [])].filter((t): t is string => typeof t === "string");
+  return list.length ? list : null;
+}
 export type Filter = { subject?: string; grade?: number; topic?: string };
 
 export const SloProgressSchema = z.object({
