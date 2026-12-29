@@ -32,7 +32,7 @@ export function registerSaveAnswers(server: McpServer): void {
     "save_answers",
     {
       title: "Save my answers from a test",
-      description: `Keeps what the student wrote in a test, with each question and its right answer, for ${KEEP}, for the test card. They can look at it later with my_mistakes. The same test counts once.`,
+      description: `Keeps what the student wrote in a test, with each question and its right answer, for ${KEEP}, for the test card. They can look at it again later. The same test counts once.`,
       inputSchema: z.strictObject({
         test_id: z.uuid(),
         subject: subjectInput,

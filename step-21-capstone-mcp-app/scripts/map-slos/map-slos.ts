@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
 import pg from "pg";
 import { embedTexts } from "../ingest/cloud.ts";
 import { loadSubject, readJson } from "../ingest/config.ts";
-import { gaps, rebuildPacket, scopeSlos, searchPassages, type Scope, type Slo } from "./db.ts";
+import { gaps, rebuildPackets, scopeSlos, searchPassages, type Scope, type Slo } from "./db.ts";
 import { DEFAULT_MODEL, judge } from "./judge.ts";
 import { LinksFile, linkSlos } from "./link.ts";
 import { startReview } from "./review.ts";
@@ -111,8 +111,7 @@ try {
     const { links } = await readJson(join(dir, "library", `links-${scope.grade}.json`), LinksFile);
     for (const line of await linkSlos(db, scope, links, args.by ?? "", args.save)) console.log(line);
   } else if (step === "packets") {
-    let built = 0;
-    for (const slo of await scopeSlos(db, scope)) if (await rebuildPacket(db, slo.slo_id)) built++;
+    const built = (await rebuildPackets(db, (await scopeSlos(db, scope)).map((s) => s.slo_id))).size;
     console.log(`${built} packets built from approved rows.`);
     await printGaps();
   } else await printGaps();

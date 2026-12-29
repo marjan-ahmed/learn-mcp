@@ -94,6 +94,8 @@ describe("finding content", () => {
     await as(ann);
     const result = await callTool("list_slos", { subject: SUBJECT });
     expect(result.structuredContent.slos).toMatchObject([{ slo: "1.1.1", command_word: "define", coverage: "not_covered", practice_questions: 2 }]);
+    // Some apps pass on only one half of the result, so the rule is in both.
+    for (const half of [result.structuredContent.how_to_show, result.content[0]!.text]) expect(half).toContain("Copy each SLO line exactly, word for word.");
   });
 
   it("cites book, chapter, page and SLO from approved passages only, and abstains on something else", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rebuildPackets } from "../scripts/map-slos/db";
 import { requireDatabase, testQuestion, withOwner } from "./neon";
 
 // The database itself keeps a packet from outliving its mapping. Everything here
@@ -31,7 +32,16 @@ describe("the map tables", () => {
         await c.query("UPDATE slo_source_passages SET coverage = 'partial' WHERE slo_id = $1", [slo]);
         expect(await packets()).toBe(0);
 
+        // A new line for the SLO drops the packet too, and the rebuild a content load
+        // ends with brings the approved pages back with the new line.
+        await c.query("UPDATE subjects SET config = $1 WHERE slug = 'test-subject'", [JSON.stringify({ command_words: { define: { rule: "r" } } })]);
         await pack();
+        await c.query("UPDATE slos SET text = 'A new line' WHERE slo_id = $1", [slo]);
+        expect(await packets()).toBe(0);
+        const again = (await rebuildPackets(c, [slo])).get(slo);
+        expect(again).toMatchObject({ slo: { text: "A new line" }, coverage: "full", passages: [{ text: "t" }] });
+        expect(await packets()).toBe(1);
+
         await c.query("DELETE FROM passages WHERE passage_id = $1", [passage]);
         expect(await packets()).toBe(0);
         const { rows } = await c.query("SELECT status, decided_by FROM slo_sources WHERE slo_id = $1", [slo]);

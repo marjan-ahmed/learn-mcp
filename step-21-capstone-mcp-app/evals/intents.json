@@ -12,6 +12,9 @@
     { "say": "OK I understand chemistry 9.1.2 now. Check me on it with a short test.", "tool": "mock_paper" },
     { "say": "How am I doing so far? Where am I losing marks?", "tool": "my_progress", "live": true },
     { "say": "Which parts of chemistry am I weakest at?", "tool": "my_progress" },
+    { "say": "show my mistakes", "tool": "my_mistakes", "live": true },
+    { "say": "What did I get wrong last time in chemistry?", "tool": "my_mistakes" },
+    { "say": "Let me review my answers.", "tool": "my_mistakes" },
     { "say": "My chemistry paper is on 20 April 2027. What should I study each week?", "tool": "revision_plan", "live": true },
     { "say": "Make me a timetable for the next month of chemistry.", "tool": "revision_plan" }
   ]

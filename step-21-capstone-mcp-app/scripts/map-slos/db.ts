@@ -49,43 +49,47 @@ export async function searchPassages(db: pg.Client, s: Scope, query: string, vec
   return rows;
 }
 
-// Rebuilds one SLO's packet from its approved rows. With none, there is none.
-export async function rebuildPacket(db: pg.Client, sloId: number): Promise<Packet | null> {
+// Rebuilds the packets of these SLOs from their approved rows. An SLO with none
+// has no packet. Two reads and two writes, however many SLOs there are.
+export async function rebuildPackets(db: pg.Client, sloIds: number[]): Promise<Map<number, Packet>> {
   const { rows: heads } = await db.query<Slo & { rule: string | null }>(
     `SELECT o.slo_id, o.code, o.text, o.command_word, o.level, o.depth_note, o.examined,
             su.config -> 'command_words' -> o.command_word ->> 'rule' AS rule
        FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
-      WHERE o.slo_id = $1`,
-    [sloId],
+      WHERE o.slo_id = ANY ($1::int[]) AND EXISTS (SELECT 1 FROM slo_sources m WHERE m.slo_id = o.slo_id AND m.status = 'approved')`,
+    [sloIds],
   );
-  const slo = heads[0];
-  if (!slo) return null;
-  const { rows } = await db.query<Ranked>(
-    `SELECT m.rank, p.coverage, m.coverage AS "rowCoverage", p.score, src.title AS book,
+  const { rows } = await db.query<Ranked & { slo_id: number }>(
+    `SELECT m.slo_id, m.rank, p.coverage, m.coverage AS "rowCoverage", p.score, src.title AS book,
             x.chapter, x.page_from AS "pageFrom", x.page_to AS "pageTo", x.text
        FROM slo_sources m
        JOIN slo_source_passages p USING (slo_id, source_id)
        JOIN passages x ON x.passage_id = p.passage_id
        JOIN sources src ON src.source_id = m.source_id
-      WHERE m.slo_id = $1 AND m.status = 'approved'`,
-    [sloId],
+      WHERE m.slo_id = ANY ($1::int[]) AND m.status = 'approved'`,
+    [sloIds],
   );
-  const { rowCount: approved } = await db.query("SELECT 1 FROM slo_sources WHERE slo_id = $1 AND status = 'approved'", [sloId]);
-  if (!approved) {
-    await db.query("DELETE FROM slo_packets WHERE slo_id = $1", [sloId]);
-    return null;
-  }
-  if (!slo.rule) throw new Error(`subject.json has no command-word rule for "${slo.command_word}" (SLO ${slo.code}). Add it and load the syllabus again.`);
-  const { packet, tokens } = buildPacket(
-    { slo: { code: slo.code, text: slo.text, level: slo.level }, command_word: { word: slo.command_word, rule: slo.rule }, depth_note: slo.depth_note },
-    rows,
-  );
+  const bySlo = Map.groupBy(rows, (r) => r.slo_id);
+  const built = heads.map((slo) => {
+    if (!slo.rule) throw new Error(`subject.json has no command-word rule for "${slo.command_word}" (SLO ${slo.code}). Add it and load the syllabus again.`);
+    const { packet, tokens } = buildPacket(
+      { slo: { code: slo.code, text: slo.text, level: slo.level }, command_word: { word: slo.command_word, rule: slo.rule }, depth_note: slo.depth_note },
+      bySlo.get(slo.slo_id) ?? [],
+    );
+    return { slo_id: slo.slo_id, coverage: packet.coverage, body: packet, tokens };
+  });
+  await db.query("DELETE FROM slo_packets WHERE slo_id = ANY ($1::int[]) AND NOT slo_id = ANY ($2::int[])", [sloIds, built.map((k) => k.slo_id)]);
   await db.query(
-    `INSERT INTO slo_packets (slo_id, coverage, body, tokens) VALUES ($1, $2, $3, $4)
+    `INSERT INTO slo_packets (slo_id, coverage, body, tokens)
+     SELECT slo_id, coverage, body, tokens FROM jsonb_to_recordset($1::jsonb) AS k(slo_id int, coverage text, body jsonb, tokens int)
      ON CONFLICT (slo_id) DO UPDATE SET coverage = excluded.coverage, body = excluded.body, tokens = excluded.tokens, built_at = now()`,
-    [sloId, packet.coverage, JSON.stringify(packet), tokens],
+    [JSON.stringify(built)],
   );
-  return packet;
+  return new Map(built.map((k) => [k.slo_id, k.body]));
+}
+
+export async function rebuildPacket(db: pg.Client, sloId: number): Promise<Packet | null> {
+  return (await rebuildPackets(db, [sloId])).get(sloId) ?? null;
 }
 
 // SLOs with no full coverage at any rank, counting only approved rows.

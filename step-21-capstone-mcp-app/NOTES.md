@@ -197,7 +197,7 @@ A second `map` leaves reviewed SLOs alone unless I pass `--remap`.
 Built from approved rows only, and saved in Neon. It holds the SLO, its level, the command-word rule, the depth note, a coverage label (`full`, `partial` or `not_covered`) and ranked passages, whole, each with book, chapter and page. An SLO with nothing approved has no packet, so it is not covered.
 
 - Rank 1 is used alone when it is full. Rank 2 is added only when rank 1 is partial or missing, and rank 3 only when ranks 1 and 2 give no full coverage.
-- The database deletes a packet as soon as its rows, its passages or its SLO change, and the review screen builds the new one. If a book is split again, its approvals go back to `proposed`.
+- The database deletes a packet as soon as its rows, its passages or its SLO change, and the review screen builds the new one. So does the syllabus loader, before it commits. Changing SLO lines on the live database any other way must end with `rebuildPackets` too: on 30 December 2026 it didn't, and nearly every Chemistry SLO lost its book pages for under an hour. If a book is split again, its approvals go back to `proposed`.
 - The command-word rules are in `subject.json`, written in my own words from AKU-EB's Command Word Guide 2025, with its page numbers and a link to the official PDF.
 - Websites have no loader yet, so the rank 3 page is not searched.
 

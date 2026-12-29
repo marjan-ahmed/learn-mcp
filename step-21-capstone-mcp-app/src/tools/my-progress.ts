@@ -9,7 +9,10 @@ import { getTenant } from "../tenant";
 import { PROGRESS_URI } from "../ui/widgets";
 import { databaseUnavailable } from "./errors";
 
+const ANSWERS_NOTE = "These are marks only. To show or go over what the student got wrong, call my_mistakes: it has each question, their own answer and the right one.";
+
 const outputSchema = z.object({
+  note: z.string().describe("Where the student's own answers are."),
   slos: z.array(SloProgressSchema).describe("One line per SLO attempted, weakest first."),
   more: z.boolean().describe("True when there are more SLOs than shown; a subject or topic filter narrows them."),
   practice: z.array(PracticeStateSchema).describe("Practice states from short tests, weak first. The questions are unchecked, so these are kept apart from the marks."),
@@ -22,7 +25,7 @@ export function registerMyProgress(server: McpServer): void {
     {
       title: "My progress",
       description:
-        "Looks back at past practice: for a student who asks how they are doing or where they are weak. " +
+        "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows marks only, not the questions or what the student wrote. " +
         "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak.",
       inputSchema: z.strictObject(filterInputs),
       outputSchema,
@@ -41,7 +44,7 @@ export function registerMyProgress(server: McpServer): void {
         const states = practice.length
           ? `\n\nShort tests, practice and not marks (the questions are unchecked, so never add these to the marks above or call them a score):\n${practice.slice(0, 20).map((p) => `- ${p.subject} SLO ${p.slo} (topic ${p.topic}): ${p.state}${p.weak_results > 1 ? `, weak ${p.weak_results} times` : ""}`).join("\n")}${practice.length > 20 ? `\n(${practice.length - 20} more in the structured result.)` : ""}`
           : "";
-        return { content: [{ type: "text", text: text + states }], structuredContent: { slos, more, practice } };
+        return { content: [{ type: "text", text: `${text}${states}\n\n${ANSWERS_NOTE}` }], structuredContent: { note: ANSWERS_NOTE, slos, more, practice } };
       } catch (err) {
         return databaseUnavailable("my_progress", err);
       }

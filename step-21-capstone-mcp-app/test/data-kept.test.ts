@@ -101,4 +101,32 @@ describe("a student's own words", () => {
     const { answer_records: _kept, ...others } = kept;
     expect(JSON.stringify([waiting, others, lines])).not.toMatch(/zebra|8841200917/i);
   });
+
+  it("come back through my_mistakes for an MCQ and a written answer, and my_progress points there", async () => {
+    const wrote = "My own wrong words.";
+    // An MCQ needs its options in the same transaction, so make it in one.
+    const made = await withOwner(async (c) => {
+      await c.query("BEGIN");
+      const id = (await c.query("INSERT INTO questions (slo_id, type, marks, stem) SELECT slo_id, 'mcq', 1, 'Pick one' FROM questions WHERE question_id = $1 RETURNING question_id AS id", [question])).rows[0].id;
+      await c.query("INSERT INTO question_options (question_id, label, text, is_key) VALUES ($1,'A','a',true),($1,'B','b',false),($1,'C','c',false),($1,'D','d',false)", [id]);
+      await c.query("COMMIT");
+      return id as number;
+    });
+    useToken(ann.token);
+    try {
+      expect((await callTool("check_answer", { question_id: made, answer: "B" })).structuredContent.status).toBe("marked");
+      await callTool("check_answer", { question_id: question, answer: wrote });
+      expect((await callTool("check_answer", { question_id: question, answer: wrote, awards: [] })).structuredContent.status).toBe("marked");
+      const { records } = (await callTool("my_mistakes", {})).structuredContent;
+      expect(records.slice(0, 2)).toMatchObject([{ question_type: "crq", my_answer: wrote, marks_awarded: 0 }, { question_type: "mcq", my_answer: "B", marks_awarded: 0 }]);
+      const progress = await callTool("my_progress", {});
+      expect(progress.structuredContent.note).toContain("my_mistakes");
+      expect(progress.content[0]!.text).toContain("my_mistakes");
+    } finally {
+      await withOwner(async (c) => {
+        await c.query("DELETE FROM attempts WHERE question_id = $1", [made]);
+        await c.query("DELETE FROM questions WHERE question_id = $1", [made]);
+      });
+    }
+  });
 });

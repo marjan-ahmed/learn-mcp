@@ -9,7 +9,11 @@ import { getTenant } from "../tenant";
 import { databaseUnavailable, toolError } from "./errors";
 import { levelInput, READ_HINTS, subjectInput } from "./inputs";
 
+// Some apps pass on only the structured result, so the rule is in both.
+const COPY_RULE = "Copy each SLO line exactly, word for word. Do not shorten, merge, reword or skip one.";
+
 const outputSchema = z.object({
+  how_to_show: z.string().describe("How to show the lines to the student."),
   subjects: z.array(z.object({ subject: z.string(), level: z.string(), name: z.string() })).describe("Filled when no subject was asked for."),
   slos: z.array(
     z.object({
@@ -53,7 +57,7 @@ export function registerListSlos(server: McpServer): void {
         if (!subject) {
           const subjects = await forTenant(tenant, subjectList);
           const text = subjects.length ? `Subjects:\n${subjects.map((s) => `- ${s.subject} (${s.level}): ${s.name}`).join("\n")}` : "No subject is loaded yet.";
-          return { content: [{ type: "text", text }], structuredContent: { subjects, slos: [], papers_counted: [] } };
+          return { content: [{ type: "text", text }], structuredContent: { how_to_show: COPY_RULE, subjects, slos: [], papers_counted: [] } };
         }
         const at = { subject, level: level ?? null, grade: grade ?? null };
         const { rows, papers } = await forTenant(tenant, async (c) => {
@@ -77,16 +81,16 @@ export function registerListSlos(server: McpServer): void {
           ...(r.asked ? { asked: r.asked } : {}),
         }));
         const wordingRule = slos.some((s) => s.wording === "slate_short")
-          ? "\n\nThese lines are Slate's short versions, not AKU-EB's own words. Show each one exactly as given, with its depth note, and say they are short versions. Never reword, merge or skip one. If the student has attached the AKU-EB syllabus, quote the SLO from that file word for word instead."
-          : "\n\nThese lines are AKU-EB's own words. Show each one exactly as given. Never reword, merge or skip one.";
-        const text = `${subject} SLOs (${slos.length}):\n${slos
+          ? `${COPY_RULE} These lines are Slate's short versions, not AKU-EB's own words: say so, and show each depth note too. If the student has attached the AKU-EB syllabus, quote the SLO from that file word for word instead.`
+          : `${COPY_RULE} These lines are AKU-EB's own words.`;
+        const text = `${wordingRule}\n\n${subject} SLOs (${slos.length}):\n${slos
           .map((s) => `- ${s.slo} [${s.command_word}] ${s.text}${s.wording === "slate_short" && s.depth_note ? ` Depth: ${s.depth_note}` : ""} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
           .join("\n")}${
           papers.length
             ? `\n\n"Asked" counts the questions on each SLO's exam ideas in the ${papers.join(", ")} papers, the only ones Slate has looked at. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
             : ""
-        }${wordingRule}`;
-        return { content: [{ type: "text", text }], structuredContent: { subjects: [], slos, papers_counted: papers } };
+        }`;
+        return { content: [{ type: "text", text }], structuredContent: { how_to_show: wordingRule, subjects: [], slos, papers_counted: papers } };
       } catch (err) {
         return databaseUnavailable("list_slos", err);
       }

@@ -4,7 +4,14 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type pg from "pg";
 import { z } from "zod";
+import { rebuildPackets, scopeSlos } from "../map-slos/db.ts";
 import { loadSubject, PacingFile, readJson, SloFile } from "./config.ts";
+
+// The database drops an SLO's packet when its line changes, and with it the
+// student's book pages. So a load builds them again before it commits.
+async function packetsAgain(db: pg.Client, level: string, subject: string, grade: number): Promise<number> {
+  return (await rebuildPackets(db, (await scopeSlos(db, { level, subject, grade })).map((s) => s.slo_id))).size;
+}
 
 export async function loadSyllabus(db: pg.Client, root: string, level: string, subject: string, grade: number): Promise<string> {
   const { dir, config, grade: g } = await loadSubject(root, level, subject, grade);
@@ -97,8 +104,9 @@ export async function loadSyllabus(db: pg.Client, root: string, level: string, s
       }
       pacing = `${file.periods.length} pacing rows`;
     }
+    const packets = await packetsAgain(db, level, subject, grade);
     await db.query("COMMIT");
-    return `Loaded ${g.topics.length} topics, ${count} SLOs, ${g.sources.length} sources and ${g.blueprint.papers.length} papers; ${pacing}.`;
+    return `Loaded ${g.topics.length} topics, ${count} SLOs, ${g.sources.length} sources and ${g.blueprint.papers.length} papers; ${pacing}; ${packets} packets.`;
   } catch (err) {
     await db.query("ROLLBACK");
     throw err;
@@ -132,6 +140,7 @@ export async function loadOfficial(db: pg.Client, root: string, level: string, s
         [level, subject, grade, text, code],
       );
     }
+    await packetsAgain(db, level, subject, grade);
     await db.query("COMMIT");
   } catch (err) {
     await db.query("ROLLBACK");
