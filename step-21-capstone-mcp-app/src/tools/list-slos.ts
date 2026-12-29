@@ -14,7 +14,9 @@ const outputSchema = z.object({
   slos: z.array(
     z.object({
       slo: z.string(),
-      text: z.string(),
+      text: z.string().describe("AKU-EB's own words when wording is official, else Slate's short version."),
+      wording: z.enum(["official", "slate_short"]),
+      depth_note: z.string().nullable().describe("The depth the syllabus asks for, which the short version leaves out."),
       grade: z.number(),
       topic: z.number(),
       topic_title: z.string(),
@@ -61,7 +63,9 @@ export function registerListSlos(server: McpServer): void {
         if (rows.length === 0) return toolError(`Slate has no SLOs for that in ${subject}. Call list_slos with no arguments to see the subjects, or leave out grade and topic.`);
         const slos = rows.map((r) => ({
           slo: r.code,
-          text: r.text,
+          text: r.official_text ?? r.text,
+          wording: r.official_text ? ("official" as const) : ("slate_short" as const),
+          depth_note: r.depth_note,
           grade: r.grade,
           topic: r.topic,
           topic_title: r.topic_title,
@@ -72,13 +76,16 @@ export function registerListSlos(server: McpServer): void {
           practice_questions: r.questions,
           ...(r.asked ? { asked: r.asked } : {}),
         }));
-        const text = `${subject} SLOs:\n${slos
-          .map((s) => `- ${s.slo} [${s.command_word}] ${s.text} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
+        const wordingRule = slos.some((s) => s.wording === "slate_short")
+          ? "\n\nThese lines are Slate's short versions, not AKU-EB's own words. Show each one exactly as given, with its depth note, and say they are short versions. Never reword, merge or skip one. If the student has attached the AKU-EB syllabus, quote the SLO from that file word for word instead."
+          : "\n\nThese lines are AKU-EB's own words. Show each one exactly as given. Never reword, merge or skip one.";
+        const text = `${subject} SLOs (${slos.length}):\n${slos
+          .map((s) => `- ${s.slo} [${s.command_word}] ${s.text}${s.wording === "slate_short" && s.depth_note ? ` Depth: ${s.depth_note}` : ""} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
           .join("\n")}${
           papers.length
             ? `\n\n"Asked" counts the questions on each SLO's exam ideas in the ${papers.join(", ")} papers, the only ones Slate has looked at. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
             : ""
-        }`;
+        }${wordingRule}`;
         return { content: [{ type: "text", text }], structuredContent: { subjects: [], slos, papers_counted: papers } };
       } catch (err) {
         return databaseUnavailable("list_slos", err);

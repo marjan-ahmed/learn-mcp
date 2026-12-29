@@ -12,6 +12,10 @@ export type SloRow = {
   topic_title: string;
   code: string;
   text: string;
+  // The depth the syllabus asks for, which the short text leaves out.
+  depth_note: string | null;
+  // AKU-EB's own words, once its written permission is recorded. Null until then.
+  official_text: string | null;
   command_word: string;
   level: string;
   examined: boolean;
@@ -24,7 +28,7 @@ export type SloScope = { subject: string; level: string | null; grade: number | 
 
 export async function slosOf(client: Client, s: SloScope): Promise<SloRow[]> {
   const { rows } = await client.query<SloRow>(
-    `SELECT o.slo_id, su.level_code, t.grade, t.number AS topic, t.title AS topic_title, o.code, o.text, o.command_word,
+    `SELECT o.slo_id, su.level_code, t.grade, t.number AS topic, t.title AS topic_title, o.code, o.text, o.depth_note, o.official_text, o.command_word,
             o.level, o.examined, coalesce(k.coverage, 'not_covered') AS coverage,
             (SELECT count(*)::int FROM questions q WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate') AS questions,
             ${askedSql("o.slo_id")} AS asked

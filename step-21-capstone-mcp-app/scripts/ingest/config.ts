@@ -84,6 +84,8 @@ const Slo = z.strictObject({
   command_word: z.string().min(1),
   level: z.enum(["remember", "understand", "apply", "analyse", "evaluate"]),
   depth_note: z.string().nullable(),
+  // AKU-EB's own wording. Leave out until AKU-EB has given written permission to show it.
+  official_text: z.string().min(1).max(600).optional(),
   examined: z.boolean(),
 });
 

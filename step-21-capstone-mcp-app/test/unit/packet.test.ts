@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { answerRule, wantsDrawing, wantsFlowchart, type PacketRow } from "../../src/packet";
+import { answerRule, packetText, sloWording, sloWordingRule, wantsDrawing, wantsFlowchart, type PacketRow } from "../../src/packet";
 
 const row: PacketRow = {
-  code: "1.1.1", text: "Made up", command_word: "define", level: "remember", depth_note: null, examined: true, level_code: "ssc", rule: null,
+  code: "1.1.1", text: "Made up", official_text: null, command_word: "define", level: "remember", depth_note: null, examined: true, level_code: "ssc", rule: null,
   coverage: "full", body: { passages: [{ text: "Made up.", citation: { book: "Made-up Book", chapter: "One", pages: "1" } }] },
   errors: [], questions: [], asked: null, can_test: false, ends_topic: null, structures: [], nearest: null,
 };
@@ -82,5 +82,23 @@ describe("answerRule", () => {
     expect(rule).toContain("Lay the explanation out");
     expect(rule).not.toContain("the standard one");
     expect(answerRule({ ...row, command_word: "calculate" })).toContain("use the standard one");
+  });
+});
+
+describe("SLO wording", () => {
+  it("says it is Slate's short version, with the depth, until AKU-EB's own words are allowed", () => {
+    const line = sloWording({ text: "The meaning of equilibrium.", depth_note: "As a dynamic state.", official_text: null });
+    expect(line).toBe("The meaning of equilibrium. Depth: As a dynamic state. (Slate's short version, not AKU-EB's own words)");
+    expect(sloWordingRule({ official_text: null })).toContain("Never present it as the board's wording");
+    expect(sloWordingRule({ official_text: null })).toContain("quote the SLO from that file word for word");
+  });
+
+  it("shows AKU-EB's own words alone, and tells the assistant not to touch them", () => {
+    const official = "define chemical equilibrium as a dynamic state in a reversible reaction;";
+    expect(sloWording({ text: "Short.", depth_note: "Depth.", official_text: official })).toBe(`${official} (AKU-EB's wording)`);
+    expect(sloWordingRule({ official_text: official })).toContain("word for word. Never shorten, reword or add");
+    const text = packetText({ ...row, official_text: official });
+    expect(text).toContain(`SLO 1.1.1: ${official} (AKU-EB's wording) (full)`);
+    expect(text).not.toContain("Short.");
   });
 });

@@ -42,10 +42,11 @@ export async function loadSyllabus(db: pg.Client, root: string, level: string, s
         subtopicIds.set(`${t.number}.${st.number}`, subtopicId);
         for (const s of st.slos) {
           await db.query(
-            `INSERT INTO slos (subtopic_id, code, text, command_word, level, depth_note, examined) VALUES ($1, $2, $3, $4, $5, $6, $7)
+            `INSERT INTO slos (subtopic_id, code, text, command_word, level, depth_note, examined, official_text) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (subtopic_id, code) DO UPDATE SET text = excluded.text, command_word = excluded.command_word,
-               level = excluded.level, depth_note = excluded.depth_note, examined = excluded.examined`,
-            [subtopicId, s.code, s.text, s.command_word, s.level, s.depth_note, s.examined],
+               level = excluded.level, depth_note = excluded.depth_note, examined = excluded.examined,
+               official_text = coalesce(excluded.official_text, slos.official_text)`,
+            [subtopicId, s.code, s.text, s.command_word, s.level, s.depth_note, s.examined, s.official_text ?? null],
           );
           count++;
         }

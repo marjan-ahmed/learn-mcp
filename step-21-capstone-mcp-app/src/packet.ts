@@ -8,6 +8,7 @@ import { fenced } from "./fenced.ts";
 export type PacketRow = {
   code: string;
   text: string;
+  official_text: string | null;
   command_word: string;
   level: string;
   depth_note: string | null;
@@ -28,6 +29,17 @@ export type PacketRow = {
   structures: { name: string; smiles: string; note: string | null }[];
   nearest: { title: string; publisher: string; kind: "book" | "website"; pdf_pages: string | null } | null;
 };
+
+// The words a student sees for an SLO. AKU-EB's own when Slate may show them, else
+// Slate's short version with the depth the syllabus adds, and it says which.
+export function sloWording(row: { text: string; depth_note: string | null; official_text: string | null }): string {
+  if (row.official_text) return `${row.official_text} (AKU-EB's wording)`;
+  return `${row.text}${row.depth_note ? ` Depth: ${row.depth_note}` : ""} (Slate's short version, not AKU-EB's own words)`;
+}
+export const sloWordingRule = (row: { official_text: string | null }): string =>
+  row.official_text
+    ? "Show this SLO's wording exactly as given, word for word. Never shorten, reword or add to it."
+    : "Slate has no permission yet to show AKU-EB's own wording of this SLO. Show the line as given and say it is Slate's short version. Never present it as the board's wording or reword it. If the student has attached the AKU-EB syllabus, quote the SLO from that file word for word instead.";
 
 const RULES = {
   full: "Use only these passages. Tell the student about anything listed in known_errors.",
@@ -116,7 +128,7 @@ export function answerRule(row: PacketRow, skipped = false): string {
 // Two rows only when SSC and HSSC both have the number and no level was given.
 export async function findSlo(client: Client, subject: string, code: string, level: string | null): Promise<PacketRow[]> {
   const { rows } = await client.query<PacketRow>(
-    `SELECT o.code, o.text, o.command_word, o.level, o.depth_note, o.examined, su.level_code,
+    `SELECT o.code, o.text, o.official_text, o.command_word, o.level, o.depth_note, o.examined, su.level_code,
             su.config -> 'command_words' -> o.command_word ->> 'rule' AS rule,
             k.coverage, k.body,
             ARRAY(SELECT src.title || ': ' || f.note FROM book_flags f JOIN sources src ON src.source_id = f.source_id
@@ -161,7 +173,8 @@ export function packetText(row: PacketRow, marks?: number, skipped = false): str
   const passages = row.body?.passages ?? [];
   const nearest = status === "not_covered" ? row.nearest : null;
   return [
-    `SLO ${row.code}: ${row.text} (${status})`,
+    `SLO ${row.code}: ${sloWording(row)} (${status})`,
+    sloWordingRule(row),
     `Command word: ${row.command_word}. ${row.rule ?? ""}`,
     row.depth_note ? `Depth: ${row.depth_note}` : "",
     marks ? `The answer is for ${marks} mark${marks === 1 ? "" : "s"}: ${marks} distinct point${marks === 1 ? "" : "s"}.` : "",

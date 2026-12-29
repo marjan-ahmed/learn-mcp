@@ -30,7 +30,8 @@ const outputSchema = z.object({
   status: z.enum(["full", "partial", "not_covered"]).describe("How much of the SLO the approved passages teach."),
   slo: z.object({
     code: z.string(),
-    text: z.string(),
+    text: z.string().describe("Slate's short version of the SLO, or AKU-EB's own words when wording is official."),
+    wording: z.enum(["official", "slate_short"]).describe("official: AKU-EB's own words, to be shown exactly. slate_short: Slate's summary, never to be presented as the board's wording."),
     level: z.string().describe("The cognitive level: remember, understand, apply, analyse or evaluate."),
     command_word: z.string(),
     command_word_rule: z.string().describe("What an answer to this command word has to do."),
@@ -100,7 +101,8 @@ export function registerExplainSlo(server: McpServer): void {
         status,
         slo: {
           code: row.code,
-          text: row.text,
+          text: row.official_text ?? row.text,
+          wording: row.official_text ? ("official" as const) : ("slate_short" as const),
           level: row.level,
           command_word: row.command_word,
           command_word_rule: row.rule ?? "",
