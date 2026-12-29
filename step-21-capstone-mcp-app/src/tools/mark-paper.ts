@@ -4,6 +4,7 @@ import type { Client } from "pg";
 import { z } from "zod";
 import { forTenant, type Self } from "../db/tenant";
 import { scopeAppTool, writeScope } from "../scope";
+import { sourceLabel } from "../specimen";
 import { getTenant } from "../tenant";
 import { databaseUnavailable, toolError } from "./errors";
 
@@ -36,13 +37,19 @@ const outputSchema = z.object({
       marks_total: z.number(),
       correct_option: z.string().nullable().describe("Only for an MCQ the person has answered."),
       explanation: z.string().nullable(),
+      origin: z.enum(["slate", "board"]),
+      source: z.string().describe("The board paper the question is from, or that it is Slate's own."),
+      idea: z
+        .object({ title: z.string(), trap: z.string().nullable().describe("The usual mistake. Only once the question is marked."), years: z.array(z.number()).describe("The past papers that asked it.") })
+        .nullable(),
     }),
   ),
+  papers_counted: z.number().describe("How many past papers the years are out of."),
   weak_slos: z.array(z.object({ slo: z.string(), text: z.string(), marks_awarded: z.number(), marks_total: z.number() })).describe("SLOs under 60% on this paper, weakest first."),
 });
 type Output = z.infer<typeof outputSchema>;
 
-type Row = Output["questions"][number] & { slo_text: string };
+type Row = Omit<Output["questions"][number], "source"> & Parameters<typeof sourceLabel>[0] & { slo_text: string; counted: number };
 
 async function score(c: Client, who: Self, input: z.infer<typeof inputSchema>): Promise<Output> {
   const chosen = new Map(input.answers.filter((a) => input.question_ids.includes(a.question_id)).map((a) => [a.question_id, a.option]));
@@ -58,7 +65,13 @@ async function score(c: Client, who: Self, input: z.infer<typeof inputSchema>): 
   const { rows } = await c.query<Row>(
     `SELECT q.question_id, o.code AS slo, o.text AS slo_text, q.type, q.marks AS marks_total, t.marks_awarded,
             CASE WHEN t.marks_awarded IS NOT NULL THEN k.label END AS correct_option,
-            CASE WHEN t.marks_awarded = 0 THEN (SELECT w.why_wrong FROM question_options w WHERE w.question_id = q.question_id AND w.label = $5::jsonb ->> q.question_id::text) END AS explanation
+            CASE WHEN t.marks_awarded = 0 THEN (SELECT w.why_wrong FROM question_options w WHERE w.question_id = q.question_id AND w.label = $5::jsonb ->> q.question_id::text) END AS explanation,
+            q.origin, q.paper_year, q.paper_no, q.paper_question, q.also_in,
+            (SELECT json_build_object('title', i.title, 'trap', CASE WHEN t.marks_awarded IS NOT NULL THEN i.trap END,
+                                      'years', coalesce((SELECT json_agg(DISTINCT p.year ORDER BY p.year) FROM exam_idea_papers p WHERE p.idea_id = i.idea_id), '[]'))
+               FROM exam_ideas i WHERE i.idea_id = q.idea_id) AS idea,
+            (SELECT count(DISTINCT p.year)::int FROM exam_idea_papers p JOIN exam_ideas i USING (idea_id) JOIN topics t1 USING (topic_id)
+              WHERE (t1.subject_id, t1.grade) = (SELECT t2.subject_id, t2.grade FROM subtopics s2 JOIN topics t2 USING (topic_id) WHERE s2.subtopic_id = o.subtopic_id)) AS counted
        FROM questions q
        JOIN slos o USING (slo_id)
        LEFT JOIN question_options k ON k.question_id = q.question_id AND k.is_key
@@ -84,7 +97,11 @@ async function score(c: Client, who: Self, input: z.infer<typeof inputSchema>): 
     marks_awarded: rows.reduce((n, r) => n + (r.marks_awarded ?? 0), 0),
     marks_total: rows.reduce((n, r) => n + r.marks_total, 0),
     waiting: rows.filter((r) => r.marks_awarded === null && r.type !== "mcq").length,
-    questions: rows.map(({ slo_text: _, ...q }) => q),
+    questions: rows.map((r) => ({
+      question_id: r.question_id, slo: r.slo, type: r.type, marks_awarded: r.marks_awarded, marks_total: r.marks_total,
+      correct_option: r.correct_option, explanation: r.explanation, origin: r.origin, source: sourceLabel(r), idea: r.idea,
+    })),
+    papers_counted: rows[0]?.counted ?? 0,
     weak_slos: [...slos.values()].filter((s) => share(s) < WEAK_BELOW).sort((a, b) => share(a) - share(b)),
   };
 }

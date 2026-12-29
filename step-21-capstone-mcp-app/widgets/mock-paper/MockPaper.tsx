@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DataTable, FormActions, FormAlert, isAnswered, Notice, Panel, QuestionFields, WeightBar, type Question } from "../shared/components";
+import { DataTable, FormActions, FormAlert, Formula, isAnswered, Notice, Panel, QuestionFields, WeightBar, type Question } from "../shared/components";
 import { callTool, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
@@ -10,17 +10,33 @@ import { useSlateApp } from "../shared/use-slate-app";
 // Answers live only in this page until then.
 
 type Section = { paper: number; type: "mcq" | "crq" | "erq"; either_or: boolean; questions: Question[] };
-type Paper = { complete: boolean; built_at: string; edition: string; minutes: number; marks: number; sections: Section[]; missing: string[] };
+type Paper = { complete: boolean; built_at: string; edition: string; minutes: number; marks: number; sections: Section[]; missing: string[];
+  // Not in papers made before specimen exams, which a chat may still hold.
+  topics?: { number: number; title: string }[];
+  mix?: { board: number; slate: number };
+  often_asked?: { topic: number; title: string; years: number[] }[];
+  papers_counted?: number[];
+  // Not in papers made before short tests.
+  short?: boolean;
+  slo?: { code: string; text: string; own: number } | null;
+};
 type Score = {
   marks_awarded: number;
   marks_total: number;
   waiting: number;
-  questions: { question_id: number; slo: string; type: Section["type"]; marks_awarded: number | null; marks_total: number; correct_option: string | null; explanation: string | null }[];
+  questions: { question_id: number; slo: string; type: Section["type"]; marks_awarded: number | null; marks_total: number; correct_option: string | null; explanation: string | null;
+    origin?: "slate" | "board";
+    source?: string;
+    idea?: { title: string; trap: string | null; years: number[] } | null;
+  }[];
+  papers_counted?: number;
   weak_slos: { slo: string; text: string; marks_awarded: number; marks_total: number }[];
 };
 
 const isPaper = (d: unknown): d is Paper => typeof d === "object" && d !== null && Array.isArray((d as Paper).sections);
 const isScore = (d: unknown): d is Score => typeof d === "object" && d !== null && Array.isArray((d as Score).weak_slos);
+// "Asked in 4 of 5 past papers": always a count of the past.
+const times = (years: number[], of: number) => `${years.length} of ${of}`;
 const KINDS = { mcq: "Multiple choice", crq: "Short answers", erq: "Long answer" };
 
 export function MockPaper() {
@@ -31,6 +47,9 @@ export function MockPaper() {
   if (!result) return <Notice kind="loading">Setting your paper…</Notice>;
   if (result.isError) return <Notice kind="error">{textOf(result)}</Notice>;
   const data = result.structuredContent;
+  // An app with an older tool list still opens this page for mock_paper, which now
+  // returns a plan. The test itself comes in its own card.
+  if (typeof data === "object" && data !== null && "next_step" in data) return <Notice kind="note">Your questions are being written. The test opens in its own card.</Notice>;
   if (!isPaper(data)) return <Notice kind="error">The paper couldn't be read.</Notice>;
   return <Sitting app={app} paper={data} />;
 }
@@ -48,7 +67,9 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState<"no" | "sent" | "copy">("no");
 
-  const title = paper.complete ? "Mock paper" : "Topic test";
+  const word = paper.short ? "test" : "paper";
+  const count = paper.sections.reduce((n, s) => n + s.questions.length, 0);
+  const title = paper.short ? `Short test: ${paper.slo ? `SLO ${plain(paper.slo.code)}` : `Topic ${paper.topics?.[0]?.number ?? ""}`}` : paper.complete || !paper.topics?.length ? "Specimen exam" : `Specimen exam: ${paper.topics.length > 1 ? "Topics" : "Topic"} ${paper.topics.map((t) => t.number).join(", ")}`;
   const chosen = paper.sections.flatMap((s, i) => (s.either_or ? s.questions.filter((q, j) => (picked[i] ?? 0) === j) : s.questions));
   const written = chosen.filter((q) => q.type !== "mcq" && isAnswered(answers[q.question_id]));
   const done = chosen.filter((q) => isAnswered(answers[q.question_id])).length;
@@ -94,21 +115,55 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
   }, [phase, ends]);
 
   if (phase === "ready") {
+    // Eight sections of five MCQs read better as one line.
+    const kinds = (Object.keys(KINDS) as (keyof typeof KINDS)[]).map((type) => paper.sections.filter((s) => s.type === type)).filter((list) => list.length > 0);
     return (
-      <Panel title={title} scope={`${paper.minutes} minutes, ${paper.marks} marks, ${plain(paper.edition)} pattern`}>
+      <Panel title={title} scope={paper.short ? `About ${paper.minutes} minutes, ${paper.marks} marks` : `${paper.minutes} minutes, ${paper.marks} marks, ${plain(paper.edition)} pattern`}>
+        {paper.slo && <p>{plain(paper.slo.text, 300)}</p>}
+        {paper.short && !paper.slo && paper.topics?.[0] && <p>{plain(paper.topics[0].title, 120)}</p>}
         <DataTable
-          caption="Sections of this paper"
-          rows={paper.sections}
-          rowKey={(_, i) => i}
+          caption={`Sections of this ${word}`}
+          rows={kinds}
+          rowKey={(k) => k[0]!.paper + k[0]!.type}
           columns={[
-            { key: "section", header: "Section", rowHeader: true, cell: (s) => `Paper ${s.paper}: ${KINDS[s.type]}` },
-            { key: "count", header: "Questions", align: "end", cell: (s) => (s.either_or ? `1 of ${s.questions.length}` : s.questions.length) },
-            { key: "marks", header: "Marks", align: "end", cell: (s) => (s.either_or ? s.questions[0]!.marks : s.questions.reduce((n, q) => n + q.marks, 0)) },
+            { key: "section", header: "Section", rowHeader: true, cell: (k) => `Paper ${k[0]!.paper}: ${KINDS[k[0]!.type]}` },
+            { key: "count", header: "To answer", align: "end", cell: (k) => k.reduce((n, s) => n + (s.either_or ? 1 : s.questions.length), 0) },
+            { key: "marks", header: "Marks", align: "end", cell: (k) => k.reduce((n, s) => n + (s.either_or ? s.questions[0]!.marks : s.questions.reduce((m, q) => m + q.marks, 0)), 0) },
           ]}
         />
-        {!paper.complete && (
+        {paper.mix && (
+          <p>
+            {paper.mix.board > 0
+              ? `AKU-EB's own past papers: ${paper.mix.board} of these questions. Slate's, on the same patterns with a twist: ${paper.mix.slate}. You'll see which is which after marking.`
+              : "Slate wrote every question here on the patterns of AKU-EB's past papers. None is copied from a past paper."}
+          </p>
+        )}
+        {paper.slo && paper.slo.own < count && (
+          <p>
+            {paper.slo.own} of the {count} questions {paper.slo.own === 1 ? "is" : "are"} on this SLO. The rest are on the SLOs next to it.
+          </p>
+        )}
+        {!!paper.often_asked?.length && !!paper.papers_counted?.length && (
+          <>
+            <h2 className="sr-subhead">What the board keeps asking</h2>
+            <DataTable
+              caption={`Counted in ${paper.papers_counted.length} past papers: ${paper.papers_counted.join(", ")}`}
+              rows={paper.often_asked}
+              rowKey={(o) => `${o.topic}-${o.title}`}
+              columns={[
+                { key: "idea", header: "Idea", rowHeader: true, cell: (o) => plain(o.title, 120) },
+                { key: "topic", header: "Topic", align: "end", cell: (o) => o.topic },
+                { key: "asked", header: "Papers", align: "end", cell: (o) => times(o.years, paper.papers_counted!.length) },
+              ]}
+            />
+            <p className="sr-quiet">
+              Counted in the papers of {paper.papers_counted.join(", ")}. Asked often before, so revise these first. Nobody can promise they will come again.
+            </p>
+          </>
+        )}
+        {!paper.complete && !paper.short && (
           <Notice kind="note" inline>
-            This is not the full board paper. Some parts have no checked questions yet.
+            This is not the full board paper.{paper.missing.length > 0 ? " Some parts have no checked questions yet." : ""}
           </Notice>
         )}
         <Notice kind="note" inline>
@@ -123,7 +178,7 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
               setPhase("running");
             }}
           >
-            Start the paper
+            Start the {word}
           </button>
         </FormActions>
       </Panel>
@@ -148,7 +203,7 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
             {done} of {chosen.length} answered
           </span>
           <button type="button" className="sr-button" onClick={finish}>
-            Finish the paper
+            Finish the {word}
           </button>
         </div>
         <span className="sr-only" role="status">
@@ -191,7 +246,7 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
         ))}
         <FormActions>
           <button type="button" className="sr-button sr-button--solid" onClick={last ? finish : () => setAt(at + 1)}>
-            {last ? "Finish the paper" : "Next section"}
+            {last ? `Finish the ${word}` : "Next section"}
           </button>
         </FormActions>
       </Panel>
@@ -209,7 +264,7 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
           </button>
         </FormAlert>
       )}
-      {!score && !problem && <Notice kind="loading">Marking your paper…</Notice>}
+      {!score && !problem && <Notice kind="loading">Marking your {word}…</Notice>}
       {score && (
         <>
           <p className="sr-score" role="status">
@@ -236,10 +291,21 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
               <textarea id="copy" readOnly value={request} />
             </div>
           )}
+          {(["board", "slate"] as const).every((o) => score.questions.some((q) => q.origin === o)) && (
+            <p>
+              {(["board", "slate"] as const)
+                .map((o) => {
+                  const mine = score.questions.filter((q) => q.origin === o && (q.type === "mcq" || q.marks_awarded !== null));
+                  return `${o === "board" ? "AKU-EB's own questions" : "Slate's questions"}: ${mine.reduce((n, q) => n + (q.marks_awarded ?? 0), 0)}/${mine.reduce((n, q) => n + q.marks_total, 0)}`;
+                })
+                .join(". ")}
+              .
+            </p>
+          )}
           <h2 className="sr-subhead">Weak SLOs</h2>
           {score.weak_slos.length === 0 ? (
             <Notice kind="empty" inline>
-              None under 60% on this paper{score.waiting > 0 ? " so far" : ""}.
+              None under 60% on this {word}{score.waiting > 0 ? " so far" : ""}.
             </Notice>
           ) : (
             <DataTable
@@ -271,8 +337,24 @@ function Sitting({ app, paper }: { app: Parameters<typeof say>[0]; paper: Paper 
               rowKey={(q) => q.question_id}
               columns={[
                 { key: "n", header: "Question", rowHeader: true, cell: (q) => score.questions.indexOf(q) + 1 },
-                { key: "slo", header: "SLO", cell: (q) => plain(q.slo) },
-                { key: "why", header: "Answer", cell: (q) => (q.correct_option ? `${plain(q.correct_option)}${q.explanation ? `. ${plain(q.explanation, 400)}` : ""}` : isAnswered(answers[q.question_id]) ? "Written" : "Not answered") },
+                {
+                  key: "why",
+                  header: "Answer",
+                  cell: (q) => (
+                    <>
+                      {q.correct_option ? (
+                        <>
+                          Right answer: {plain(q.correct_option)}.{q.explanation && <> You chose {answers[q.question_id]}. <Formula text={q.explanation} max={400} /></>}
+                        </>
+                      ) : isAnswered(answers[q.question_id]) ? "Written" : "Not answered"}
+                      {q.idea?.trap && q.marks_awarded !== null && q.marks_awarded < q.marks_total && <div>Watch for: {plain(q.idea.trap, 200)}.</div>}
+                      <div className="sr-quiet">
+                        {q.source ? `${plain(q.source, 120)}. ` : ""}SLO {plain(q.slo)}.
+                        {q.idea && score.papers_counted ? ` ${plain(q.idea.title, 120)}: in ${times(q.idea.years, score.papers_counted)} past papers.` : ""}
+                      </div>
+                    </>
+                  ),
+                },
                 { key: "marks", header: "Marks", align: "end", cell: (q) => (q.marks_awarded === null && q.type !== "mcq" ? `–/${q.marks_total}` : `${q.marks_awarded ?? 0}/${q.marks_total}`) },
               ]}
             />
