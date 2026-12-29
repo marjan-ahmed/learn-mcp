@@ -18,6 +18,10 @@ export type PacketRow = {
   errors: string[];
   // Which practice questions Slate has for it, such as "MCQ (1)".
   questions: string[];
+  // A test is offered only on what the board examines.
+  can_test: boolean;
+  // The topic's number when this is its last SLO, or null.
+  ends_topic: number | null;
   structures: { name: string; smiles: string; note: string | null }[];
   nearest: { title: string; publisher: string; kind: "book" | "website"; pdf_pages: string | null } | null;
 };
@@ -25,23 +29,72 @@ export type PacketRow = {
 const RULES = {
   full: "Use only these passages. Tell the student about anything listed in known_errors.",
   partial: "These passages teach only part of this SLO. Use only them, tell the student about anything listed in known_errors, and say which part is missing.",
-  not_covered: "Slate has no approved source for this SLO yet. Say that, name the source in nearest_source as the place to check, and stop there: no explanation, hint or key point from memory.",
+  not_covered: "Slate has no approved source for this SLO yet. Begin the answer by saying that, and name the source in nearest_source as the place to check. Then explain the idea from general knowledge. Start that part with 'Not from your book', give no Source line, and don't say what earns marks. " + "Don't write a quiz, question or mark scheme.",
 };
 
 // Said in the text and in the structured answer, because some apps read only one.
-const NO_EXTRAS = "Add no facts, pictures or links from anywhere else, and no quiz, question or mark scheme of your own.";
+const NO_EXTRAS = "Add no facts, pictures or links from anywhere else, and no quiz, question or mark scheme of your own, except in a test that mock_paper has planned. A drawing made with draw_for_slo or draw_visual, and the one guess it may start with, are allowed.";
 
-// The shape students asked for. It goes with every answer, because a chat app may
+// One drawing, on the SLO card. The assistant designs it and sends it with
+// draw_for_slo, and if none comes in time the card has Slate make a small one
+// (src/slo-drawings.ts). It is asked to draw first: told to draw after the words, it
+// stopped when the words were done, in both live tries on 29 December 2026.
+// explain_slo adds the drawing guide and icons to its answer, which saves a call.
+const WORKED = new Set(["calculate", "solve", "determine", "derive", "predict"]);
+
+// A definition or a list needs no picture, and neither do examples, uses or reasons
+// why something matters, whatever level the syllabus gives them. For the rest the
+// assistant is asked to draw, with or without book pages, unless there is nothing to see.
+const ONLY_WORDS = /^(examples? of|everyday uses|the meaning of|foods that|ways to|two past|where .* (come from|are used)|why .* matters?\b)|\b(is|are) used (in|for)\b|\bjobs\b/i;
+export const wantsDrawing = (row: Pick<PacketRow, "level" | "text">) => row.level !== "remember" && !ONLY_WORDS.test(row.text);
+
+// Words in boxes are a drawing only when the syllabus asks for one.
+export const wantsFlowchart = (row: Pick<PacketRow, "text" | "depth_note">) => /flow[ -]?(chart|sheet|diagram)/i.test(`${row.text} ${row.depth_note ?? ""}`);
+
+const UNLESS = "Leave the drawing out only if there is nothing to see or change, such as a list of names or facts. Never draw words in boxes. ";
+
+// With no pages Slate can't make the small one, so this is the only one.
+const DRAW_WITHOUT_PAGES =
+  "This SLO asks for understanding, so do two things, in this order, without being asked. First, before you write anything, call draw_for_slo with a drawing you design from general knowledge, with from_book false. The drawing guide and matching icons are in this result; if you can't see them, call drawing_guide. " + UNLESS + "Second, write the answer. ";
+
+function drawRule(row: PacketRow): string {
+  const sum = WORKED.has(row.command_word.toLowerCase())
+    ? " The books print some equations as pictures, so if the equation this SLO works with is missing below, use the standard one and call it that."
+    : "";
+  const own =
+    !wantsDrawing(row)
+      ? "If the student asks for a drawing, call drawing_guide and then draw_visual."
+      : "This SLO asks for understanding, so do two things, in this order, without being asked. First, before you write anything, call draw_for_slo with a drawing you design from these passages, with from_book true. The drawing guide and matching icons are in this result; if you can't see them, call drawing_guide. The card has one place for a drawing, and yours goes there, so don't send a second one and don't call draw_visual. " + UNLESS + "Second, write the explanation.";
+  return `${own} Don't draw in the chat with arrows or symbols.${sum}`;
+}
+
+// The shape students asked for. It goes with every explanation, because a chat app may
 // hold on to older server instructions or cut them short.
 const LAYOUT =
-  "Lay out the explanation as a short opening paragraph that gives the main point, then a bulleted list with one bullet for each separate fact, part, step or trade-off. Don't write it as one long paragraph. Don't put a citation after each sentence or bullet: end with one line, 'Source:', naming each book, chapter and page you used, once.";
+  "Lay the explanation out like good revision notes, in simple words and short sentences. First, one or two sentences that give the main idea. Then 'Key points': one short bullet for each separate fact, part, step or trade-off, starting with its key term in bold. " +
+  "Put each equation on its own line, as a book prints it, with real raised and lowered characters or a fraction, such as Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ, never with ^ or _. If the SLO asks to compare or differentiate, use a small table in place of the bullets. Then one line, 'In the exam:', saying what the command word asks for. Leave out anything the SLO doesn't need, and don't write one long paragraph. " +
+  "Don't put a citation after each sentence or bullet: end with one line, 'Source:', naming each book, chapter and page you used, once.";
+
+// Asked at the end of every explanation, so the student never has to know that
+// a test exists. Once: a "no" is an answer.
+function offerTest(row: PacketRow): string {
+  if (!row.can_test) return "";
+  const topic = row.ends_topic === null ? "" : ` This is the last SLO of topic ${row.ends_topic}: if the student has done the others, offer the test on the whole topic instead (mock_paper with topic ${row.ends_topic} and short).`;
+  return `End with one question: would they like a short test on this SLO, in the style of AKU-EB's papers? If yes, call mock_paper with slo ${row.code} and write the test from what it returns. If they say no or move on, don't ask again for this SLO.${topic}`;
+}
+
+// In a live try the first question went to Slate and the next three were answered from
+// memory, one of them in a subject Slate has no book for. Slate can't refuse what it
+// isn't asked, and a result is read more surely than the server's instructions.
+const NEXT_QUESTION = "When the student asks another study question in this chat, in any subject, call Slate again before you answer, even if you know the answer: search_books or list_slos to find it, then explain_slo.";
 
 export function answerRule(row: PacketRow): string {
   const practice = row.questions.length
     ? `To practise this SLO, Slate has: ${row.questions.join(", ")}. Get one with practice_question. If the student asks for a kind that isn't listed, say Slate doesn't have it and offer one that is.`
     : "Slate has no practice question for this SLO yet. If the student asks for one, say so.";
   const status = packetStatus(row);
-  return `${RULES[status]} ${status === "not_covered" ? "" : `${LAYOUT} `}${NO_EXTRAS} ${practice}`;
+  const offer = status === "not_covered" ? "" : offerTest(row);
+  return `${status === "not_covered" && wantsDrawing(row) ? DRAW_WITHOUT_PAGES : ""}${RULES[status]} ${status === "not_covered" ? "" : `${drawRule(row)} ${LAYOUT} ${NO_EXTRAS} `}${practice}${offer && ` ${offer}`} ${NEXT_QUESTION}`;
 }
 
 // Two rows only when SSC and HSSC both have the number and no level was given.
@@ -53,7 +106,10 @@ export async function findSlo(client: Client, subject: string, code: string, lev
             ARRAY(SELECT src.title || ': ' || f.note FROM book_flags f JOIN sources src ON src.source_id = f.source_id
                    WHERE f.slo_id = o.slo_id AND f.resolved_at IS NULL ORDER BY f.flag_id) AS errors,
             ARRAY(SELECT upper(q.type) || ' (' || count(*) || ')' FROM questions q
-                   WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' GROUP BY q.type ORDER BY q.type) AS questions,
+                   WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate' GROUP BY q.type ORDER BY q.type) AS questions,
+            o.examined AS can_test,
+            CASE WHEN o.slo_id = (SELECT o2.slo_id FROM slos o2 JOIN subtopics s2 USING (subtopic_id) WHERE s2.topic_id = t.topic_id
+                                   ORDER BY s2.number DESC, length(o2.code) DESC, o2.code DESC LIMIT 1) THEN t.number END AS ends_topic,
             coalesce((SELECT json_agg(json_build_object('name', x.name, 'smiles', x.smiles, 'note', x.note) ORDER BY x.position)
                         FROM slo_structures x WHERE x.slo_id = o.slo_id), '[]') AS structures,
             -- A source someone found pages in comes first, then AKU-EB's own order.

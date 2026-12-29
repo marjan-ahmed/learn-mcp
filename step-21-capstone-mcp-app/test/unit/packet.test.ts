@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { answerRule, type PacketRow } from "../../src/packet";
+import { answerRule, wantsDrawing, wantsFlowchart, type PacketRow } from "../../src/packet";
 
 const row: PacketRow = {
   code: "1.1.1", text: "Made up", command_word: "define", level: "remember", depth_note: null, examined: true, level_code: "ssc", rule: null,
   coverage: "full", body: { passages: [{ text: "Made up.", citation: { book: "Made-up Book", chapter: "One", pages: "1" } }] },
-  errors: [], questions: [], structures: [], nearest: null,
+  errors: [], questions: [], can_test: false, ends_topic: null, structures: [], nearest: null,
 };
 
 describe("answerRule", () => {
@@ -14,7 +14,55 @@ describe("answerRule", () => {
     expect(answerRule({ ...row, questions: ["MCQ (1)"] })).toContain("Slate has: MCQ (1). Get one with practice_question");
   });
 
-  it("allows no hint from memory for an SLO with no approved passage", () => {
-    expect(answerRule({ ...row, coverage: "not_covered", body: null })).toContain("no explanation, hint or key point from memory");
+  it("labels what it explains when an SLO has no approved passage, and still sets no test on it", () => {
+    const rule = answerRule({ ...row, coverage: "not_covered", body: null, can_test: true });
+    expect(rule).toContain("Begin the answer by saying that, and name the source in nearest_source");
+    expect(rule).toContain("Start that part with 'Not from your book', give no Source line");
+    // Asked to draw first, as an SLO with pages is. Told it "may", it drew neither in the live try.
+    const understand = answerRule({ ...row, level: "understand", coverage: "not_covered", body: null });
+    expect(understand).toMatch(/^This SLO asks for understanding.*First, before you write anything, call draw_for_slo.*from_book false/);
+    expect(rule).not.toContain("draw_for_slo");
+    expect(rule).toContain("Don't write a quiz, question or mark scheme");
+    expect(rule).not.toContain("mock_paper");
+    // With passages, they are all there is.
+    expect(answerRule(row)).toContain("Use only these passages");
+    expect(answerRule(row)).not.toContain("Not from your book");
+  });
+
+  it("sends the next question to Slate too, with pages or without", () => {
+    for (const r of [row, { ...row, coverage: "not_covered" as const, body: null }]) expect(answerRule(r)).toContain("another study question in this chat, in any subject, call Slate again before you answer");
+  });
+
+  it("ends with one offer of a short test, only when Slate can set one", () => {
+    expect(answerRule(row)).not.toContain("short test");
+    expect(answerRule({ ...row, can_test: true })).toContain("call mock_paper with slo 1.1.1");
+    expect(answerRule({ ...row, can_test: true })).not.toContain("whole topic");
+    expect(answerRule({ ...row, can_test: true, ends_topic: 1 })).toContain("offer the test on the whole topic");
+    expect(answerRule({ ...row, can_test: true, coverage: "not_covered", body: null })).not.toContain("short test");
+  });
+
+  it("asks for notes, and for a designed drawing where the SLO asks for understanding", () => {
+    expect(answerRule(row)).toContain("like good revision notes");
+    expect(answerRule(row)).toContain("'Source:'");
+    expect(answerRule(row)).toContain("If the student asks for a drawing, call drawing_guide");
+    expect(answerRule({ ...row, level: "understand" })).toContain("First, before you write anything, call draw_for_slo");
+  });
+
+  it("draws only what has something to see, whatever level the syllabus gives it", () => {
+    const wants = (text: string, level = "understand") => wantsDrawing({ text, level });
+    for (const text of ["How enzymes work as the body's catalysts.", "Water's unusual behaviour and why it matters.", "How iron rusts, as an example of corrosion.", "Show how the Haber process makes ammonia."]) expect(wants(text), text).toBe(true);
+    for (const text of ["Examples of enzymes used in industry.", "Why nucleic acids matter.", "Where acids and bases are used.", "How isotopes are used in dating, power and medicine.", "Ways to control air pollution."]) expect(wants(text), text).toBe(false);
+    expect(wants("What a catalyst is.", "remember")).toBe(false);
+    expect(wantsFlowchart({ text: "Draw a flow chart of sewage treatment.", depth_note: null })).toBe(true);
+    expect(wantsFlowchart({ text: "How treating raw water is like treating sewage.", depth_note: null })).toBe(false);
+  });
+
+  it("asks for one drawing, because the card has one place for it", () => {
+    const rule = answerRule({ ...row, command_word: "state" });
+    expect(answerRule({ ...row, level: "understand" })).toContain("yours goes there, so don't send a second one and don't call draw_visual");
+    expect(rule).not.toContain("draw_for_slo with");
+    expect(rule).toContain("Lay the explanation out");
+    expect(rule).not.toContain("the standard one");
+    expect(answerRule({ ...row, command_word: "calculate" })).toContain("use the standard one");
   });
 });
