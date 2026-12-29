@@ -8,5 +8,6 @@ export { DataTable, WeightBar, type Column, type DataTableProps } from "./DataTa
 export { BarChart, Figures, type ChartRow, type BarChartProps } from "./BarChart";
 export { Structure } from "./Structure";
 export { Passage } from "./Passage";
+export { Formula } from "./Formula";
 export { QuestionFields, isAnswered, type Question } from "./Question";
 export { Field, FieldGroup, Help, FormAlert, FormActions } from "./Form";

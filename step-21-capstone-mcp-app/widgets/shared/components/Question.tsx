@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { plain } from "../untrusted";
+import { Formula } from "./Formula";
 
 // One question as the server sends it (never with its key or mark points), with
 // somewhere to answer. The practice card and the mock paper both use it.
@@ -17,6 +18,15 @@ export type Question = {
 
 export const isAnswered = (answer: string | undefined): answer is string => Boolean(answer?.trim());
 
+// An equation or a list item keeps its own line; plain() would join them up.
+const lines = (text: string, max: number) =>
+  text.split("\n").map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      <Formula text={line} max={max} />
+    </Fragment>
+  ));
+
 type Props = { question: Question; answer: string; onAnswer: (value: string) => void; disabled?: boolean; heading?: ReactNode; children?: ReactNode };
 
 export function QuestionFields({ question: q, answer, onAnswer, disabled, heading, children }: Props) {
@@ -29,13 +39,13 @@ export function QuestionFields({ question: q, answer, onAnswer, disabled, headin
         <span>{marks(q.marks)}</span>
       </p>
       <p className="sr-stem" id={stem}>
-        {plain(q.stem, 2000)}
+        {lines(q.stem, 2000)}
       </p>
       {q.parts.length > 0 && (
         <ol className="sr-parts">
           {q.parts.map((p) => (
             <li key={p.part}>
-              ({plain(p.part)}) {plain(p.text, 1000)} <span className="sr-quiet">[{p.marks}]</span>
+              ({plain(p.part)}) {lines(p.text, 1000)} <span className="sr-quiet">[{p.marks}]</span>
             </li>
           ))}
         </ol>
@@ -46,7 +56,9 @@ export function QuestionFields({ question: q, answer, onAnswer, disabled, headin
             <label className="sr-option" key={o.label}>
               <input type="radio" name={stem} value={o.label} checked={answer === o.label} disabled={disabled} onChange={() => onAnswer(o.label)} />
               <strong>{plain(o.label)}</strong>
-              <span>{plain(o.text, 500)}</span>
+              <span>
+                <Formula text={o.text} max={500} />
+              </span>
             </label>
           ))}
         </div>

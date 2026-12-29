@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FormActions, FormAlert, isAnswered, Notice, Panel, QuestionFields, type Question } from "../shared/components";
+import { FormActions, FormAlert, Formula, isAnswered, Notice, Panel, QuestionFields, type Question } from "../shared/components";
 import { callTool, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
@@ -112,7 +112,7 @@ function Marked({ marks: m }: { marks: Marks }) {
       {m.scheme === "draft" && <p className="sr-quiet">This question's mark scheme is a draft. A teacher hasn't approved it yet.</p>}
       {m.correct_option && (
         <p>
-          The correct option is <strong>{plain(m.correct_option)}</strong>. {m.explanation && plain(m.explanation, 600)}
+          The correct option is <strong>{plain(m.correct_option)}</strong>. {m.explanation && <Formula text={m.explanation} max={600} />}
         </p>
       )}
       {m.points.length > 0 && (
@@ -122,8 +122,8 @@ function Marked({ marks: m }: { marks: Marks }) {
               <span className={p.outcome === "lost" ? "sr-lost" : "sr-got"}>{OUTCOME[p.outcome]}</span>
               <span>
                 {p.part && `(${plain(p.part)}) `}
-                {plain(p.text, 500)}
-                <span className="sr-quiet sr-why">{plain(p.why, 600)}</span>
+                <Formula text={p.text} max={500} />
+                <span className="sr-quiet sr-why"><Formula text={p.why} max={600} /></span>
               </span>
               <span className="sr-quiet">
                 {p.marks_awarded}/{p.marks}
@@ -133,7 +133,7 @@ function Marked({ marks: m }: { marks: Marks }) {
         </ul>
       )}
       {m.limits.map((l, i) => (
-        <p key={i}>{plain(l.why, 600)}</p>
+        <p key={i}><Formula text={l.why} max={600} /></p>
       ))}
       {m.traps.length > 0 && (
         <>
@@ -141,7 +141,7 @@ function Marked({ marks: m }: { marks: Marks }) {
           <ul>
             {m.traps.map((t) => (
               <li key={t.trap_id}>
-                {plain(t.text, 400)} <strong>{plain(t.fix, 400)}</strong>
+                <Formula text={t.text} max={400} /> <strong><Formula text={t.fix} max={400} /></strong>
               </li>
             ))}
           </ul>
@@ -153,7 +153,7 @@ function Marked({ marks: m }: { marks: Marks }) {
           <ul>
             {m.model_answer.map((a, i) => (
               <li key={i}>
-                {plain(a.text, 500)}
+                <Formula text={a.text} max={500} />
                 <span className="sr-quiet sr-why">{a.pages.map((p) => `${plain(p.book)}, PDF page ${plain(p.pages)}`).join("; ")}</span>
               </li>
             ))}
