@@ -1,24 +1,30 @@
-import type { McpServer } from "@modelcontextprotocol/server";
+import { createHash } from "node:crypto";
+import { ResourceNotFoundError, ResourceTemplate, type McpServer } from "@modelcontextprotocol/server";
 import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 // Built by `npm run build:widgets` (scripts/build-widgets.ts): one
 // self-contained HTML file per widget, React and all, with no outside requests.
 // Vite imports .html files as text, so the page ships inside the Worker:
 // no Assets binding, no extra fetch, and the page can't drift from the code.
+import livePaperHtml from "../../dist/widgets/live-paper.html";
 import mockPaperHtml from "../../dist/widgets/mock-paper.html";
 import practiceHtml from "../../dist/widgets/practice.html";
 import progressHtml from "../../dist/widgets/progress.html";
 import sloCardHtml from "../../dist/widgets/slo-card.html";
+import visualHtml from "../../dist/widgets/visual.html";
 
-// The ui:// address a tool names in _meta.ui.resourceUri. The host fetches the
-// page with resources/read and shows it in a sandboxed iframe. The version
-// changes when the page changes in a way old hosts' caches must not keep.
-export const PROGRESS_URI = "ui://slate/progress-v2.html";
-export const SLO_CARD_URI = "ui://slate/slo-card-v2.html";
-// Apps keep a connector's old tool list, even after reconnecting, and go on asking
-// for the page by its old address. So an address in use is never taken away.
-export const OLD_SLO_CARD_URI = "ui://slate/slo-card-v1.html";
-export const PRACTICE_URI = "ui://slate/practice-v1.html";
-export const MOCK_PAPER_URI = "ui://slate/mock-paper-v1.html";
+// The ui:// address a tool names in _meta.ui.resourceUri. The host fetches the page
+// with resources/read, then keeps it under that address: on 28 December 2026 Claude
+// went on showing a page two deploys old, even after it had read the new tool list.
+// So the address holds a stamp of the page's own bytes. When a page changes, so does
+// its address, and nobody has to remember to do it.
+const address = (page: string, html: string) => `ui://slate/${page}-${createHash("sha256").update(html).digest("hex").slice(0, 8)}.html`;
+
+export const PROGRESS_URI = address("progress", progressHtml);
+export const SLO_CARD_URI = address("slo-card", sloCardHtml);
+export const PRACTICE_URI = address("practice", practiceHtml);
+export const MOCK_PAPER_URI = address("mock-paper", mockPaperHtml);
+export const LIVE_PAPER_URI = address("live-paper", livePaperHtml);
+export const VISUAL_URI = address("visual", visualHtml);
 
 // Every widget page is the same static file for everyone: it holds no
 // data at all. Data reaches it only through tool results, and every tool call
@@ -44,10 +50,10 @@ const WIDGETS: Widget[] = [
     html: sloCardHtml,
   },
   {
-    name: "SLO card (earlier address)",
-    description: "The same page as the SLO card, for apps that still hold its earlier address.",
-    uri: OLD_SLO_CARD_URI,
-    html: sloCardHtml,
+    name: "Visual",
+    description: "For seeing an idea and moving it: a graph, diagram, sum or flowchart the assistant wrote for this chat.",
+    uri: VISUAL_URI,
+    html: visualHtml,
   },
   {
     name: "Practice card",
@@ -56,8 +62,14 @@ const WIDGETS: Widget[] = [
     html: practiceHtml,
   },
   {
-    name: "Mock paper",
-    description: "For sitting a timed paper: its sections, a countdown, and at the end the score with the weak SLOs.",
+    name: "Test",
+    description: "For sitting a short test or one part of a specimen exam that the assistant has just written: a countdown, then the marks and the reason for each answer.",
+    uri: LIVE_PAPER_URI,
+    html: livePaperHtml,
+  },
+  {
+    name: "Specimen exam",
+    description: "For sitting a timed paper: what the board asks most, its sections, a countdown, and at the end the score, the weak SLOs and which questions were the board's.",
     uri: MOCK_PAPER_URI,
     html: mockPaperHtml,
   },
@@ -81,4 +93,18 @@ export function registerWidgetResources(server: McpServer): void {
       }),
     );
   }
+
+  // Apps keep a connector's old tool list, even after reconnecting, and go on asking
+  // for a page by its old address. So any address a page has had gets the page of today.
+  server.registerResource(
+    "Earlier card address",
+    new ResourceTemplate("ui://slate/{page}", { list: undefined }),
+    { description: "The current page of a card, for apps that still hold an earlier address of it.", mimeType: RESOURCE_MIME_TYPE },
+    async (uri) => {
+      const page = /^ui:\/\/slate\/([a-z-]+)-(?:v[1-9]\d*|[0-9a-f]{8})\.html$/.exec(uri.href)?.[1];
+      const widget = WIDGETS.find((w) => w.uri.replace(/-[0-9a-f]{8}\.html$/, "") === `ui://slate/${page}`);
+      if (!widget) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: RESOURCE_MIME_TYPE, text: widget.html, _meta: WIDGET_META }] };
+    },
+  );
 }
