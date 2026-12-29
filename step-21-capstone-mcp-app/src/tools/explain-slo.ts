@@ -2,12 +2,13 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
-import { answerRule, findSlo, packetStatus, packetText, type PacketRow } from "../packet";
+import { answerRule, findSlo, packetStatus, packetText, wantsDrawing, type PacketRow } from "../packet";
 import { filterInputs, LEVELS } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
 import { SLO_CARD_URI } from "../ui/widgets";
 import { UNTRUSTED_META_KEY } from "../untrusted";
+import { guideFor } from "./drawing-guide";
 import { databaseUnavailable, toolError } from "./errors";
 
 // One database read and no search or AI call: the packet was built offline from
@@ -54,6 +55,7 @@ const outputSchema = z.object({
     .nullable()
     .describe("Filled only for not_covered: the first source AKU-EB lists for this part of the syllabus."),
   practice_questions: z.array(z.string()).describe("The kinds of practice question Slate has for this SLO, with how many. Empty when it has none."),
+  opened_at: z.iso.datetime().nullable().describe("For the card: when it opened, if a drawing is on its way. Null when none is needed."),
   answer_rule: z.string(),
 });
 
@@ -100,10 +102,13 @@ export function registerExplainSlo(server: McpServer): void {
         known_errors: row.errors,
         nearest_source: status === "not_covered" ? row.nearest : null,
         practice_questions: row.questions,
+        opened_at: wantsDrawing(row) ? new Date().toISOString() : null,
         answer_rule: answerRule(row),
       };
       const text = packetText(row, marks);
-      return { content: [{ type: "text", text }], structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["passages[].text"] } };
+      // The guide comes last, so it can't push the passages out of a shortened answer.
+      const content = [{ type: "text" as const, text }, ...(wantsDrawing(row) ? [{ type: "text" as const, text: guideFor(row.text) }] : [])];
+      return { content, structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["passages[].text"] } };
     },
   );
   scopeAppTool(tool, readScope());
