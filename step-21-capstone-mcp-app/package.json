@@ -26,6 +26,7 @@
     "db:seed:local": "node --env-file-if-exists=.env.migrations scripts/seed-students.ts",
     "pass:add": "node --env-file=.env.migrations.production scripts/add-pass.ts",
     "eval:token": "node --env-file-if-exists=.env.evals scripts/eval-token.ts",
+    "check:specimen": "node scripts/check-specimen.ts",
     "check:architecture": "bash scripts/check-architecture.sh",
     "eval:marking": "node --env-file-if-exists=.env.migrations --env-file-if-exists=.env.ingest scripts/marking-eval.ts",
     "eval:intents": "node --env-file-if-exists=.env.ingest scripts/intent-eval.ts",
