@@ -9,6 +9,7 @@ import { requireDatabase, withOwner } from "./neon";
 // fetched, and each digest checked against the text.
 
 const URI = "skill://akueb-examiner/SKILL.md";
+const DRAWING = "skill://concept-drawings/SKILL.md";
 const FOLDER = "skill://akueb-examiner/references/hssc-made-up-skill/";
 const remove = () => withOwner((c) => c.query("DELETE FROM subjects WHERE slug = 'made-up-skill'"));
 const read = async (uri: string) => rpc("resources/read", { uri }, uri);
@@ -30,7 +31,7 @@ describe("the examiner skill", () => {
     expect((await rpc("server/discover", {})).result.capabilities.extensions["io.modelcontextprotocol/skills"]).toBeDefined();
     const { result } = await rpc("skills/list", {});
     expect(result.cacheScope).toBe("private");
-    expect(result.skills.map((s: { uri: string }) => s.uri)).toEqual([URI]);
+    expect(result.skills.map((s: { uri: string }) => s.uri)).toEqual([URI, DRAWING]);
     const files = result.skills[0].resources.map((r: { uri: string }) => r.uri);
     expect(files).toEqual(expect.arrayContaining([URI, ...["marking-rules", "traps", "command-words", "slo-code-map"].map((f) => `${FOLDER}${f}.md`)]));
   });
@@ -44,6 +45,20 @@ describe("the examiner skill", () => {
     }
     const rules = (await read(`${FOLDER}marking-rules.md`)).result.contents[0].text;
     for (const r of chemistry.marking.rules) expect(rules).toContain(r.text);
+  });
+
+  it("serves the drawing skill exactly as listed, with its licence, and names only tools that exist", async () => {
+    const { skill } = (await rpc("skills/get", { uri: DRAWING })).result;
+    expect(skill.resources.map((r: { uri: string }) => r.uri)).toEqual(expect.arrayContaining([DRAWING, "skill://concept-drawings/LICENSE.md"]));
+    for (const file of skill.resources as { uri: string; digest: string }[]) {
+      const { text } = (await read(file.uri)).result.contents[0];
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      expect(`sha256:${Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("")}`, file.uri).toBe(file.digest);
+    }
+    const text: string = (await read(DRAWING)).result.contents[0].text;
+    const tools = ((await rpc("tools/list", {})).result.tools as { name: string }[]).map((t) => t.name);
+    for (const [, n] of text.matchAll(/`((?:draw|drawing)_[a-z]+)`/g)) expect(tools).toContain(n);
+    expect((await read("skill://concept-drawings/missing.md")).error).toBeDefined();
   });
 
   it("refuses another skill or a file it doesn't have", async () => {

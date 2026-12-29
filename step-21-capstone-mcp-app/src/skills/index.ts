@@ -2,11 +2,14 @@ import { SkillsExtension, skillEntry, type Skill, type SkillReadResult, type Ski
 import { forTenant } from "../db/tenant";
 import { getTenant } from "../tenant";
 import examiner from "./akueb-examiner/SKILL.md?raw";
+import drawingLicence from "./concept-drawings/LICENSE.md?raw";
+import drawing from "./concept-drawings/SKILL.md?raw";
 import { referenceFiles, type SubjectNotes } from "./references";
 
 // Skills over MCP (the extension io.modelcontextprotocol/skills), as step 10
-// built it. One skill, the examiner's marking procedure, which names no subject.
-// Its reference files are written on each request from the subjects in Neon that
+// built it. Two skills. The drawing skill is plain text, the same for everyone; the
+// tool drawing_guide returns it too, for apps that don't show skills. The other is
+// the examiner's marking procedure, which names no subject. Its reference files are written on each request from the subjects in Neon that
 // have marking rules. They are the same for everyone and hold no one's records.
 //
 // A client with no skill support loses nothing it needs: the server instructions
@@ -34,18 +37,25 @@ async function files(): Promise<Record<string, string>> {
   return Object.assign({ "SKILL.md": examiner }, ...rows.map(referenceFiles));
 }
 
+const DRAWING = "concept-drawings";
+const DRAWING_URI = `skill://${DRAWING}/SKILL.md`;
+const drawingFiles: Record<string, string> = { "SKILL.md": drawing, "LICENSE.md": drawingLicence };
+const drawingEntry = (): Promise<Skill> => skillEntry(DRAWING, drawingFiles);
+
 const entry = async (): Promise<Skill> => skillEntry(NAME, await files());
 
 const source: SkillSource = {
   async list() {
-    return { skills: [await entry()] };
+    return { skills: await Promise.all([entry(), drawingEntry()]) };
   },
   // An unknown address answers undefined, which the SDK turns into -32602.
   async get(uri) {
-    return uri === URI ? entry() : undefined;
+    return uri === URI ? entry() : uri === DRAWING_URI ? drawingEntry() : undefined;
   },
   // The exact text the digest in the listing was worked out from.
   async read(uri): Promise<SkillReadResult | undefined> {
+    const drawingName = uri.startsWith(`skill://${DRAWING}/`) ? uri.slice(`skill://${DRAWING}/`.length) : null;
+    if (drawingName !== null) return Object.hasOwn(drawingFiles, drawingName) ? { text: drawingFiles[drawingName]!, mimeType: "text/markdown" } : undefined;
     const prefix = URI.slice(0, -"SKILL.md".length);
     if (!uri.startsWith(prefix)) return undefined;
     const all = await files();
