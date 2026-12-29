@@ -17,7 +17,7 @@ if (!targetFile) throw new Error("Name the target's file, such as .env.migration
 const TABLES = [
   "levels", "subjects", "topics", "subtopics", "slos", "slo_code_map", "pacing", "slo_structures",
   "sources", "source_grades", "passages", "slo_sources", "slo_source_passages", "book_flags",
-  "questions", "question_options", "question_parts", "mark_groups", "mark_points", "mark_point_citations",
+  "exam_ideas", "exam_idea_papers", "exam_idea_slos", "questions", "question_options", "question_parts", "mark_groups", "mark_points", "mark_point_citations",
   "paper_blueprints", "blueprint_sections", "blueprint_section_topics",
   // Last: a change to the map drops the packet built from it.
   "slo_packets",
@@ -64,6 +64,8 @@ try {
   }
   // Other subjects, such as the tests' made-up one, go with everything under them.
   await to.client.query("DELETE FROM subjects WHERE slug <> $1", [subject]);
+  // The board's own questions stay on the test copy (0013_specimen.sql).
+  await to.client.query("DELETE FROM questions WHERE origin = 'board'");
 
   // Every row that arrived must be the same as the row it came from.
   for (const table of TABLES) {
@@ -74,7 +76,7 @@ try {
     console.log(`${table}: ${target.length}`);
   }
   const COUNTS = `SELECT (SELECT count(*) FROM slo_packets JOIN slos USING (slo_id) JOIN subtopics USING (subtopic_id) JOIN topics USING (topic_id) JOIN subjects s USING (subject_id) WHERE s.slug = $1) AS packets,
-    (SELECT count(*) FROM questions q JOIN slos USING (slo_id) JOIN subtopics USING (subtopic_id) JOIN topics USING (topic_id) JOIN subjects s USING (subject_id) WHERE s.slug = $1 AND q.status = 'approved') AS approved,
+    (SELECT count(*) FROM questions q JOIN slos USING (slo_id) JOIN subtopics USING (subtopic_id) JOIN topics USING (topic_id) JOIN subjects s USING (subject_id) WHERE s.slug = $1 AND q.status = 'approved' AND q.origin = 'slate') AS approved,
     (SELECT count(*) FROM passages JOIN sources USING (source_id) JOIN subjects s USING (subject_id) WHERE s.slug = $1) AS passages`;
   const [a, b] = [(await from.client.query(COUNTS, [subject])).rows[0], (await to.client.query(COUNTS, [subject])).rows[0]];
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`The counts differ: ${JSON.stringify(a)} and ${JSON.stringify(b)}.`);

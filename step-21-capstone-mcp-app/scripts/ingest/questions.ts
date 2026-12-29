@@ -4,12 +4,12 @@ import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type pg from "pg";
-import { loadSubject, QuestionsFile, readJson, type Written } from "./config.ts";
+import { loadSubject, QuestionsFile, readJson, TrendsFile, type Written } from "./config.ts";
 
-type Listed = { id: number; slo: string; type: string; marks: number; status: string; stem: string; answer: string };
+type Listed = { id: number; source: string; slo: string; type: string; marks: number; status: string; stem: string; answer: string };
 
 // Prints every question with its answer, and records your decisions. Approve one
-// only if its answer is right and its wording is our own, never the board's.
+// only if its answer is right and it says truthfully whose question it is.
 export async function reviewQuestions(
   db: pg.Client,
   s: { level: string; subject: string; grade: number },
@@ -18,7 +18,7 @@ export async function reviewQuestions(
   const list = async () =>
     (
       await db.query<Listed>(
-        `SELECT q.question_id AS id, o.code AS slo, q.type, q.marks, q.status, q.stem,
+        `SELECT q.question_id AS id, CASE q.origin WHEN 'board' THEN 'AKU-EB ' || q.paper_year || ', Paper ' || q.paper_no || ', question ' || q.paper_question ELSE 'Slate''s own' END AS source, o.code AS slo, q.type, q.marks, q.status, q.stem,
                 coalesce((SELECT string_agg(p.label || CASE WHEN p.is_key THEN '* ' ELSE '  ' END || p.text, E'\\n     ' ORDER BY p.label) FROM question_options p WHERE p.question_id = q.question_id),
                          (SELECT string_agg('- [' || concat_ws(', ', 'part ' || m.part, m.marks || ' mark(s)', nullif(m.kind, 'point'), 'any ' || g.any_n || ' of ' || m.group_name) || '] ' || m.text
                              || CASE WHEN m.accept <> '{}' THEN E'\\n         accept: ' || array_to_string(m.accept, '; ') ELSE '' END
@@ -42,7 +42,7 @@ export async function reviewQuestions(
     }
   }
   const rows = await list();
-  return `${rows.map((q) => `#${q.id} [${q.status}] SLO ${q.slo}, ${q.type.toUpperCase()}, ${q.marks} mark(s): ${q.stem}\n     ${q.answer}`).join("\n")}\n${rows.filter((q) => q.status === "approved").length} of ${rows.length} approved.`;
+  return `${rows.map((q) => `#${q.id} [${q.status}] ${q.source}, SLO ${q.slo}, ${q.type.toUpperCase()}, ${q.marks} mark(s): ${q.stem}\n     ${q.answer}`).join("\n")}\n${rows.filter((q) => q.status === "approved").length} of ${rows.length} approved.`;
 }
 
 // The passages each point cites. They must be approved for the question's SLO,
@@ -85,13 +85,60 @@ async function saveScheme(db: pg.Client, id: number, q: Written, cited: number[]
   }
 }
 
-export async function loadQuestions(db: pg.Client, root: string, level: string, subject: string, grade: number): Promise<string> {
+// Which ideas the board has asked, in which papers. Matched by slug, so a question
+// keeps its idea when the file is loaded again.
+export async function loadTrends(db: pg.Client, root: string, level: string, subject: string, grade: number): Promise<string> {
   const { dir } = await loadSubject(root, level, subject, grade);
-  const folder = join(dir, "questions");
-  const files = (await readdir(folder).catch(() => [])).filter((f) => f.endsWith(".json")).sort();
-  let loaded = 0;
+  const ideas = (await readJson(join(dir, `trends-${grade}.json`), TrendsFile)).ideas.filter((i) => i.slos.length > 0);
+  const { rows } = await db.query<{ topic_id: number; number: number }>(
+    "SELECT t.topic_id, t.number FROM topics t JOIN subjects su USING (subject_id) WHERE su.level_code = $1 AND su.slug = $2 AND t.grade = $3",
+    [level, subject, grade],
+  );
+  const topics = new Map(rows.map((r) => [r.number, r.topic_id]));
   await db.query("BEGIN");
   try {
+    const kept: number[] = [];
+    for (const i of ideas) {
+      const topic = topics.get(i.topic);
+      if (!topic) throw new Error(`${i.idea}: no topic ${i.topic}. Run --step syllabus first.`);
+      const { rows: saved } = await db.query<{ id: number }>(
+        `INSERT INTO exam_ideas (topic_id, slug, title, trap) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (topic_id, slug) DO UPDATE SET title = excluded.title, trap = excluded.trap RETURNING idea_id AS id`,
+        [topic, i.idea, i.title, i.trap],
+      );
+      kept.push(saved[0]!.id);
+      await db.query("DELETE FROM exam_idea_papers WHERE idea_id = $1", [saved[0]!.id]);
+      await db.query("INSERT INTO exam_idea_papers (idea_id, year, paper, question) SELECT $1, r.year, r.paper, r.question FROM json_to_recordset($2) AS r(year smallint, paper smallint, question text)", [saved[0]!.id, JSON.stringify(i.asked)]);
+      await db.query("DELETE FROM exam_idea_slos WHERE idea_id = $1", [saved[0]!.id]);
+      // An idea can reach into another topic: burning is in hydrocarbons and in the atmosphere.
+      const { rowCount } = await db.query(
+        "INSERT INTO exam_idea_slos (idea_id, slo_id) SELECT $1, o.slo_id FROM slos o JOIN subtopics st USING (subtopic_id) WHERE st.topic_id = ANY ($2::int[]) AND o.code = ANY ($3::text[])",
+        [saved[0]!.id, [...topics.values()], i.slos],
+      );
+      if (rowCount !== new Set(i.slos).size) throw new Error(`${i.idea}: an SLO in ${i.slos.join(", ")} is not in the syllabus.`);
+    }
+    await db.query("DELETE FROM exam_ideas WHERE topic_id = ANY ($1::int[]) AND idea_id <> ALL ($2::int[])", [[...topics.values()], kept]);
+    await db.query("COMMIT");
+  } catch (err) {
+    await db.query("ROLLBACK").catch(() => {});
+    throw err;
+  }
+  return `${ideas.length} ideas loaded.`;
+}
+
+// boardOk: on what basis the board's own questions may be shown from this
+// database, and who says so. Without it they are left out, and stay out of a
+// live server.
+export async function loadQuestions(db: pg.Client, root: string, level: string, subject: string, grade: number, { only, boardOk }: { only?: string | undefined; boardOk?: { basis: string; by: string } | undefined } = {}): Promise<string> {
+  const { dir } = await loadSubject(root, level, subject, grade);
+  const folder = join(dir, "questions");
+  const files = (await readdir(folder).catch(() => [])).filter((f) => f.endsWith(".json") && (!only || f === only)).sort();
+  if (only && files.length === 0) throw new Error(`No ${only} in ${folder}.`);
+  let loaded = 0;
+  let left = 0;
+  await db.query("BEGIN");
+  try {
+    if (boardOk) await db.query("INSERT INTO board_permission (basis, added_by) VALUES ($1, $2) ON CONFLICT (only_row) DO UPDATE SET basis = excluded.basis, added_by = excluded.added_by, added_at = now()", [boardOk.basis, boardOk.by]);
     for (const file of files) {
       for (const q of (await readJson(join(folder, file), QuestionsFile)).questions) {
         const slo = (
@@ -102,12 +149,24 @@ export async function loadQuestions(db: pg.Client, root: string, level: string, 
           )
         ).rows[0];
         if (!slo) continue; // another grade's SLO
+        if (q.board && !boardOk) {
+          left++;
+          continue;
+        }
         const marks = q.type === "mcq" ? 1 : q.marks;
         const found = (await db.query<{ id: number }>("SELECT question_id AS id FROM questions WHERE slo_id = $1 AND stem = $2", [slo.id, q.stem])).rows[0];
         const id =
           found?.id ??
           (await db.query<{ id: number }>("INSERT INTO questions (slo_id, type, marks, stem) VALUES ($1, $2, $3, $4) RETURNING question_id AS id", [slo.id, q.type, marks, q.stem])).rows[0]!.id;
         loaded++;
+        const idea = q.idea
+          ? (await db.query<{ id: number }>("SELECT i.idea_id AS id FROM exam_ideas i JOIN subtopics st USING (topic_id) JOIN slos o USING (subtopic_id) WHERE o.slo_id = $1 AND i.slug = $2", [slo.id, q.idea])).rows[0]?.id
+          : null;
+        if (idea === undefined) throw new Error(`SLO ${q.slo}: no idea ${q.idea}. Run --step trends first.`);
+        await db.query(
+          "UPDATE questions SET origin = $2, idea_id = $3, paper_year = $4, paper_no = $5, paper_question = $6, also_in = $7, modelled_on = $8 WHERE question_id = $1",
+          [id, q.board ? "board" : "slate", idea, q.board?.year ?? null, q.board?.paper ?? null, q.board?.question ?? null, q.board?.also ?? [], q.modelled_on ?? []],
+        );
         // Rewriting a question's scheme sends it back for approval, so one that
         // hasn't changed, and still cites the same passages, is left alone.
         const cited = q.type === "mcq" ? [] : await citations(db, slo.id, q);
@@ -129,5 +188,5 @@ export async function loadQuestions(db: pg.Client, root: string, level: string, 
     await db.query("ROLLBACK").catch(() => {});
     throw err;
   }
-  return `${loaded} questions loaded from ${files.length} file(s).`;
+  return `${loaded} questions loaded from ${files.length} file(s).${left ? ` ${left} of AKU-EB's own were left out. On a private test copy, add --board-ok "<on what basis>" --by <your name>.` : ""}`;
 }

@@ -8,7 +8,10 @@
 //                     so you can correct the pages by hand
 //   passages          splits your corrected pages by the book's headings, embeds
 //                     them and saves them
-//   questions         loads our practice questions from content/.../questions/*.json
+//   trends            loads which ideas the board has asked, from trends-<grade>.json
+//   questions         loads the questions in content/.../questions/*.json. AKU-EB's own
+//                     are left out unless you say --board-ok "<on what basis>" --by <your name>.
+//                     --only <file.json> loads one file and leaves the others' questions alone
 //   structures        loads the molecules the SLO cards draw, from structures-<grade>.json
 //   approve-questions lists the questions with their answers; --approve <id> or --reject <id>, or --approve all, with --by <your name>
 //   codemap           proposes old-syllabus code -> new code matches
@@ -28,7 +31,7 @@ import { PDFDocument } from "pdf-lib";
 import { embedTexts, ensureBucket, ocrPage, uploadPdf, BUCKET } from "./cloud.ts";
 import { loadSubject, OldSloFile, readJson } from "./config.ts";
 import { savePassages } from "./passages.ts";
-import { loadQuestions, reviewQuestions } from "./questions.ts";
+import { loadQuestions, loadTrends, reviewQuestions } from "./questions.ts";
 import { loadStructures } from "./structures.ts";
 import { loadSyllabus } from "./syllabus.ts";
 import { cleanPage, nameChapters, repeatedEdges, splitIntoPassages } from "./text.ts";
@@ -46,11 +49,13 @@ const { values: args } = parseArgs({
     approve: { type: "string", multiple: true },
     reject: { type: "string", multiple: true },
     by: { type: "string" },
+    "board-ok": { type: "string" },
+    only: { type: "string" },
     "keep-approvals": { type: "boolean", default: false },
   },
 });
 
-const STEPS = ["syllabus", "ocr", "passages", "questions", "approve-questions", "structures", "codemap", "approve-codemap"];
+const STEPS = ["syllabus", "ocr", "passages", "trends", "questions", "approve-questions", "structures", "codemap", "approve-codemap"];
 const level = args.level ?? "";
 const subject = args.subject ?? "";
 const grade = Number(args.grade);
@@ -213,7 +218,12 @@ try {
   if (step === "syllabus") console.log(await loadSyllabus(db, root, level, subject, grade));
   else if (step === "ocr") await ocr();
   else if (step === "passages") await passages();
-  else if (step === "questions") console.log(await loadQuestions(db, root, level, subject, grade));
+  else if (step === "trends") console.log(await loadTrends(db, root, level, subject, grade));
+  else if (step === "questions") {
+    const basis = args["board-ok"];
+    if (basis && !args.by) throw new Error("Say who is deciding: --by <your name>.");
+    console.log(await loadQuestions(db, root, level, subject, grade, { only: args.only, boardOk: basis && args.by ? { basis, by: args.by } : undefined }));
+  }
   else if (step === "structures") console.log(await loadStructures(db, root, level, subject, grade));
   else if (step === "approve-questions") console.log(await reviewQuestions(db, { level, subject, grade }, { approve: args.approve ?? [], reject: args.reject ?? [], by: args.by }));
   else if (step === "codemap") await codemap();

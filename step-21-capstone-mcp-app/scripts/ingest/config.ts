@@ -131,8 +131,24 @@ const MarkPoint = z.strictObject({
   // The approved passage that says it, by book and its page range.
   cite: z.array(z.strictObject({ source: slug, pages: z.string().regex(/^\d+-\d+$/) })).default([]),
 });
+// A past-paper question, as year-paper-question: 2024-1-13 or 2025-2-6a.
+const PaperRef = z.string().regex(/^20\d\d-[12]-\d{1,2}[a-z]?$/);
+// Whose question it is. All optional and with no defaults, so a file written
+// before specimen exams keeps its hash, and its approvals.
+const origin = {
+  // What it tests: a slug in trends-<grade>.json.
+  idea: slug.optional(),
+  // One of the board's own, word for word, and any later paper that set it again.
+  board: z.strictObject({ year: z.number().int().min(2000).max(2100), paper: count, question: z.string().regex(/^\d{1,2}[a-z]?$/), also: z.array(PaperRef).optional() }).optional(),
+  // Ours, built on these board questions, from two years or more.
+  modelled_on: z
+    .array(PaperRef)
+    .refine((refs) => new Set(refs.map((r) => r.slice(0, 4))).size >= 2, "Name board questions from at least two years.")
+    .optional(),
+};
 const Written = z
   .strictObject({
+    ...origin,
     slo: sloCode,
     type: z.enum(["crq", "erq"]),
     stem: z.string().min(1),
@@ -166,6 +182,7 @@ export const QuestionsFile = z.strictObject({
   questions: z.array(
     z.discriminatedUnion("type", [
       z.strictObject({
+        ...origin,
         slo: sloCode,
         type: z.literal("mcq"),
         stem: z.string().min(1),
@@ -174,6 +191,21 @@ export const QuestionsFile = z.strictObject({
       }),
       Written,
     ]),
+  ),
+});
+
+// content/<level>/<subject>/trends-<grade>.json: which ideas the board has asked,
+// and in which papers. Our own words, with none of the papers' text, so it is public.
+const Printed = z.strictObject({ paper: count, question: z.string().min(1) });
+export const TrendsFile = z.strictObject({
+  written_by: z.string(),
+  note: z.string(),
+  papers: z.array(z.number().int()).min(1),
+  // Pairs of questions with nearly the same words.
+  verbatim: z.array(z.tuple([PaperRef, PaperRef])),
+  // No SLO means it is outside the syllabus now: kept as a record, never loaded.
+  ideas: z.array(
+    z.strictObject({ idea: slug, topic: count, slos: z.array(sloCode), title: z.string().min(1), trap: z.string().min(1).nullable(), asked: z.array(Printed.extend({ year: z.number().int().min(2000).max(2100) })), model_2027: z.array(Printed) }),
   ),
 });
 
