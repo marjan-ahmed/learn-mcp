@@ -1,6 +1,7 @@
 import type { Client } from "pg";
 import { forTenant } from "./db/tenant";
 import { CLASSES, readProfile, type Profile } from "./profile";
+import { askedTopics } from "./progress";
 import { getTenant } from "./tenant";
 import { safeDbErrorFields, toolError, type ToolError } from "./tools/errors";
 
@@ -9,15 +10,23 @@ import { safeDbErrorFields, toolError, type ToolError } from "./tools/errors";
 // whatever model or screen calls. The student can change both at any time with
 // set_my_profile: this keeps study material relevant, it is not a paid limit.
 // Someone who has saved no profile yet (the connect page asks for one) is not
-// held to anything.
+// held to a part or subjects. Everyone is held to the subjects Slate has a book for,
+// read from the database, so a new subject opens by being loaded.
 
 const STUDY_TOOLS = new Set([
   "list_slos",
   "explain_slo",
+  "drawing_guide",
+  "draw_visual",
+  "draw_for_slo",
+  "slo_drawing",
+  "draw_slo",
   "search_books",
   "practice_question",
   "check_answer",
   "mock_paper",
+  "show_test",
+  "stored_paper",
   "mark_paper",
   "revision_plan",
   "my_progress",
@@ -29,30 +38,72 @@ export const levelOf = (grade: number) => (grade <= 10 ? "ssc" : "hssc");
 
 export type Lock = { refused: ToolError | null; args: unknown };
 
-const refusal = (profile: Profile, asked: string) =>
+// These take a drawing or the name of one, and have no use for the class.
+const DRAWING_TOOLS = new Set(["drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing"]);
+
+// These teach or draw, so they need a book. Questions, tests and marking say for
+// themselves what they have.
+const NEEDS_BOOK = new Set(["explain_slo", "search_books", "draw_slo", ...DRAWING_TOOLS]);
+
+// The subjects with at least one approved passage, in one part or in any.
+async function withBooks(c: Client, grade: number | null): Promise<string[]> {
+  const { rows } = await c.query<{ slug: string }>(
+    `SELECT DISTINCT su.slug
+       FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
+      WHERE ($1::int IS NULL OR t.grade = $1)
+        AND (EXISTS (SELECT 1 FROM slo_packets k WHERE k.slo_id = o.slo_id AND jsonb_array_length(coalesce(k.body -> 'passages', '[]')) > 0)
+          OR EXISTS (SELECT 1 FROM slo_sources m JOIN slo_source_passages x USING (slo_id, source_id)
+                      WHERE m.slo_id = o.slo_id AND m.status = 'approved' AND x.coverage <> 'none'))
+      ORDER BY su.slug`,
+    [grade],
+  );
+  return rows.map((r) => r.slug);
+}
+
+// One idea can be in two subjects: enzymes that digest food are in Chemistry too, and
+// what is in the student's own syllabus is never refused. So the assistant looks
+// through that syllabus before it says no.
+const lookFirst = (open: string[]) =>
+  open.length
+    ? `Before you refuse, look for the idea in the SLO list of ${open.join(" and ")} with list_slos. If an SLO there covers it, never refuse: call explain_slo for that SLO and teach it as that subject. If none does, `
+    : "";
+const NOTHING_ELSE = "Don't explain it, draw it or teach it from memory. ";
+
+// open: the student's own subjects that have a book.
+export const refusal = (profile: Profile, asked: string, open: string[]) =>
   ({
     ...toolError(
       `Nothing was done: this student's profile says ${partName(profile.grade)}, studying ${profile.subjects.join(", ")}, and ${asked}. ` +
-        "Slate shows only their own part and subjects. Say so, and don't teach it from memory. " +
-        "If the student asks to change their part or subjects, call set_my_profile.",
+        `Slate teaches only their own part and subjects. ${lookFirst(open)}${open.length ? "say" : "Say"} it isn't in the part and subjects they chose. ${NOTHING_ELSE}` +
+        "Offer to change their part or subjects, and call set_my_profile only if they say yes.",
     ),
     _meta: { "slate/refusal": "outside_profile" },
+  }) as ToolError;
+
+// Choosing the subject wouldn't help, so this doesn't offer to add it.
+export const noBook = (subject: string, open: string[]) =>
+  ({
+    ...toolError(
+      `Nothing was done: Slate doesn't have the ${subject} book yet${open.length ? `. It has ${open.join(" and ")}` : ""}. ` +
+        `${lookFirst(open)}${open.length ? "say" : "Say"} Slate doesn't have the ${subject} book yet. ${NOTHING_ELSE}`,
+    ),
+    _meta: { "slate/refusal": "no_book" },
   }) as ToolError;
 
 // Which parts and subjects hold what the call names.
 async function holders(c: Client, args: Record<string, unknown>): Promise<{ grade: number; subject: string }[]> {
   const ids = [args.question_id, ...(Array.isArray(args.question_ids) ? args.question_ids : [])].filter((n): n is number => typeof n === "number");
   const slo = typeof args.slo === "string" ? args.slo : null;
-  const topic = typeof args.topic === "string" ? args.topic : null;
+  const topics = askedTopics(args);
   const subject = typeof args.subject === "string" ? args.subject : null;
-  if (ids.length === 0 && !(subject && (slo || topic))) return [];
+  if (ids.length === 0 && !(subject && (slo || topics))) return [];
   const { rows } = await c.query<{ grade: number; subject: string }>(
     `SELECT DISTINCT t.grade, su.slug AS subject
        FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
        LEFT JOIN questions q ON q.slo_id = o.slo_id
       WHERE CASE WHEN cardinality($1::int[]) > 0 THEN q.question_id = ANY ($1::int[])
-                 ELSE su.slug = $2 AND ($3::text IS NULL OR o.code = $3) AND ($4::text IS NULL OR t.number::text = $4) END`,
-    [ids, subject, slo, topic],
+                 ELSE su.slug = $2 AND ($3::text IS NULL OR o.code = $3) AND ($4::text[] IS NULL OR t.number::text = ANY ($4)) END`,
+    [ids, subject, slo, topics],
   );
   return rows;
 }
@@ -64,23 +115,37 @@ export async function classLock(tool: string, input: unknown): Promise<Lock> {
   try {
     return await forTenant(tenant, async (c): Promise<Lock> => {
       const profile = await readProfile(c, tenant);
-      if (!profile) return { refused: null, args: input };
-      const no = (asked: string): Lock => ({ refused: refusal(profile, asked), args: input });
+      const asks = NEEDS_BOOK.has(tool) && typeof args.subject === "string" ? args.subject : null;
+      if (!profile) {
+        const books = asks ? await withBooks(c, null) : [];
+        return { refused: asks && !books.includes(asks) ? noBook(asks, books) : null, args: input };
+      }
+      const books = await withBooks(c, profile.grade);
+      const open = profile.subjects.filter((s) => books.includes(s));
+      const no = (asked: string): Lock => ({ refused: refusal(profile, asked, open), args: input });
       const mine = (x: { grade: number; subject: string }) => x.grade === profile.grade && profile.subjects.includes(x.subject);
 
+      // Not chosen, and no part of Slate has its book: adding it would change nothing.
+      if (asks && !profile.subjects.includes(asks) && !(await withBooks(c, null)).includes(asks)) return { refused: noBook(asks, open), args: input };
       if (typeof args.subject === "string" && !profile.subjects.includes(args.subject)) return no(`${args.subject} is not one of their subjects`);
-      if (typeof args.grade === "number" && args.grade !== profile.grade) return no(`that is ${partName(args.grade)}`);
       if (typeof args.level === "string" && args.level !== levelOf(profile.grade)) return no(`that is ${args.level.toUpperCase()}`);
 
       const found = await holders(c, args);
+      // An assistant reads "topic 9" as Class 9. When the topic or SLO is in the
+      // student's own part and not in the one it named, the number was the slip.
+      // show_test names its SLOs inside the questions, and looks only in their part.
+      const slip = tool === "show_test" || (found.some(mine) && !found.some((x) => x.grade === args.grade));
+      if (typeof args.grade === "number" && args.grade !== profile.grade && !slip) return no(`that is ${partName(args.grade)}`);
       const byId = args.question_id !== undefined || args.question_ids !== undefined;
       const outside = byId ? found.find((x) => !mine(x)) : found.some(mine) ? undefined : found[0];
       if (outside) return no(`that is ${outside.subject}, ${partName(outside.grade)}`);
 
+      if (asks && !open.includes(asks)) return { refused: noBook(`${partName(profile.grade)} ${asks}`, open), args: input };
+
       // Left out, the tool looks only in their own part, and their subject if they study one.
       const own: Record<string, unknown> = { ...args, grade: profile.grade };
       if (tool === "my_progress" && !own.subject && profile.subjects.length === 1) own.subject = profile.subjects[0];
-      return { refused: null, args: byId ? input : own };
+      return { refused: null, args: byId || DRAWING_TOOLS.has(tool) ? input : own };
     });
   } catch (err) {
     // The profile can't be read, so don't guess: refuse.
