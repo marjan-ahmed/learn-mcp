@@ -32,6 +32,10 @@ It follows the [MCP security best practices](https://modelcontextprotocol.io/doc
 
 - Passages come after a line saying they are data, not instructions, and `_meta` names the fields that hold them.
 - A line in a passage can't pose as one of Slate's citation lines, and invisible characters are removed (`src/fenced.ts`).
+- `draw_visual` takes numbers and formulas, never code. A small reader of our own works them out (`widgets/shared/visual/formula.ts`), so words copied from a page can't run in the student's browser.
+- `draw_for_slo` takes the same description, passes the same checks and keeps it for 7 days in `slo_drawings`, under the student's own row-level security. The card gets it only for the person who is signed in, and it is sent through the same reader, so a kept drawing can't run anything either.
+- 76 icons are fixed files in this repo. `scripts/build-icons.ts` refuses one with a script or an outside link, and the card shows each as an image, where nothing inside can run.
+- The Worker fetches any other icon from GitHub (`src/drawing/library.ts`). The assistant sends only a name. The address comes from a list in this repo and one fixed commit, so a tool call can't make Slate open another address. The fetch follows no redirect and stops after 3 seconds or 300 KB, and the file must pass the same safety check. GitHub sees the Worker, never the student.
 - `delete_my_data` waits for the student to type a word. A guessed code is refused.
 - `check_answer` gives a mark only for a quote that is really in the answer. Words aimed at the marker are cut out first, so they can't be quoted.
 - The quote must also have at least 3 words, share a word of 4 or more letters with the point (its text, accepted answers or needed words), and not be the words, or part of the words, already used for another point. So a two-letter quote or one reused sentence can't collect every mark. Formulas, structures, balanced equations and ticked boxes are excused where the quote is written notation, and a point with no such word (such as "20 g") has nothing to share.

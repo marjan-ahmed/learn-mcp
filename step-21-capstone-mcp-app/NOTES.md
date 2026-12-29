@@ -96,7 +96,7 @@ Neon holds two kinds of table:
 
 The parts are one Worker, D1, Neon through Hyperdrive, and Workers AI for search. Rate limits and pending confirmations are Neon tables. There is no KV, Durable Object, Queue or Workflow. Step 20's rate limits and usage counters lived in Durable Objects. Here they become one Neon counter table, because every tool call already opens a Neon transaction.
 
-**What the server can and can't promise.** The server never returns an answer without an approved source. It can't stop a chatbot from adding something of its own. So every content result repeats a short rule ("use only these points; if the status is `not_covered`, say so"), the skill repeats it, and the evaluation set measures how often each client obeys.
+**What the server can and can't promise.** The server never returns an answer without an approved source. Since 29 December 2026 it lets the assistant explain and draw an idea that has none, or that is outside the student's subjects, if it starts with "Not from your book". Tests, practice, marking and paid chapters are never from memory. It can't stop a chatbot from adding something of its own. So every content result repeats a short rule ("use only these points; if the status is `not_covered`, say so"), the skill repeats it, and the evaluation set measures how often each client obeys.
 
 ## 4. Accounts and isolation
 
@@ -220,10 +220,52 @@ The guide also lists *Complete Chemistry* (Gallagher and Ingram, Oxford, fourth 
 ### Content rules
 
 - The repo is public. PDFs, OCR text and book passages stay git-ignored, and SLOs are written in our own words with their code and page.
-- Questions are our own wording. We copy no past-paper or model-paper questions. The model papers set the format only.
+- Slate's own questions are our own wording: `npm run check:specimen` stops one that shares eight words in a row with a past paper. AKU-EB's own questions are kept word for word, named by paper and number, and shown only where permission is recorded (see Specimen exams below).
 - `search_books` returns the location and at most 25 words from the page.
 - Practice questions live in `content/<level>/<subject>/questions/`, which is git-ignored so the answer keys are not public. Load them with `--step questions`. The first 24 were written by Claude and no teacher has checked them. Each starts as `proposed`; `--step approve-questions` lists them with their answers and records who approved which. Only approved questions go into a mock paper, and changing a question or its answer sends it back to `proposed`. An unapproved question can still be practised, marked "not yet checked by a teacher".
 - Each source row has an on/off switch.
+
+### Tests the AI writes itself (live)
+
+A short test or a specimen exam is written new each time, by the AI in the student's chat. Slate stores none of it.
+
+1. `mock_paper` plans it: which SLOs, how many MCQs and written questions, the idea and usual mistake for each, the board's formula and the book passages. It holds no AKU-EB question.
+2. The AI writes the questions and sends them to `show_test`.
+3. `show_test` checks them (`problems` in `src/live-test.ts`) and opens the timed card, or sends back a list of mistakes to correct.
+
+- **What the check can see:** the SLO is covered, the quoted words really are in that SLO's passages, an MCQ has four different options with one key, a reason for each wrong one and its working, marks add up, and the right letter isn't given away by its place or length.
+- **What it can't see:** whether the key is right. The card says an AI wrote the questions and no teacher checked them.
+- **A specimen exam comes one topic at a time** (part 1 of 8 is topic 9), so the student isn't left waiting for 48 questions.
+- **Marks aren't saved.** `my_progress` and the weak SLOs count stored questions only.
+- **Ideas need loading once per database:** migrations 0013 and 0014, then `--step trends`. They are our own words, so they may go on the live database.
+- The stored exam below is now `stored_paper`. It is off unless `STORED_PAPERS` is `on` in `cloudflare.config.ts`.
+
+### Specimen exams from stored questions (off on the live server)
+
+`stored_paper` builds a specimen exam in the board's 2027 pattern. In each topic two of the five MCQs are AKU-EB's own, from different years, and three are Slate's. About one written question in three is AKU-EB's. No paper gives more than four MCQs. Which is which is shown only after marking.
+
+| File | Holds | In git? |
+| --- | --- | --- |
+| `content/ssc/chemistry/trends-10.json` | 66 ideas, the usual mistake in each, and which of the 2019 and 2023 to 2026 papers asked it. Our own words | Yes |
+| `questions/specimen-10.json` | Slate's 186 new questions, each naming the board questions it follows | No |
+| `questions/board-10.json` | 134 of AKU-EB's own, with our reasons and mark points | No |
+
+- **The short test.** `stored_paper` with an `slo`, or with one `topic` and `short`, sets 5 or 7 questions with a clock. `pickShort` in `src/specimen.ts` takes the SLO's own questions first, up to 3 of 5 AKU-EB's while Slate's last, then the SLOs just before it. 63 of the 153 SLOs have only one question of their own, so their tests lean on neighbours and say so. `explain_slo` tells the assistant to offer it once, after the explanation, and only when approved questions exist. The offer is a line of text the assistant follows, so try it in Claude and ChatGPT: code can't force it.
+- **The rule for real questions.** The database hides every one from the app (`board_needs_permission` in `db/neon/0013_specimen.sql`) until `board_permission` says on what basis they may be shown. The loader leaves them out unless you add `--board-ok`. Live, without AKU-EB's written permission, the whole paper is Slate's own.
+- **Counts, not predictions.** "Asked in 4 of 5" is a count of the papers we have. The 2020 to 2022 papers are missing.
+- **Checked by code, not by a teacher.** Keys of AKU-EB's MCQs were compared with its answer keys. The 2026 paper came without a key, so none of its MCQs is used.
+
+To load them, once per database (put the right env file in place of `.env.migrations.library`):
+
+```bash
+node --env-file=.env.migrations.library scripts/migrate.ts
+node --env-file=.env.migrations.library scripts/ingest/ingest.ts --level ssc --subject chemistry --grade 10 --step trends
+node --env-file=.env.migrations.library scripts/ingest/ingest.ts --level ssc --subject chemistry --grade 10 --step questions --only specimen-10.json
+# A private test copy only:
+node --env-file=.env.migrations.library scripts/ingest/ingest.ts --level ssc --subject chemistry --grade 10 --step questions --only board-10.json --board-ok "private test copy" --by Marjan
+```
+
+Then read them with `--step approve-questions` and approve with `--approve <id> --by <name>`. `--only` matters: `topic-11.json` cites older page ranges, so loading it again fails. Migrate a database before deploying the code that needs it. `content:add:production` stops when the two databases hold different questions, so add book content first.
 
 ### Topic 11 at a glance
 
@@ -288,6 +330,7 @@ Built in `db/neon/0003_content.sql` and `0004_slo_map.sql`, in third normal form
 | `audit_log` | One row per tool call. The app can add rows but not read them | Yes |
 | `attempt_points` | Marks per mark point | With marking |
 | `marking_checks` | A hash of a written answer between the two marking calls, then deleted | Yes |
+| `slo_drawings` | The drawing on an SLO card, one per person and SLO, for 7 days. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0015, 29 December 2026) |
 | `org_passes` | Paid periods: start, end, where it came from (Safepay, manual or a seat) and its reference, which works once | Yes |
 | `checkouts`, `payments`, `payment_events` | What was asked for and its price; each try at paying; each webhook event handled | Yes |
 | `seats` | A tutor's codes, and whether each was used, never by whom | Yes |
@@ -382,7 +425,7 @@ All built. Each is one HTML file in `widgets/`, about 270 KB, that loads nothing
 | --- | --- | --- |
 | SLO card | `explain_slo` | What the command word asks for, structures, the book passages with chapter and page, mistakes found in the books, and a "Practise this SLO" button. The assistant writes its explanation beside it, from the same passages |
 | Practice card | `practice_question`, `check_answer` | The question with options or an answer box, then the marks point by point |
-| Mock paper | `mock_paper` | Sections one at a time, a countdown that finishes the paper at zero, either/or choices, then the score with the SLOs under 60% |
+| Specimen exam | `mock_paper` | How the paper is mixed and what the board asks most, then sections one at a time, a countdown that finishes the paper at zero, either/or choices, then the score with the SLOs under 60%, and whose question each one was |
 | Progress view | `my_progress`, `revision_plan` | SLOs weakest first, or the week-by-week plan |
 
 - **No class view.** Slate is for individual students, so there is no class to show.
