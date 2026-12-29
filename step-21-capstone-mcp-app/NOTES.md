@@ -345,6 +345,7 @@ Built in `db/neon/0003_content.sql` and `0004_slo_map.sql`, in third normal form
 | `marking_checks` | A hash of a written answer between the two marking calls, then deleted | Yes |
 | `slo_drawings` | The drawing on an SLO card, one per person and SLO, for 7 days. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0015, 29 December 2026) |
 | `practice_states` | How an SLO went in short tests: learning, passed or weak, how many tests, and when the last one finished. Practice, never marks. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0017, 29 December 2026) |
+| `answer_records` | What a student wrote, with the question, the right answer and why, for 12 months. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0020, 30 December 2026) |
 | `org_passes` | Paid periods: start, end, where it came from (Safepay, manual or a seat) and its reference, which works once | Yes |
 | `checkouts`, `payments`, `payment_events` | What was asked for and its price; each try at paying; each webhook event handled | Yes |
 | `seats` | A tutor's codes, and whether each was used, never by whom | Yes |
@@ -362,6 +363,8 @@ Every tool that reads content takes `subject`, and `topic` or `slo` where it nee
 | `search_books` (built) | Finds up to three approved passages by meaning, with their SLO codes, in the student's own part, or says nothing was found | Yes | No |
 | `practice_question` (built) | Gives one MCQ, CRQ or ERQ the student hasn't seen, without its answer | Yes | No |
 | `check_answer` (built) | Marks an answer and saves the result | No | No |
+| `my_mistakes` (built) | Shows the student's own saved wrong answers, with the right answer and why | Yes | No |
+| `save_answers` (built) | Saves the answers from a finished test. Only the test card calls it | No | No |
 | `mock_paper` (built) | Builds a paper, or a topic test, from the subject's blueprint and approved questions. Saves nothing: each answer is marked by `check_answer` | Yes | No |
 | `mark_paper` (built) | Marks a finished paper's MCQs in one call and adds up the score. Hidden from the model: only the mock paper screen calls it | No | No |
 | `revision_plan` (built) | A week-by-week plan: weakest and worth most first, each week sized by the pacing guide. With no guide loaded it shares the SLOs out evenly and says so | Yes | No |
