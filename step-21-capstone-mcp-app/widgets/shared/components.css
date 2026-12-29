@@ -695,3 +695,12 @@
 .sr-why {
   display: block;
 }
+
+/* The questions of a test, listed while the assistant is still writing it. */
+.sr-coming {
+  margin: 12px 0 0;
+  padding-left: 1.5em;
+}
+.sr-coming li + li {
+  margin-top: 6px;
+}

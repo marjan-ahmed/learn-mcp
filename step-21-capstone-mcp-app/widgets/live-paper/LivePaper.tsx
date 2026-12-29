@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from "react";
+import { FormActions, Formula, isAnswered, Notice, Panel, QuestionFields } from "../shared/components";
+import { say } from "../shared/host";
+import { textOf } from "../shared/tool-result";
+import { plain } from "../shared/untrusted";
+import { useSlateApp } from "../shared/use-slate-app";
+
+// A test the assistant wrote for this student (show_test). The card marks the
+// MCQs itself, because nothing about these questions is stored. Written answers
+// go to the chat. Answers live only in this page.
+
+type Question = {
+  number: number;
+  type: "mcq" | "crq" | "erq";
+  marks: number;
+  slo: string;
+  slo_text: string;
+  stem: string;
+  options: { label: string; text: string; why_wrong: string | null }[];
+  parts: { part: string; marks: number; text: string }[];
+  correct: string | null;
+  working: string | null;
+  points: string[];
+  quote: string;
+};
+type Test = { kind: "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
+
+const isTest = (d: unknown): d is Test => typeof d === "object" && d !== null && Array.isArray((d as Test).questions) && typeof (d as Test).title === "string";
+
+export function LivePaper() {
+  const { app, connectError, input, writing, result, cancelled } = useSlateApp("Slate test");
+
+  if (connectError) return <Notice kind="error">{connectError.message}</Notice>;
+  if (cancelled) return <Notice kind="note">The test was cancelled.</Notice>;
+  if (!result) return <Writing args={(input ?? writing)?.arguments} all={input !== null} />;
+  // A test with a mistake in it goes back to the assistant, who sends a new card.
+  if (result.isError) return <Notice kind="note">{textOf(result).startsWith("The student has not seen") ? "Fixing a question. The test opens in a new card." : textOf(result)}</Notice>;
+  const data = result.structuredContent;
+  if (!isTest(data)) return <Notice kind="error">The test couldn't be read.</Notice>;
+  return <Sitting app={app} test={data} />;
+}
+
+// What the student sees while the questions are written, in an app that streams
+// them. Only questions that are finished, and never an option or an answer: the
+// server hasn't checked them yet.
+function Writing({ args, all }: { args: Record<string, unknown> | undefined; all: boolean }) {
+  const list = Array.isArray(args?.questions) ? (args.questions as { stem?: unknown }[]) : [];
+  const stems = (all ? list : list.slice(0, -1)).flatMap((q) => (typeof q?.stem === "string" ? [q.stem] : []));
+  return (
+    <>
+      <Notice kind="loading">{all ? "Checking your questions…" : stems.length ? `Writing question ${stems.length + 1}…` : "Writing your questions…"}</Notice>
+      {stems.length > 0 && (
+        <ol className="sr-coming">
+          {stems.map((s, i) => (
+            <li key={i}>
+              <Formula text={s} max={900} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) {
+  const [phase, setPhase] = useState<"ready" | "running" | "over">("ready");
+  const [ends, setEnds] = useState(0);
+  const [left, setLeft] = useState(test.minutes * 60);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [sent, setSent] = useState<"no" | "sent" | "copy">("no");
+
+  const mcqs = test.questions.filter((q) => q.type === "mcq");
+  const written = test.questions.filter((q) => q.type !== "mcq");
+  const tried = written.filter((q) => isAnswered(answers[q.number]));
+  const right = mcqs.filter((q) => answers[q.number] === q.correct).length;
+  const done = test.questions.filter((q) => isAnswered(answers[q.number])).length;
+  const scope = `${test.parts > 1 ? `Part ${test.part} of ${test.parts}. ` : ""}About ${test.minutes} minutes, ${test.marks} marks`;
+
+  useEffect(() => {
+    if (phase !== "running") return;
+    const tick = setInterval(() => {
+      // Read from the clock, so a sleeping tab doesn't give extra time.
+      const now = Math.max(0, Math.round((ends - Date.now()) / 1000));
+      setLeft(now);
+      if (now === 0) setPhase("over");
+    }, 500);
+    return () => clearInterval(tick);
+  }, [phase, ends]);
+
+  if (phase === "ready") {
+    return (
+      <Panel title={plain(test.title, 200)} scope={scope}>
+        <p>
+          {mcqs.length > 0 && `${mcqs.length} multiple choice`}
+          {mcqs.length > 0 && written.length > 0 && " and "}
+          {written.length > 0 && `${written.length} written`}
+          , new for you.
+        </p>
+        <Notice kind="note" inline>
+          The AI wrote these just now, the way AKU-EB builds its papers. None is from a past paper, and no teacher has checked them. If an answer looks wrong, ask in the chat.
+        </Notice>
+        <Notice kind="note" inline>
+          The clock starts when you do. Keep this chat open, because your answers aren't saved.
+        </Notice>
+        <FormActions>
+          <button
+            type="button"
+            className="sr-button sr-button--solid"
+            onClick={() => {
+              setEnds(Date.now() + test.minutes * 60_000);
+              setPhase("running");
+            }}
+          >
+            Start the test
+          </button>
+        </FormActions>
+      </Panel>
+    );
+  }
+
+  if (phase === "running") {
+    return (
+      <Panel title={plain(test.title, 200)} scope={scope}>
+        <div className="sr-timer">
+          <span role="timer" aria-label="Time left">
+            <strong>
+              {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+            </strong>{" "}
+            left
+          </span>
+          <span className="sr-quiet">
+            {done} of {test.questions.length} answered
+          </span>
+        </div>
+        <span className="sr-only" role="status">
+          {left <= 60 ? "One minute or less left" : ""}
+        </span>
+        {test.questions.map((q) => (
+          <QuestionFields
+            key={q.number}
+            question={{ ...q, question_id: q.number, approved: false, command_word: "", parts: q.parts.map((p) => ({ ...p, command_word: "" })) }}
+            heading={`Question ${q.number}`}
+            answer={answers[q.number] ?? ""}
+            onAnswer={(value) => setAnswers((all) => ({ ...all, [q.number]: value }))}
+          />
+        ))}
+        <FormActions>
+          <button type="button" className="sr-button sr-button--solid" onClick={() => setPhase("over")}>
+            Finish the test
+          </button>
+        </FormActions>
+      </Panel>
+    );
+  }
+
+  const request = `I've finished the test "${plain(test.title, 200)}". MCQs: ${right} out of ${mcqs.length}.${tried.length ? ` Please mark my written answers, one at a time, against your mark points.\n\n${tried.map((q) => `Question ${q.number} (${q.marks} marks), my answer word for word:\n${answers[q.number]!.trim()}`).join("\n\n")}` : ""}`;
+  return (
+    <Panel title="Your result" scope="A practice estimate, not a grade. It isn't saved to your progress.">
+      {mcqs.length > 0 && (
+        <p className="sr-score" role="status">
+          {right} out of {mcqs.length}
+        </p>
+      )}
+      {written.length > 0 && (
+        <Notice kind="note" inline>
+          {tried.length === 0 ? "No written answers to mark." : "The multiple choice is marked. Send your written answers to the chat for their marks."}
+        </Notice>
+      )}
+      <FormActions>
+        <button type="button" className="sr-button sr-button--solid" disabled={sent === "sent"} onClick={async () => setSent((await say(app, request)) ? "sent" : "copy")}>
+          {tried.length ? "Send written answers" : "Send my result"}
+        </button>
+      </FormActions>
+      {sent === "copy" && (
+        <div className="sr-field" role="status">
+          <label htmlFor="copy">This app can't send it from here. Copy this into the chat:</label>
+          <textarea id="copy" readOnly value={request} />
+        </div>
+      )}
+      <h2 className="sr-subhead">Every question</h2>
+      {test.questions.map((q) => {
+        const mine = answers[q.number];
+        const chosen = q.options.find((o) => o.label === mine);
+        const key = q.options.find((o) => o.label === q.correct);
+        return (
+          <section className="sr-question" key={q.number} aria-label={`Question ${q.number}`}>
+            <p className="sr-question-head">
+              <span>
+                Question {q.number}, SLO {plain(q.slo)}
+              </span>
+              <span>{q.type === "mcq" ? `${mine === q.correct ? 1 : 0}/1` : `–/${q.marks}`}</span>
+            </p>
+            <p>
+              <Formula text={q.stem} max={900} />
+            </p>
+            {key && (
+              <p>
+                <strong>
+                  Right answer: {key.label}. <Formula text={key.text} max={200} />
+                </strong>
+              </p>
+            )}
+            {key && !chosen && <p>You left this one blank.</p>}
+            {chosen && chosen !== key && (
+              <p>
+                You chose {chosen.label}. <Formula text={chosen.why_wrong} max={300} />
+              </p>
+            )}
+            {q.working && (
+              <p>
+                <Formula text={q.working} max={600} />
+              </p>
+            )}
+            {!key && isAnswered(mine) && q.points.length > 0 && (
+              <details className="sr-figures">
+                <summary>Mark points</summary>
+                <ul>
+                  {q.points.map((p, i) => (
+                    <li key={i}>
+                      <Formula text={p} max={300} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <p className="sr-quiet">From the book: “<Formula text={q.quote.replace(/\*\*/g, "")} max={400} />”</p>
+          </section>
+        );
+      })}
+    </Panel>
+  );
+}
