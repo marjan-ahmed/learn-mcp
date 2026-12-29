@@ -8,6 +8,8 @@
 //                     so you can correct the pages by hand
 //   passages          splits your corrected pages by the book's headings, embeds
 //                     them and saves them
+//   official          loads AKU-EB's own wording of each SLO from content/.../syllabus/official-<grade>.json, a
+//                     git-ignored file of {"<code>": "<text>"}. Every code must already exist. Nothing here is committed
 //   trends            loads which ideas the board has asked, from trends-<grade>.json
 //   questions         loads the questions in content/.../questions/*.json. AKU-EB's own
 //                     are left out unless you say --board-ok "<on what basis>" --by <your name>.
@@ -33,7 +35,7 @@ import { loadSubject, OldSloFile, readJson } from "./config.ts";
 import { savePassages } from "./passages.ts";
 import { loadQuestions, loadTrends, reviewQuestions } from "./questions.ts";
 import { loadStructures } from "./structures.ts";
-import { loadSyllabus } from "./syllabus.ts";
+import { loadOfficial, loadSyllabus } from "./syllabus.ts";
 import { cleanPage, nameChapters, repeatedEdges, splitIntoPassages } from "./text.ts";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -55,7 +57,7 @@ const { values: args } = parseArgs({
   },
 });
 
-const STEPS = ["syllabus", "ocr", "passages", "trends", "questions", "approve-questions", "structures", "codemap", "approve-codemap"];
+const STEPS = ["syllabus", "official", "ocr", "passages", "trends", "questions", "approve-questions", "structures", "codemap", "approve-codemap"];
 const level = args.level ?? "";
 const subject = args.subject ?? "";
 const grade = Number(args.grade);
@@ -216,6 +218,7 @@ async function approveCodemap(): Promise<void> {
 
 try {
   if (step === "syllabus") console.log(await loadSyllabus(db, root, level, subject, grade));
+  else if (step === "official") console.log(await loadOfficial(db, root, level, subject, grade));
   else if (step === "ocr") await ocr();
   else if (step === "passages") await passages();
   else if (step === "trends") console.log(await loadTrends(db, root, level, subject, grade));

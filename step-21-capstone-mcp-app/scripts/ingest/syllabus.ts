@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type pg from "pg";
+import { z } from "zod";
 import { loadSubject, PacingFile, readJson, SloFile } from "./config.ts";
 
 export async function loadSyllabus(db: pg.Client, root: string, level: string, subject: string, grade: number): Promise<string> {
@@ -102,4 +103,39 @@ export async function loadSyllabus(db: pg.Client, root: string, level: string, s
     await db.query("ROLLBACK");
     throw err;
   }
+}
+
+// AKU-EB's own wording of each SLO, from a file that stays on this computer
+// (git-ignored, like the syllabus PDF it comes from). It only fills official_text
+// of SLOs that are already loaded, and it stops if a code is missing so a typo
+// can't leave a student reading the wrong line. Run again to replace the wording.
+export async function loadOfficial(db: pg.Client, root: string, level: string, subject: string, grade: number): Promise<string> {
+  const { dir } = await loadSubject(root, level, subject, grade);
+  const file = join(dir, "syllabus", `official-${grade}.json`);
+  if (!existsSync(file)) throw new Error(`Put AKU-EB's wording in ${file} as {"9.1.1": "define chemical equilibrium ..."}. It is git-ignored.`);
+  const wording = (await readJson(file, z.record(z.string().regex(/^[A-Za-z0-9.-]{1,20}$/), z.string().trim().min(1).max(600)))) as Record<string, string>;
+  const { rows } = await db.query<{ code: string }>(
+    `SELECT o.code FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
+      WHERE su.level_code = $1 AND su.slug = $2 AND t.grade = $3`,
+    [level, subject, grade],
+  );
+  const known = new Set(rows.map((r) => r.code));
+  const missing = Object.keys(wording).filter((c) => !known.has(c));
+  if (missing.length) throw new Error(`These codes aren't loaded SLOs, so nothing was changed: ${missing.slice(0, 10).join(", ")}.`);
+  await db.query("BEGIN");
+  try {
+    for (const [code, text] of Object.entries(wording)) {
+      await db.query(
+        `UPDATE slos o SET official_text = $4 FROM subtopics st, topics t, subjects su
+          WHERE o.subtopic_id = st.subtopic_id AND st.topic_id = t.topic_id AND t.subject_id = su.subject_id
+            AND su.level_code = $1 AND su.slug = $2 AND t.grade = $3 AND o.code = $5`,
+        [level, subject, grade, text, code],
+      );
+    }
+    await db.query("COMMIT");
+  } catch (err) {
+    await db.query("ROLLBACK");
+    throw err;
+  }
+  return `Set AKU-EB's wording on ${Object.keys(wording).length} of ${known.size} SLOs.`;
 }
