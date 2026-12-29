@@ -1,0 +1,86 @@
+# Slate's name | the file in Bioicons | other words to find it by | a crop, as a viewBox
+# Look at every new icon before adding it: several in Bioicons don't show what their
+# names say (a "convex lens" with a flat side), and a student would learn that.
+# Laboratory
+beaker | beaker-empty | glass container empty lab
+beaker-of-water | Beaker_water | liquid solution lab
+beaker-red | beaker-red | liquid solution indicator lab
+beaker-yellow | beaker-yellow | liquid solution lab
+conical-flask | erlenmeyer-glass | erlenmeyer titration lab
+conical-flask-pink | erlenmeyer-red | erlenmeyer titration indicator lab
+conical-flask-blue | erlenmeyer-blue | erlenmeyer titration indicator lab
+round-flask | round-bottomed-flask-2-500ml | boiling distillation reaction lab
+burette | burette-glass | titration volume lab
+burette-on-stand | burette-assembled | titration clamp lab
+bunsen-burner | bunsen-burner | heat flame lab
+funnel | funnel-glass | filter pour lab
+filter-funnel | funnel-paper | filtration filter paper separate lab
+separating-funnel | separating-funnel | immiscible liquids separate lab
+condenser | condenser-straigh | liebig cool distillation lab
+test-tube | testtube-glass | lab
+test-tube-green | testtube-green | lab
+test-tube-pink | testtube-pink | indicator lab
+pipette | pipette-glass | volume lab
+dropper | dropper-glas | drops indicator lab
+thermometer | thermometer | temperature heat measure
+microscope | microscope | magnify cell lens
+balance | scale-balanced | mass moments equal equilibrium scale equation
+gel-electrophoresis | electrophoresis-gel | dna bands separate
+petri-dish | CC_dish | culture agar bacteria
+# Light and Earth
+sun | sun | light solar energy heat star
+earth | earth | planet globe world gravity orbit
+glass-of-water | glass-water | drink liquid
+hot-pot | pot-water-hot | boiling heat convection steam
+# Cells
+cell | simple_cell1 | nucleus cytoplasm membrane
+bacterium | generic-bacterium | bacteria prokaryote microbe
+bacterium-swimming | Bacteria_Swimming | bacteria flagellum
+red-blood-cell | redbloodcell | erythrocyte haemoglobin oxygen
+white-blood-cell | macrophage | macrophage immunity phagocyte
+neuron | neuron | nerve cell impulse axon
+mitochondrion | mitochondrium-1 | respiration energy atp organelle
+nucleus | nucleus-full-3d | dna organelle
+ribosome | ribosome | protein synthesis organelle
+endoplasmic-reticulum | Endoplasmic_Reticulum | organelle er
+phospholipid | Phospholipid | membrane lipid
+egg-cell | MII_Oocyte | ovum gamete reproduction fertilisation
+embryo-4-cells | 4c_embryo_style2 | mitosis division zygote
+# Molecules of life
+dna | DNA_colored | double helix gene genetics
+rna | RNA_hairpin_loop | nucleic acid
+chromosome | chromosome-1 | gene genetics mitosis meiosis
+chromosome-blue | chromosome-blue | homologous genetics meiosis
+chromosome-pink | chromosome-pink | homologous genetics meiosis
+enzyme | enzyme-blue | catalyst active site lock key substrate
+antibody | antibody-1 | immunity antigen
+# Microbes
+virus | virus-sketch | pathogen infection
+bacteriophage | Phage | virus bacteria
+yeast | Budding_yeast | fungus fermentation budding
+mushroom | mushroom | fungi fungus decomposer
+# Human body
+heart | heart-front | circulation pump blood organ
+heart-inside | heart-chambers-visible | circulation chambers atrium ventricle valves organ
+lungs | healthy-lung | breathing gas exchange respiration organ
+brain | brain-1 | nervous system coordination organ
+stomach | stomach | digestion acid organ
+intestine | intestine | digestion absorption organ
+liver | liver | digestion bile organ
+kidney | kidney-2 | excretion urine nephron organ
+eye | eye | sight vision organ
+eye-section | eye-crosssection | sight vision retina lens organ
+hand | hand | touch skin body
+# Plants, food and animals
+skin | skin-normal | layers epidermis dermis organ
+muscle | muscle-1 | contraction movement
+leaf | Leaf | photosynthesis plant stomata | 70 40 60 38
+seedling | DicotSeedling | plant germination growth | 60 126 59 80
+flower | Arabidopsis_flower_2 | reproduction pollination petal plant
+plant | Maize_Plant | crop roots stem leaves
+root-section | Arabidopsis_root_cross_section | xylem phloem transport plant
+carrot | carrot | vegetable food root
+milk | milk-carton | food protein calcium
+egg | egg | food protein
+fish | fish-1 | animal vertebrate gills
+fruit-fly | Drosophila | insect animal genetics

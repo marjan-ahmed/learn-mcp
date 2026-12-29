@@ -4,3 +4,11 @@ declare module "*.md?raw" {
   const markdown: string;
   export default markdown;
 }
+declare module "*.json?raw" {
+  const json: string;
+  export default json;
+}
+declare module "*.txt?raw" {
+  const text: string;
+  export default text;
+}

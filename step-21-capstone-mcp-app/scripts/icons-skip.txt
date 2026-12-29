@@ -1,0 +1,1 @@
+# Bioicons files left out of src/drawing/icon-library.txt, one path a line, because they do not draw.

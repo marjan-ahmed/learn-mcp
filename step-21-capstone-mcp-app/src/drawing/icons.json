@@ -1,0 +1,534 @@
+{
+ "antibody": {
+  "ratio": 0.677,
+  "words": "immunity antigen",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Blood_Immunology/Servier/antibody-1.svg"
+ },
+ "bacteriophage": {
+  "ratio": 0.773,
+  "words": "virus bacteria",
+  "author": "James Lloyd",
+  "licence": "CC0",
+  "source": "cc-0/Microbiology/James-Lloyd/Phage.svg"
+ },
+ "bacterium": {
+  "ratio": 1.29,
+  "words": "bacteria prokaryote microbe",
+  "author": "Pauline Franz",
+  "licence": "CC0",
+  "source": "cc-0/Microbiology/Pauline_Franz/generic-bacterium.svg"
+ },
+ "bacterium-swimming": {
+  "ratio": 0.773,
+  "words": "bacteria flagellum",
+  "author": "James Lloyd",
+  "licence": "CC0",
+  "source": "cc-0/Microbiology/James-Lloyd/Bacteria_Swimming.svg"
+ },
+ "balance": {
+  "ratio": 0.827,
+  "words": "mass moments equal equilibrium scale equation",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/scale-balanced.svg"
+ },
+ "beaker": {
+  "ratio": 0.744,
+  "words": "glass container empty lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/beaker-empty.svg"
+ },
+ "beaker-of-water": {
+  "ratio": 0.846,
+  "words": "liquid solution lab",
+  "author": "nUll",
+  "licence": "CC0",
+  "source": "cc-0/Chemistry/nUll/Beaker_water.svg"
+ },
+ "beaker-red": {
+  "ratio": 0.744,
+  "words": "liquid solution indicator lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/beaker-red.svg"
+ },
+ "beaker-yellow": {
+  "ratio": 0.744,
+  "words": "liquid solution lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/beaker-yellow.svg"
+ },
+ "brain": {
+  "ratio": 1.42,
+  "words": "nervous system coordination organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/brain-1.svg"
+ },
+ "bunsen-burner": {
+  "ratio": 0.636,
+  "words": "heat flame lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Microbiology/Servier/bunsen-burner.svg"
+ },
+ "burette": {
+  "ratio": 0.0824,
+  "words": "titration volume lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/burette-glass.svg"
+ },
+ "burette-on-stand": {
+  "ratio": 0.481,
+  "words": "titration clamp lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/burette-assembled.svg"
+ },
+ "carrot": {
+  "ratio": 4.75,
+  "words": "vegetable food root",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Plants_Algae/Servier/carrot.svg"
+ },
+ "cell": {
+  "ratio": 1.75,
+  "words": "nucleus cytoplasm membrane",
+  "author": "Marnie Maddock",
+  "licence": "CC0",
+  "source": "cc-0/Cell_types/Marnie-Maddock/simple_cell1.svg"
+ },
+ "chromosome": {
+  "ratio": 0.348,
+  "words": "gene genetics mitosis meiosis",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Genetics/Servier/chromosome-1.svg"
+ },
+ "chromosome-blue": {
+  "ratio": 0.347,
+  "words": "homologous genetics meiosis",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Genetics/Servier/chromosome-blue.svg"
+ },
+ "chromosome-pink": {
+  "ratio": 0.325,
+  "words": "homologous genetics meiosis",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Genetics/Servier/chromosome-pink.svg"
+ },
+ "condenser": {
+  "ratio": 0.24,
+  "words": "liebig cool distillation lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/condenser-straigh.svg"
+ },
+ "conical-flask": {
+  "ratio": 0.538,
+  "words": "erlenmeyer titration lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/erlenmeyer-glass.svg"
+ },
+ "conical-flask-blue": {
+  "ratio": 0.539,
+  "words": "erlenmeyer titration indicator lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/erlenmeyer-blue.svg"
+ },
+ "conical-flask-pink": {
+  "ratio": 0.539,
+  "words": "erlenmeyer titration indicator lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/erlenmeyer-red.svg"
+ },
+ "dna": {
+  "ratio": 1,
+  "words": "double helix gene genetics",
+  "author": "DBCLS",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Nucleic_acids/DBCLS/DNA_colored.svg"
+ },
+ "dropper": {
+  "ratio": 0.11,
+  "words": "drops indicator lab",
+  "author": "OpenClipart",
+  "licence": "CC0",
+  "source": "cc-0/Lab_apparatus/OpenClipart/dropper-glas.svg"
+ },
+ "earth": {
+  "ratio": 1,
+  "words": "planet globe world gravity orbit",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/earth.svg"
+ },
+ "egg": {
+  "ratio": 0.663,
+  "words": "food protein",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/egg.svg"
+ },
+ "egg-cell": {
+  "ratio": 1,
+  "words": "ovum gamete reproduction fertilisation",
+  "author": "Xi Chen",
+  "licence": "CC0",
+  "source": "cc-0/Cell_types/Xi-Chen/MII_Oocyte.svg"
+ },
+ "embryo-4-cells": {
+  "ratio": 1,
+  "words": "mitosis division zygote",
+  "author": "Xi Chen",
+  "licence": "CC0",
+  "source": "cc-0/Cell_types/Xi-Chen/4c_embryo_style2.svg"
+ },
+ "endoplasmic-reticulum": {
+  "ratio": 0.493,
+  "words": "organelle er",
+  "author": "jaiganesh",
+  "licence": "CC0",
+  "source": "cc-0/Intracellular_components/jaiganesh/Endoplasmic_Reticulum.svg"
+ },
+ "enzyme": {
+  "ratio": 1.01,
+  "words": "catalyst active site lock key substrate",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Intracellular_components/Servier/enzyme-blue.svg"
+ },
+ "eye": {
+  "ratio": 1.28,
+  "words": "sight vision organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/eye.svg"
+ },
+ "eye-section": {
+  "ratio": 1.15,
+  "words": "sight vision retina lens organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/eye-crosssection.svg"
+ },
+ "filter-funnel": {
+  "ratio": 0.529,
+  "words": "filtration filter paper separate lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/funnel-paper.svg"
+ },
+ "fish": {
+  "ratio": 3.57,
+  "words": "animal vertebrate gills",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Animals/Servier/fish-1.svg"
+ },
+ "flower": {
+  "ratio": 1.05,
+  "words": "reproduction pollination petal plant",
+  "author": "Frédéric Bouché",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Plants_Algae/Frédéric_Bouché/Arabidopsis_flower_2.svg"
+ },
+ "fruit-fly": {
+  "ratio": 1,
+  "words": "insect animal genetics",
+  "author": "Ewa Oz",
+  "licence": "CC0",
+  "source": "cc-0/Animals/Ewa-Oz/Drosophila.svg"
+ },
+ "funnel": {
+  "ratio": 0.525,
+  "words": "filter pour lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/funnel-glass.svg"
+ },
+ "gel-electrophoresis": {
+  "ratio": 1.04,
+  "words": "dna bands separate",
+  "author": "DBCLS",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Microbiology/DBCLS/electrophoresis-gel.svg"
+ },
+ "glass-of-water": {
+  "ratio": 0.493,
+  "words": "drink liquid",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/glass-water.svg"
+ },
+ "hand": {
+  "ratio": 0.543,
+  "words": "touch skin body",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/hand.svg"
+ },
+ "heart": {
+  "ratio": 0.75,
+  "words": "circulation pump blood organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/heart-front.svg"
+ },
+ "heart-inside": {
+  "ratio": 0.76,
+  "words": "circulation chambers atrium ventricle valves organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/heart-chambers-visible.svg"
+ },
+ "hot-pot": {
+  "ratio": 1.06,
+  "words": "boiling heat convection steam",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/pot-water-hot.svg"
+ },
+ "intestine": {
+  "ratio": 0.99,
+  "words": "digestion absorption organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/intestine.svg"
+ },
+ "kidney": {
+  "ratio": 0.7,
+  "words": "excretion urine nephron organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/kidney-2.svg"
+ },
+ "leaf": {
+  "ratio": 1.58,
+  "words": "photosynthesis plant stomata",
+  "author": "Gina Vong",
+  "licence": "CC0",
+  "source": "cc-0/Plants_Algae/Gina-Vong/Leaf.svg"
+ },
+ "liver": {
+  "ratio": 1.2,
+  "words": "digestion bile organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/liver.svg"
+ },
+ "lungs": {
+  "ratio": 0.879,
+  "words": "breathing gas exchange respiration organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/healthy-lung.svg"
+ },
+ "microscope": {
+  "ratio": 0.58,
+  "words": "magnify cell lens",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Lab_apparatus/Servier/microscope.svg"
+ },
+ "milk": {
+  "ratio": 0.679,
+  "words": "food protein calcium",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/milk-carton.svg"
+ },
+ "mitochondrion": {
+  "ratio": 2.03,
+  "words": "respiration energy atp organelle",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Intracellular_components/Servier/mitochondrium-1.svg"
+ },
+ "muscle": {
+  "ratio": 0.259,
+  "words": "contraction movement",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/muscle-1.svg"
+ },
+ "mushroom": {
+  "ratio": 1.23,
+  "words": "fungi fungus decomposer",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/mushroom.svg"
+ },
+ "neuron": {
+  "ratio": 0.919,
+  "words": "nerve cell impulse axon",
+  "author": "DBCLS",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Cell_culture/DBCLS/neuron.svg"
+ },
+ "nucleus": {
+  "ratio": 0.906,
+  "words": "dna organelle",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Intracellular_components/Servier/nucleus-full-3d.svg"
+ },
+ "petri-dish": {
+  "ratio": 1.34,
+  "words": "culture agar bacteria",
+  "author": "Marcel Tisch",
+  "licence": "CC0",
+  "source": "cc-0/Cell_culture/Marcel_Tisch/CC_dish.svg"
+ },
+ "phospholipid": {
+  "ratio": 0.571,
+  "words": "membrane lipid",
+  "author": "Cléber Gomes",
+  "licence": "CC0",
+  "source": "cc-0/Cell_membrane/Cléber-Gomes/Phospholipid.svg"
+ },
+ "pipette": {
+  "ratio": 0.0607,
+  "words": "volume lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/pipette-glass.svg"
+ },
+ "plant": {
+  "ratio": 0.773,
+  "words": "crop roots stem leaves",
+  "author": "Guillaume Lobet",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Plants_Algae/Guillaume_Lobet/Maize_Plant.svg"
+ },
+ "red-blood-cell": {
+  "ratio": 1,
+  "words": "erythrocyte haemoglobin oxygen",
+  "author": "EwaOz",
+  "licence": "CC0",
+  "source": "cc-0/Cell_types/EwaOz/redbloodcell.svg"
+ },
+ "ribosome": {
+  "ratio": 1.01,
+  "words": "protein synthesis organelle",
+  "author": "jaiganesh",
+  "licence": "CC0",
+  "source": "cc-0/Intracellular_components/jaiganesh/ribosome.svg"
+ },
+ "rna": {
+  "ratio": 0.514,
+  "words": "nucleic acid",
+  "author": "DBCLS",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Nucleic_acids/DBCLS/RNA_hairpin_loop.svg"
+ },
+ "root-section": {
+  "ratio": 1.06,
+  "words": "xylem phloem transport plant",
+  "author": "Frédéric Bouché",
+  "licence": "CC BY 4.0",
+  "source": "cc-by-4.0/Plants_Algae/Frédéric_Bouché/Arabidopsis_root_cross_section.svg"
+ },
+ "round-flask": {
+  "ratio": 0.786,
+  "words": "boiling distillation reaction lab",
+  "author": "OpenClipart",
+  "licence": "CC0",
+  "source": "cc-0/Chemistry/OpenClipart/round-bottomed-flask-2-500ml.svg"
+ },
+ "seedling": {
+  "ratio": 0.738,
+  "words": "plant germination growth",
+  "author": "Gina Vong",
+  "licence": "CC0",
+  "source": "cc-0/Plants_Algae/Gina-Vong/DicotSeedling.svg"
+ },
+ "separating-funnel": {
+  "ratio": 0.259,
+  "words": "immiscible liquids separate lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/separating-funnel.svg"
+ },
+ "skin": {
+  "ratio": 0.987,
+  "words": "layers epidermis dermis organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/skin-normal.svg"
+ },
+ "stomach": {
+  "ratio": 0.978,
+  "words": "digestion acid organ",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Human_physiology/Servier/stomach.svg"
+ },
+ "sun": {
+  "ratio": 1,
+  "words": "light solar energy heat star",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/General_items/Servier/sun.svg"
+ },
+ "test-tube": {
+  "ratio": 0.157,
+  "words": "lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/testtube-glass.svg"
+ },
+ "test-tube-green": {
+  "ratio": 0.158,
+  "words": "lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/testtube-green.svg"
+ },
+ "test-tube-pink": {
+  "ratio": 0.158,
+  "words": "indicator lab",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Chemistry/Servier/testtube-pink.svg"
+ },
+ "thermometer": {
+  "ratio": 0.707,
+  "words": "temperature heat measure",
+  "author": "kehan",
+  "licence": "CC0",
+  "source": "cc-0/General_items/kehan/thermometer.svg"
+ },
+ "virus": {
+  "ratio": 1.01,
+  "words": "pathogen infection",
+  "author": "Marcel Tisch",
+  "licence": "CC0",
+  "source": "cc-0/Viruses/Marcel_Tisch/virus-sketch.svg"
+ },
+ "white-blood-cell": {
+  "ratio": 0.927,
+  "words": "macrophage immunity phagocyte",
+  "author": "Servier",
+  "licence": "CC BY 3.0",
+  "source": "cc-by-3.0/Blood_Immunology/Servier/macrophage.svg"
+ },
+ "yeast": {
+  "ratio": 2.02,
+  "words": "fungus fermentation budding",
+  "author": "umasstr",
+  "licence": "CC0",
+  "source": "cc-0/Genetics/umasstr/Budding_yeast.svg"
+ }
+}
