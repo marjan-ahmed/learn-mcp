@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
-import { MOCK_PAPER_URI, OLD_SLO_CARD_URI, PRACTICE_URI, PROGRESS_URI, SLO_CARD_URI } from "../src/ui/widgets";
+import { LIVE_PAPER_URI, MOCK_PAPER_URI, PRACTICE_URI, PROGRESS_URI, SLO_CARD_URI, VISUAL_URI } from "../src/ui/widgets";
 import { rpc } from "./mcp";
 
 // The MCP Apps wiring, read the way a host reads it: each tool names a ui://
@@ -15,9 +16,11 @@ const PAGE_BUDGET_BYTES = 600 * 1024;
 // Which tool shows which page.
 const WIDGETS = [
   { tool: "explain_slo", uri: SLO_CARD_URI },
+  { tool: "draw_visual", uri: VISUAL_URI },
   { tool: "practice_question", uri: PRACTICE_URI },
   { tool: "check_answer", uri: PRACTICE_URI },
-  { tool: "mock_paper", uri: MOCK_PAPER_URI },
+  { tool: "show_test", uri: LIVE_PAPER_URI },
+  { tool: "stored_paper", uri: MOCK_PAPER_URI },
   { tool: "my_progress", uri: PROGRESS_URI },
   { tool: "revision_plan", uri: PROGRESS_URI },
 ] as const;
@@ -40,7 +43,7 @@ describe("MCP Apps widgets", () => {
     for (const t of reply.result.tools) {
       const visibility: string[] | undefined = t._meta?.ui?.visibility;
       if (visibility) expect(visibility, t.name).toContain("app");
-      expect(visibility && !visibility.includes("model") ? t.name : "mark_paper", t.name).toBe("mark_paper");
+      if (visibility && !visibility.includes("model")) expect(["mark_paper", "draw_slo", "slo_drawing"]).toContain(t.name);
     }
   });
 
@@ -68,13 +71,32 @@ describe("MCP Apps widgets", () => {
     expect(new TextEncoder().encode(item.text).length).toBeLessThan(PAGE_BUDGET_BYTES);
   });
 
-  it("still serves the SLO card at the address older tool lists hold", async () => {
-    const read = async (uri: string) => (await rpc("resources/read", { uri }, uri)).result.contents[0];
-    expect((await read(OLD_SLO_CARD_URI)).text).toBe((await read(SLO_CARD_URI)).text);
+  it("changes a page's address when the page changes, so no app keeps an old one", async () => {
+    for (const { uri } of WIDGETS) {
+      const { text } = (await rpc("resources/read", { uri }, uri)).result.contents[0];
+      const stamp = createHash("sha256").update(text).digest("hex").slice(0, 8);
+      expect(uri).toMatch(new RegExp(`^ui://slate/[a-z-]+-${stamp}\\.html$`));
+    }
   });
 
-  it("refuses a widget address it doesn't serve", async () => {
-    const uri = "ui://slate/progress-v0.html";
+  it.each([
+    ["ui://slate/slo-card-v1.html", SLO_CARD_URI],
+    ["ui://slate/slo-card-v2.html", SLO_CARD_URI],
+    ["ui://slate/slo-card-0123abcd.html", SLO_CARD_URI],
+    ["ui://slate/mock-paper-v1.html", MOCK_PAPER_URI],
+    ["ui://slate/live-paper-v1.html", LIVE_PAPER_URI],
+    ["ui://slate/visual-v1.html", VISUAL_URI],
+    ["ui://slate/practice-v1.html", PRACTICE_URI],
+    ["ui://slate/progress-v2.html", PROGRESS_URI],
+  ])("still serves today's page at the earlier address %s", async (old, now) => {
+    const read = async (uri: string) => (await rpc("resources/read", { uri }, uri)).result.contents[0];
+    const page = await read(old);
+    expect(page.uri).toBe(old);
+    expect(page.text).toBe((await read(now)).text);
+    expect(page._meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: [] });
+  });
+
+  it.each(["ui://slate/progress-v0.html", "ui://slate/nothing-v1.html", "ui://slate/slo-v1.html"])("refuses %s, an address no page has had", async (uri) => {
     const reply = await rpc("resources/read", { uri }, uri);
     expect(reply.error).toBeDefined();
     expect(reply.result).toBeUndefined();

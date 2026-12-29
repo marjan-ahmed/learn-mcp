@@ -48,11 +48,19 @@ describe("tool annotations", () => {
       set_my_profile: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       list_slos: READ,
       search_books: READ,
+      drawing_guide: READ,
+      draw_visual: READ,
+      // Keeps the drawing for the card.
+      draw_for_slo: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      slo_drawing: READ,
+      draw_slo: READ,
       practice_question: READ,
       // Saves a mark.
       check_answer: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      // A fresh draw of questions each time.
+      // A fresh plan each time, and a fresh draw of stored questions.
       mock_paper: { ...READ, idempotentHint: false },
+      stored_paper: { ...READ, idempotentHint: false },
+      show_test: READ,
       // Saves the MCQ marks, once per paper.
       mark_paper: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       revision_plan: READ,

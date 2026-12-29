@@ -39,7 +39,7 @@
       "level",
       "marks"
     ],
-    "page": "ui://slate/slo-card-v2.html"
+    "page": "ui://slate/slo-card.html"
   },
   {
     "name": "search_books",
@@ -50,6 +50,60 @@
       "question",
       "level",
       "grade"
+    ],
+    "page": null
+  },
+  {
+    "name": "drawing_guide",
+    "title": "Get the drawing guide and icons",
+    "description": "Returns the concept-drawings design guide and the icons that match an idea, for making an interactive picture of a concept in any subject, such as physics, mathematics, chemistry or biology. The guide covers choosing what to show, layout on a phone, colour, labels, movement and accuracy, with an example.",
+    "inputs": [
+      "subject",
+      "idea",
+      "things"
+    ],
+    "page": null
+  },
+  {
+    "name": "draw_visual",
+    "title": "Draw an interactive visual",
+    "description": "Draws an interactive picture that a student can move, written fresh for the question in hand: a graph, a labelled diagram, a chart, forces, geometry, particles, a flow or cycle, a structure with parts to tap, a calculation with changing numbers, or a process to put in order. Works for any subject. The picture is described with controls, formulas and shapes. Shapes take numbers or formulas that use the names of the controls and values, so they move when a control does. Formulas have + - * / ^, comparisons, a ? b : c, pi, e and sin, cos, tan, asin, acos, atan, atan2, sqrt, abs, exp, ln, log, floor, ceil, sign, round, mod, min, max, if. Angles are in degrees, and log is base 10. The picture is checked with every control at both ends first, and any mistake comes back as a list to correct.",
+    "inputs": [
+      "from_book",
+      "title",
+      "try_this",
+      "predict",
+      "controls",
+      "values",
+      "scene",
+      "readouts",
+      "steps",
+      "loop",
+      "sum",
+      "subject",
+      "slo"
+    ],
+    "page": "ui://slate/visual.html"
+  },
+  {
+    "name": "draw_for_slo",
+    "title": "Draw on the SLO card",
+    "description": "Puts an interactive drawing on an SLO card that is already open in the chat, in its place for a picture, with no second card. The picture is described with controls, formulas and shapes, for the SLO it belongs to. The picture is checked with every control at both ends first, and any mistake comes back as a list to correct. The drawing is kept for a week for this student only.",
+    "inputs": [
+      "from_book",
+      "title",
+      "try_this",
+      "predict",
+      "controls",
+      "values",
+      "scene",
+      "readouts",
+      "steps",
+      "loop",
+      "sum",
+      "subject",
+      "slo",
+      "level"
     ],
     "page": null
   },
@@ -65,7 +119,7 @@
       "slo",
       "type"
     ],
-    "page": "ui://slate/practice-v1.html"
+    "page": "ui://slate/practice.html"
   },
   {
     "name": "check_answer",
@@ -79,19 +133,39 @@
       "off_target",
       "traps"
     ],
-    "page": "ui://slate/practice-v1.html"
+    "page": "ui://slate/practice.html"
   },
   {
     "name": "mock_paper",
-    "title": "Make a mock paper",
-    "description": "Sets a whole exam with a running timer: for a student who wants a mock, a full paper, or a timed test on one topic. Builds a timed practice paper in the board's current pattern from approved questions, or a topic test when a topic is given or not every part has questions yet. The questions are Slate's own, not from the board's papers. Says which parts are missing. The answers stay hidden until the person has tried each question, and each question is marked separately.",
+    "title": "Plan a test or specimen exam",
+    "description": "Plans a mock, a specimen exam, a full paper, a timed test on the topics a student has finished, or a short test on one SLO or topic. Returns what new questions to write for this student: the board's pattern, how AKU-EB builds its questions, the usual mistakes and the book passages to write from. The student sees nothing until the written test is shown. A specimen exam comes in parts, one topic at a time.",
     "inputs": [
       "subject",
       "level",
       "grade",
-      "topic"
+      "topic",
+      "topics",
+      "slo",
+      "short",
+      "part"
     ],
-    "page": "ui://slate/mock-paper-v1.html"
+    "page": null
+  },
+  {
+    "name": "show_test",
+    "title": "Show the test",
+    "description": "Opens a timed test on a card, from questions newly written to a test plan. Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. It saves nothing.",
+    "inputs": [
+      "subject",
+      "level",
+      "grade",
+      "kind",
+      "minutes",
+      "part",
+      "parts",
+      "questions"
+    ],
+    "page": "ui://slate/live-paper.html"
   },
   {
     "name": "revision_plan",
@@ -104,7 +178,7 @@
       "topic",
       "exam_date"
     ],
-    "page": "ui://slate/progress-v2.html"
+    "page": "ui://slate/progress.html"
   },
   {
     "name": "today",
@@ -124,12 +198,12 @@
       "grade",
       "topic"
     ],
-    "page": "ui://slate/progress-v2.html"
+    "page": "ui://slate/progress.html"
   },
   {
     "name": "delete_my_data",
     "title": "Delete my study records",
-    "description": "Permanently deletes every practice attempt and mark saved for the signed-in person, and their part and subjects, so their progress starts again from nothing. It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
+    "description": "Permanently deletes every practice attempt and mark saved for the signed-in person, their saved drawings, and their part and subjects, so their progress starts again from nothing. It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
     "inputs": [
       "confirmation_token",
       "confirm_text"

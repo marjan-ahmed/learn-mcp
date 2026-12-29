@@ -51,6 +51,7 @@ export default defineConfig(async () => {
             // .dev.vars may turn on DCR for the Inspector; the tests check the deployed setting.
             ALLOW_DCR: "false",
             EMBEDDER: "test",
+            STORED_PAPERS: "on",
             TEST_MIGRATIONS: migrations,
             TEST_OWNER_DATABASE_URL: ownerUrl,
           },

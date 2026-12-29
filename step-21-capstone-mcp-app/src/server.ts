@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { McpServer, type ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import { argKeysOf, auditCaller, classify, writeAudit } from "./audit";
 import { planCheck } from "./billing/enforce";
@@ -15,9 +16,15 @@ import { registerMarkPaper } from "./tools/mark-paper";
 import { registerMockPaper } from "./tools/mock-paper";
 import { registerPracticeQuestion } from "./tools/practice-question";
 import { registerRevisionPlan } from "./tools/revision-plan";
+import { registerShowTest } from "./tools/show-test";
+import { registerStoredPaper } from "./tools/stored-paper";
 import { registerSearchBooks } from "./tools/search-books";
 import { registerToday } from "./tools/today";
 import { registerDeleteMyData } from "./tools/delete-my-data";
+import { registerDrawForSlo, registerSloDrawing } from "./tools/draw-for-slo";
+import { registerDrawSlo } from "./tools/draw-slo";
+import { registerDrawVisual } from "./tools/draw-visual";
+import { registerDrawingGuide } from "./tools/drawing-guide";
 import { registerExplainSlo } from "./tools/explain-slo";
 import { registerMyProgress } from "./tools/my-progress";
 import { registerPlanTools } from "./tools/plan";
@@ -108,9 +115,18 @@ export function createServer(): McpServer {
   registerListSlos(server);
   registerExplainSlo(server);
   registerSearchBooks(server);
+  registerDrawingGuide(server);
+  registerDrawVisual(server);
+  registerDrawForSlo(server);
+  registerSloDrawing(server);
+  registerDrawSlo(server);
   registerPracticeQuestion(server);
   registerCheckAnswer(server);
   registerMockPaper(server);
+  registerShowTest(server);
+  // Papers from stored questions, the board's own among them. Off until AKU-EB
+  // allows its questions to be shown (cloudflare.config.ts).
+  if ((env.STORED_PAPERS as string) === "on") registerStoredPaper(server);
   registerMarkPaper(server);
   registerRevisionPlan(server);
   registerToday(server);
@@ -121,7 +137,7 @@ export function createServer(): McpServer {
   registerWidgetResources(server);
   registerReferenceResources(server);
   registerPrompts(server);
-  // The examiner skill (Skills over MCP): skills/list, skills/get and its files.
+  // The examiner and drawing skills (Skills over MCP): skills/list, skills/get and their files.
   skills.attach(server);
 
   // Run the scope check for the non-tool methods too, by wrapping the resolver

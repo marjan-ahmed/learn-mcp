@@ -83,6 +83,9 @@ export default defineConfig(({ mode }) => {
         // Which embedder turns text into vectors (src/embed.ts), for
         // search_books later. "test" is the stand-in the tests use.
         EMBEDDER: bindings.text("workers-ai"),
+        // "on" adds stored_paper, which mixes AKU-EB's own questions into an exam.
+        // Leave it off on a live server without AKU-EB's written permission.
+        STORED_PAPERS: bindings.text("off"),
         // bge-m3 on Workers AI. There is no local simulator, so dev reaches the
         // real model; the tests turn that off.
         AI: bindings.ai({ dev: { remote: true } }),

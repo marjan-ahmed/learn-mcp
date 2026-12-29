@@ -81,7 +81,10 @@ describe("tool descriptions in the directory", () => {
   it("are the ones the intent eval was run on", async () => {
     const seen = (await listTools())
       .filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true)
-      .map((t) => ({ name: t.name, title: t.title, description: t.description, inputs: Object.keys(t.inputSchema?.properties ?? {}), page: t._meta?.ui?.resourceUri ?? null }));
+      // A page's address changes with its bytes (src/ui/widgets.ts), so its stamp is left out.
+      // Off on the live server (cloudflare.config.ts), so students' apps never list it.
+      .filter((t) => t.name !== "stored_paper")
+      .map((t) => ({ name: t.name, title: t.title, description: t.description, inputs: Object.keys(t.inputSchema?.properties ?? {}), page: t._meta?.ui?.resourceUri?.replace(/-[0-9a-f]{8}\.html$/, ".html") ?? null }));
     await expect(`${JSON.stringify(seen, null, 2)}\n`).toMatchFileSnapshot("../evals/tools.json");
   });
 });

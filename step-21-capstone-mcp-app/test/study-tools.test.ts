@@ -1,11 +1,12 @@
 import { env, exports } from "cloudflare:workers";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testEmbed, TEST_EMBED_MODEL } from "../src/embed";
 import { createTestUser, signAccessToken, type TestUser } from "./auth";
 import { ORG_CLAIM } from "../src/auth/claims";
 import { cookieJar, newGoogleUser, ORIGIN, sessionOf, signIn } from "./google";
 import { callTool, useToken } from "./mcp";
 import { deleteRowsOf, givePass, requireDatabase, withOwner } from "./neon";
+import { EXAMPLES } from "./visuals/examples";
 
 // The study tools, on a made-up HSSC subject: no real subject's words are needed,
 // which also shows that a new subject is only data.
@@ -85,6 +86,9 @@ afterAll(async () => {
   await removeSubject();
 });
 
+// Up to twenty calls to the database branch in one test, so a slow laptop needs longer.
+vi.setConfig({ testTimeout: 400_000 });
+
 describe("finding content", () => {
   it("lists the subject's SLOs with their questions", async () => {
     await as(ann);
@@ -99,6 +103,10 @@ describe("finding content", () => {
     expect(found.structuredContent.results).toHaveLength(1);
     const none = await callTool("search_books", { subject: SUBJECT, question: "quadratic equations homework" });
     expect(none.structuredContent).toEqual({ status: "not_covered", results: [] });
+    // An idea with no page may be explained, with a label.
+    expect(JSON.stringify(none.content)).toContain("Start with 'Not from your book', give no Source line, and write no test");
+    // A test on it still can't be made.
+    expect((await callTool("mock_paper", { subject: SUBJECT, slo: "9.9.9" })).isError).toBe(true);
   });
 
   it("still finds the page by its words when the embedding model is out of reach", async () => {
@@ -115,7 +123,7 @@ describe("finding content", () => {
       // Words alone can't prove a topic is missing...
       const unsure = await search("quadratic equations homework");
       expect(unsure.isError).toBe(true);
-      expect(JSON.stringify(unsure)).toContain("don't teach it from memory");
+      expect(JSON.stringify(unsure)).toContain("teach it from memory");
       // ...but a part with no approved passage can.
       expect((await search("round blue widget", { grade: 12 })).structuredContent).toEqual({ status: "not_covered", results: [] });
     } finally {
@@ -128,7 +136,7 @@ describe("finding content", () => {
     await as(ann);
     const result = await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
     expect(JSON.stringify(result.content)).toContain("Slate has: CRQ (1), MCQ (1).");
-    expect(JSON.stringify(result.content)).toContain("no quiz, question or mark scheme of your own");
+    expect(JSON.stringify(result.content)).toContain("Don't write a quiz, question or mark scheme.");
   });
 
   it("says which kinds of question there are when the one asked for is missing", async () => {
@@ -160,18 +168,43 @@ describe("finding content", () => {
     };
 
     await putProfile(student, 12);
-    expect((await callTool("search_books", search)).structuredContent.status).toBe("not_covered");
+    // Their subject, but its book is only loaded for the other part.
+    const noBook = async (tool: string, args: Record<string, unknown>) => expect(JSON.stringify(await callTool(tool, args)), tool).toContain("Slate doesn't have the");
+    await noBook("search_books", search);
     await refused("search_books", { ...search, grade: 11 });
+    // Outside their part nothing is explained, however it was asked for.
+    expect(JSON.stringify(await callTool("search_books", { ...search, grade: 11 }))).toContain("Don't explain it, draw it or teach it from memory");
     await refused("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
+    expect(JSON.stringify(await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" }))).toContain("teach it from memory");
     await refused("practice_question", { subject: SUBJECT, slo: "1.1.1" });
     expect((await callTool("practice_question", { subject: SUBJECT })).isError).toBe(true);
     await refused("check_answer", { question_id: mcq, answer: "A" });
     await refused("list_slos", { subject: SUBJECT, topic: "1" });
+    // Every drawing tool too, and it opens for a subject they chose.
+    const { from_book: _, ...pie } = EXAMPLES.pie!;
+    for (const subject of ["biology", SUBJECT]) {
+      const drawing = { from_book: false, ...pie, subject };
+      if (subject === SUBJECT) await putProfile(student, 11);
+      const calls: [string, Record<string, unknown>][] = [["drawing_guide", { subject, idea: "how enzymes digest food" }], ["draw_visual", { ...drawing, slo: null }]];
+      if (subject === "biology") calls.push(["draw_for_slo", { ...drawing, slo: "1.1.1" }]);
+      for (const [tool, args] of calls) {
+        if (subject === "biology") await noBook(tool, args);
+        else expect((await callTool(tool, args)).isError, tool).toBeFalsy();
+      }
+    }
+
+    // Chosen, and still no book: refused all the same.
+    await putProfile(student, 11, "biology");
+    await noBook("drawing_guide", { subject: "biology", idea: "how enzymes digest food" });
+    await noBook("search_books", { subject: "biology", question: "how enzymes digest food" });
 
     await putProfile(student, 11, "chemistry");
     await refused("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
 
     await putProfile(student, 11);
+    // "Topic 1" misread as a class: the topic is in their own part, so it opens.
+    expect((await callTool("list_slos", { subject: SUBJECT, topic: "1", grade: 12 })).structuredContent.slos).toHaveLength(1);
+    await refused("list_slos", { subject: SUBJECT, grade: 12 });
     expect((await callTool("search_books", search)).structuredContent.status).toBe("found");
     expect((await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" })).isError).toBeFalsy();
     expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq" })).structuredContent.question.question_id).toBe(mcq);
@@ -237,20 +270,33 @@ describe("practice and marking", () => {
     await as(ann);
     const approve = (ids: number[]) =>
       withOwner((c) => c.query("UPDATE questions SET status = 'approved', decided_by = 'test', decided_at = now() WHERE question_id = ANY ($1::int[])", [ids]));
-    expect((await callTool("mock_paper", { subject: SUBJECT })).isError).toBe(true);
+    expect((await callTool("stored_paper", { subject: SUBJECT })).isError).toBe(true);
     await approve([mcq]);
-    const part = (await callTool("mock_paper", { subject: SUBJECT })).structuredContent;
+    const part = (await callTool("stored_paper", { subject: SUBJECT })).structuredContent;
     expect(part.complete).toBe(false);
     expect(part.missing).toHaveLength(1);
     await approve([crq]);
-    const result = await callTool("mock_paper", { subject: SUBJECT });
+    const result = await callTool("stored_paper", { subject: SUBJECT });
     expect(result.structuredContent).toMatchObject({ complete: true, edition: "x", marks: 3, minutes: 10, missing: [] });
     expect(JSON.stringify(result)).not.toMatch(/is_key|why_wrong|it is round|it is blue/);
   });
 
+  it("sets a short test on one SLO or one topic, with no answers in it", async () => {
+    await as(ann);
+    const test = await callTool("stored_paper", { subject: SUBJECT, slo: "1.1.1" });
+    expect(test.structuredContent).toMatchObject({ short: true, complete: false, slo: { code: "1.1.1" }, marks: 3, topics: [{ number: 1 }] });
+    expect(test.structuredContent.sections.map((s: { type: string }) => s.type)).toEqual(["mcq", "crq"]);
+    expect(JSON.stringify(test)).not.toMatch(/is_key|why_wrong|it is round|it is blue|"origin"|"tried"|"distance"/);
+    expect((await callTool("stored_paper", { subject: SUBJECT, topic: "1", short: true })).structuredContent).toMatchObject({ short: true, slo: null, marks: 3 });
+    expect((await callTool("stored_paper", { subject: SUBJECT })).structuredContent).toMatchObject({ short: false, slo: null });
+    for (const bad of [{ slo: "9.9.9" }, { slo: "1.1.1", topic: "1" }, { short: true }, { topics: ["1", "2"], short: true }]) {
+      expect((await callTool("stored_paper", { subject: SUBJECT, ...bad })).isError).toBe(true);
+    }
+  });
+
   it("marks a paper's MCQs once, names the weak SLOs and gives no key for a blank", async () => {
     await as(ann);
-    const { built_at } = (await callTool("mock_paper", { subject: SUBJECT })).structuredContent;
+    const { built_at } = (await callTool("stored_paper", { subject: SUBJECT })).structuredContent;
     const paper = { built_at, question_ids: [mcq, crq] };
     const blank = (await callTool("mark_paper", { ...paper, answers: [] })).structuredContent;
     expect(blank).toMatchObject({ marks_awarded: 0, marks_total: 3, waiting: 1 });
@@ -273,6 +319,105 @@ describe("practice and marking", () => {
     await as(ben);
     expect((await callTool("mark_paper", { ...paper, answers: [] })).structuredContent).toMatchObject({ marks_awarded: 0, waiting: 1 });
     await withOwner((c) => c.query("DELETE FROM attempts WHERE question_id = ANY ($1::int[]) AND attempted_at >= $2", [[mcq, crq], built_at]));
+  });
+
+  it("hides the board's own questions until permission is recorded, then names their paper only after marking", async () => {
+    // Everything happens in this subject and is put back: other files share the database.
+    const student = await createTestUser();
+    await givePass(student);
+    const was = await withOwner(async (c) => (await c.query("DELETE FROM board_permission RETURNING basis, added_by")).rows[0]);
+    const own = () => withOwner((c) => c.query("UPDATE questions SET origin = 'slate', paper_year = NULL, paper_no = NULL, paper_question = NULL, also_in = '{}', idea_id = NULL WHERE question_id = $1", [mcq]));
+    try {
+      await withOwner(async (c) => {
+        await c.query("UPDATE questions SET status = 'approved', decided_by = 'test', decided_at = now() WHERE question_id = ANY ($1::int[])", [[mcq, crq]]);
+        const { rows } = await c.query("INSERT INTO exam_ideas (topic_id, slug, title, trap) SELECT topic_id, 'roundness', 'Is it round', 'Calls it square' FROM topics JOIN subjects USING (subject_id) WHERE slug = $1 RETURNING idea_id", [SUBJECT]);
+        await c.query("INSERT INTO exam_idea_papers (idea_id, year, paper, question) VALUES ($1, 2023, 1, '4'), ($1, 2024, 1, '7'), ($1, 2024, 2, '1')", [rows[0].idea_id]);
+        await c.query("UPDATE questions SET origin = 'board', paper_year = 2023, paper_no = 1, paper_question = '4', also_in = '{2024-1-7}', idea_id = $2 WHERE question_id = $1", [mcq, rows[0].idea_id]);
+      });
+      await as(student);
+      const hidden = await callTool("stored_paper", { subject: SUBJECT });
+      expect(JSON.stringify(hidden)).not.toContain("Which is a widget?");
+      expect(hidden.structuredContent).toMatchObject({ complete: false, mix: { board: 0, slate: 1 } });
+      expect((await callTool("check_answer", { question_id: mcq, answer: "B" })).isError).toBe(true);
+      expect((await callTool("mark_paper", { built_at: new Date().toISOString(), question_ids: [mcq], answers: [{ question_id: mcq, option: "A" }] })).isError).toBe(true);
+
+      await withOwner((c) => c.query("INSERT INTO board_permission (basis, added_by) VALUES ('a test', 'test')"));
+      const paper = await callTool("stored_paper", { subject: SUBJECT, topics: ["1"] });
+      expect(paper.structuredContent).toMatchObject({
+        complete: false,
+        topics: [{ number: 1, title: "Widgets" }],
+        mix: { board: 1, slate: 1 },
+        often_asked: [{ topic: 1, title: "Is it round", years: [2023, 2024] }],
+        papers_counted: [2023, 2024],
+      });
+      // Nothing says which one is the board's, or gives its trap away.
+      expect(JSON.stringify(paper)).not.toMatch(/"origin"|paper_year|Calls it square|question 4/);
+      // Practice never hands one out.
+      expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq" })).isError).toBe(true);
+      const marked = (await callTool("mark_paper", { built_at: paper.structuredContent.built_at, question_ids: [mcq, crq], answers: [{ question_id: mcq, option: "A" }] })).structuredContent;
+      expect(marked.questions).toMatchObject([
+        { origin: "board", source: "AKU-EB 2023, Paper I, question 4, and again in 2024", idea: { title: "Is it round", trap: "Calls it square", years: [2023, 2024] } },
+        { origin: "slate", source: "Slate's own", idea: null },
+      ]);
+    } finally {
+      await own();
+      await deleteRowsOf([student]);
+      await withOwner(async (c) => {
+        await c.query("DELETE FROM board_permission");
+        if (was) await c.query("INSERT INTO board_permission (basis, added_by) VALUES ($1, $2)", [was.basis, was.added_by]);
+      });
+    }
+  });
+
+  it("plans a test with the passages, the formula and the usual mistakes, and names no question of the board's", async () => {
+    await withOwner(async (c) => {
+      const { rows } = await c.query("INSERT INTO exam_ideas (topic_id, slug, title, trap) SELECT topic_id, 'shape', 'What shape it is', 'Calls it square' FROM topics JOIN subjects USING (subject_id) WHERE slug = $1 RETURNING idea_id", [SUBJECT]);
+      await c.query("INSERT INTO exam_idea_papers (idea_id, year, paper, question) VALUES ($1, 2023, 1, '4'), ($1, 2024, 1, '7')", [rows[0].idea_id]);
+      await c.query("INSERT INTO exam_idea_slos (idea_id, slo_id) SELECT $1, slo_id FROM slos JOIN subtopics USING (subtopic_id) JOIN topics USING (topic_id) JOIN subjects USING (subject_id) WHERE slug = $2", [rows[0].idea_id, SUBJECT]);
+      const body = { passages: [{ text: "A widget is a small round blue thing used to test software.", citation: { book: "Made-up Book", chapter: "One", pages: "3-4" } }] };
+      await c.query("INSERT INTO slo_packets (slo_id, coverage, body, tokens) SELECT slo_id, 'full', $2, 12 FROM slos JOIN subtopics USING (subtopic_id) JOIN topics USING (topic_id) JOIN subjects USING (subject_id) WHERE slug = $1 ON CONFLICT (slo_id) DO UPDATE SET body = excluded.body, coverage = 'full'", [SUBJECT, JSON.stringify(body)]);
+    });
+    await as(ann);
+    const short = await callTool("mock_paper", { subject: SUBJECT, slo: "1.1.1" });
+    expect(short.structuredContent).toMatchObject({ kind: "short", about: "SLO 1.1.1", marks: 7, passages: [{ slo: "1.1.1", book: "Made-up Book" }], papers_counted: [2023, 2024] });
+    expect(short.structuredContent.questions).toHaveLength(5);
+    expect(short.structuredContent.questions[0].idea).toEqual({ title: "What shape it is", trap: "Calls it square", years: [2023, 2024] });
+    expect(short.content[0]!.text).toContain("send them to show_test");
+    // No stored question reaches the assistant as an example.
+    expect(JSON.stringify(short)).not.toMatch(/Which is a widget|Describe a widget/);
+
+    const exam = (await callTool("mock_paper", { subject: SUBJECT })).structuredContent;
+    expect(exam).toMatchObject({ kind: "specimen", part: 1, parts: 1, marks: 3, minutes: 10 });
+    for (const bad of [{ slo: "9.9.9" }, { slo: "1.1.1", topic: "1" }, { short: true }, { topics: ["1", "2"], short: true }, { part: 2 }]) {
+      expect((await callTool("mock_paper", { subject: SUBJECT, ...bad })).isError).toBe(true);
+    }
+  });
+
+  it("shows a test the assistant wrote only when it rests on the book, and saves nothing", async () => {
+    const student = await createTestUser();
+    await as(student);
+    const good = {
+      slo: "1.1.1", type: "mcq", marks: 1, quote: "small round blue thing", stem: "A widget is BEST described as", working: "The book calls it round and blue.", correct: "B",
+      options: [{ text: "square and blue", why_wrong: "The shape is wrong." }, { text: "round and blue" }, { text: "round and red", why_wrong: "The colour is wrong." }, { text: "square and red", why_wrong: "Both are wrong." }],
+    };
+    const show = (question: object) => callTool("show_test", { subject: SUBJECT, kind: "short", minutes: 5, questions: [question] });
+    try {
+      const shown = await show(good);
+      expect(shown.structuredContent).toMatchObject({ title: "Short test, SLO 1.1.1", marks: 1, questions: [{ number: 1, correct: "B", slo_text: "What a widget is." }] });
+      expect((await show({ ...good, quote: "widgets are made of green cheese" })).content[0]!.text).toContain("not in the passages");
+      expect((await show({ ...good, slo: "9.9.9" })).content[0]!.text).toContain("no passages open");
+      const { rowCount } = await withOwner((c) => c.query("SELECT 1 FROM attempts WHERE user_id = $1", [student.userId]));
+      expect(rowCount).toBe(0);
+      // A corrected test isn't a second call.
+      const calls = await withOwner((c) => c.query("SELECT 1 FROM usage_counters WHERE user_id = $1 AND kind = 'day'", [student.userId]));
+      expect(calls.rowCount).toBe(0);
+      // A chapter the Free plan doesn't open can't be tested through this door.
+      await withOwner((c) => c.query("UPDATE topics SET free = false FROM subjects su WHERE su.subject_id = topics.subject_id AND su.slug = $1", [SUBJECT]));
+      expect((await show(good)).isError).toBe(true);
+    } finally {
+      await withOwner((c) => c.query("UPDATE topics SET free = true FROM subjects su WHERE su.subject_id = topics.subject_id AND su.slug = $1", [SUBJECT]));
+      await deleteRowsOf([student]);
+    }
   });
 
   it("takes a question back when its answer changes", async () => {
