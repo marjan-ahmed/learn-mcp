@@ -236,15 +236,15 @@ A short test or a specimen exam is written new each time, by the AI in the stude
 - **What the check can see:** the SLO is covered, the quoted words really are in that SLO's passages, an MCQ has four different options with one key, a reason for each wrong one and its working, marks add up, and the right letter isn't given away by its place or length.
 - **What it can't see:** whether the key is right. The card says an AI wrote the questions and no teacher checked them.
 - **A specimen exam comes one topic at a time** (part 1 of 8 is topic 9), so the student isn't left waiting for 48 questions.
-- **The usual ideas come first (not deployed yet).** Ideas that came in more than half of the past papers go into the plan before chance fills the rest, the most repeated first. After marking, the card says in how many papers a question's idea came. Slate counts that from `exam_idea_papers`, and says nothing when the assistant names no idea or one the SLO doesn't have.
+- **The usual ideas come first.** Ideas that came in more than half of the past papers go into the plan before chance fills the rest, the most repeated first. After marking, the card says in how many papers a question's idea came. Slate counts that from `exam_idea_papers`, and says nothing when the assistant names no idea or one the SLO doesn't have.
 - **Marks aren't saved.** The marks in `my_progress` count stored questions only.
-- **A practice state is (not deployed yet).** When a short test ends, its card calls `save_practice`, a tool the assistant can't see, with how many multiple choice answers were right on each SLO. `src/practice.ts` turns that into learning, passed or weak: under half right is weak, four fifths or more is good, and passing takes two questions or a second good result. Blank and written answers don't count. The result comes from the card in the student's own browser, so a student could fake it, but only for themself, and it never becomes a mark.
+- **A practice state is saved.** When a short test ends, its card calls `save_practice`, a tool the assistant can't see, with how many multiple choice answers were right on each SLO. `src/practice.ts` turns that into learning, passed or weak: under half right is weak, four fifths or more is good, and passing takes two questions or a second good result. Blank and written answers don't count. The result comes from the card in the student's own browser, so a student could fake it, but only for themself, and it never becomes a mark.
 - **What the state does.** `my_progress` lists it under "practice, not marks". Two weak results with no good one since put an SLO first in `revision_plan`. When three topics have three SLOs each that were tried, the plan suggests a specimen exam on them.
-- **When a test is offered (not deployed yet).** After a topic, as the next step the student can skip. `study_profiles.tests_skipped_at` keeps a skip for a week, and `explain_slo` then says not to offer it. After one SLO, one or two questions.
+- **When a test is offered.** After a topic, as the next step the student can skip. `study_profiles.tests_skipped_at` keeps a skip for a week, and `explain_slo` then says not to offer it. After one SLO, one or two questions.
 - **Ideas need loading once per database:** migrations 0013 and 0014, then `--step trends`. They are our own words, so they may go on the live database.
 - The stored exam below is now `stored_paper`. It is off unless `STORED_PAPERS` is `on` in `cloudflare.config.ts`.
 
-### Most asked (not deployed yet)
+### Most asked
 
 `src/asked.ts` counts the rows of `exam_idea_papers` behind an SLO. Nobody types a count.
 
@@ -344,7 +344,7 @@ Built in `db/neon/0003_content.sql` and `0004_slo_map.sql`, in third normal form
 | `attempt_points` | Marks per mark point | With marking |
 | `marking_checks` | A hash of a written answer between the two marking calls, then deleted | Yes |
 | `slo_drawings` | The drawing on an SLO card, one per person and SLO, for 7 days. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0015, 29 December 2026) |
-| `practice_states` | How an SLO went in short tests: learning, passed or weak, how many tests, and when the last one finished. Practice, never marks. Forced row-level security on both `org_id` and `user_id` | Dev only (migration 0017) |
+| `practice_states` | How an SLO went in short tests: learning, passed or weak, how many tests, and when the last one finished. Practice, never marks. Forced row-level security on both `org_id` and `user_id` | Dev and production (migration 0017, 29 December 2026) |
 | `org_passes` | Paid periods: start, end, where it came from (Safepay, manual or a seat) and its reference, which works once | Yes |
 | `checkouts`, `payments`, `payment_events` | What was asked for and its price; each try at paying; each webhook event handled | Yes |
 | `seats` | A tutor's codes, and whether each was used, never by whom | Yes |
