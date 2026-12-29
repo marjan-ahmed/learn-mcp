@@ -77,10 +77,10 @@ export function registerSearchBooks(server: McpServer): void {
       }));
       const structuredContent = { status: results.length ? ("found" as const) : ("not_covered" as const), results };
       const text = results.length
-        ? `${UNTRUSTED_NOTICE}\n\nFrom the books, not an approved exam answer. Name each book, chapter and page once, at the end.\n\n${results
+        ? `${UNTRUSTED_NOTICE}\n\nFrom the books, not an approved exam answer. Name each book, chapter and page once, at the end. If none of these answers the question, say so, and explain it as an idea that is not in the book: start with 'Not from your book' and give no Source line.\n\n${results
             .map((r) => `--- ${r.book}, ${r.chapter}, PDF page ${r.pdf_pages}, SLO ${r.slos.join(", ")} ---\n${fenced(r.snippet)}`)
             .join("\n")}`
-        : "not_covered: no approved passage for this part of the syllabus is close enough. Tell the student Slate doesn't cover this yet and to check their textbook, then stop. Don't teach it from memory, even with a note that it isn't from the book.";
+        : "not_covered: no approved passage for this part of the syllabus is close enough. Tell the student that, and to check their textbook. Next look for the idea in list_slos. If an SLO covers it, call explain_slo for that SLO, which has its own place for a drawing. If none does, you may explain the idea from general knowledge, and if it needs a picture call drawing_guide, then draw_visual with from_book false and slo null, then write. Start with 'Not from your book', give no Source line, and write no test, question or marks.";
       return { content: [{ type: "text", text }], structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["results[].snippet"] } };
     },
   );
