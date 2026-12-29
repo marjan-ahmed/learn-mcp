@@ -60,6 +60,6 @@ export function siteFooter(newTab = false): string {
     <div><p>Help</p><ul>${link("/support", "Support")}${link("/privacy", "Privacy")}${link("/terms", "Terms")}</ul></div>
     <div class="write"><p>Write to us</p><ul><li><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></li></ul></div>
   </nav>
-  <p class="small">Slate is an independent project. It is not affiliated with or endorsed by the Aga Khan University Examination Board, Anthropic or OpenAI.</p>
+  <p class="small">Slate is an independent project. It is not affiliated with or endorsed by the Aga Khan University Examination Board, Anthropic or OpenAI.${newTab ? "" : ` The official syllabus is on <a href="https://examinationboard.aku.edu/learning-materials">AKU-EB's website</a>.`}</p>
 </div></footer>`;
 }
