@@ -1,0 +1,437 @@
+/*
+  The drawings an assistant makes with draw_visual (widgets/shared/visual). Same
+  rule as components.css: only --sr-* tokens below this first block.
+
+  The first three colours were checked for colour blindness and contrast on both
+  backgrounds. The rest are for things that have a colour of their own, such as
+  an indicator or a flame. Words are always in ink, never in a line's colour.
+*/
+:root {
+  --sr-blue: #257de0;
+  --sr-orange: #f47230;
+  --sr-green: #00b894;
+  --sr-red: #d63a34;
+  --sr-yellow: #e0a800;
+  --sr-purple: #7a4fc4;
+  --sr-pink: #e64a9a;
+  --sr-grey: #8a9693;
+}
+:root[data-theme="dark"] {
+  --sr-blue: #338ced;
+  --sr-orange: #e76624;
+  --sr-green: #00a888;
+  --sr-red: #e8605a;
+  --sr-yellow: #dba617;
+  --sr-purple: #9a78de;
+}
+
+/* ---- The page and its parts --------------------------------------------- */
+.sr-panel {
+  max-inline-size: 620px;
+}
+.sr-panel p {
+  margin: 0;
+}
+.sr-panel .sr-todo {
+  margin-block: var(--sr-space-3) var(--sr-space-2);
+}
+.sr-not-book {
+  margin: 0 0 var(--sr-space-2);
+  font-weight: 600;
+}
+.sr-panel .sr-made {
+  margin-block-start: var(--sr-space-3);
+}
+.sr-stage {
+  display: grid;
+  gap: var(--sr-space-3);
+  justify-items: start;
+  padding: var(--sr-space-3);
+  border: 1px solid var(--sr-rule);
+  border-radius: var(--sr-radius);
+}
+.sr-stage > * {
+  max-inline-size: 100%;
+}
+.sr-stage .sr-actions {
+  align-items: center;
+  margin: 0;
+}
+/* Nothing said yet takes no room, but stays in the page to be announced. */
+.sr-verdict:empty {
+  position: absolute;
+}
+.sr-ask,
+.sr-sum {
+  display: grid;
+  gap: var(--sr-space-2);
+  justify-items: start;
+  inline-size: 100%;
+}
+.sr-sum {
+  padding-block-start: var(--sr-space-3);
+  border-block-start: 1px solid var(--sr-rule);
+}
+.sr-ask-text {
+  font-weight: var(--font-weight-medium, 500);
+  text-wrap: pretty;
+}
+.sr-picks {
+  display: grid;
+  gap: 6px;
+  inline-size: 100%;
+}
+.sr-pick {
+  min-block-size: 40px;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg);
+  text-align: start;
+  cursor: pointer;
+}
+.sr-pick[aria-disabled="true"] {
+  color: var(--sr-muted);
+  cursor: default;
+}
+.sr-pick:hover:not([aria-disabled="true"]) {
+  border-color: var(--sr-accent);
+}
+.sr-pick.sr-pick--right {
+  border-color: var(--sr-accent);
+  background: var(--sr-bg-raised);
+  color: var(--sr-ink);
+}
+.sr-pick--right::before {
+  content: "✓ ";
+  color: var(--sr-accent);
+}
+.sr-pick.sr-pick--wrong {
+  border-color: var(--sr-danger);
+  color: var(--sr-ink);
+}
+.sr-pick--wrong::before {
+  content: "✗ ";
+  color: var(--sr-danger);
+}
+.sr-link {
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: var(--sr-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sr-link:hover:not(:disabled) {
+  color: var(--sr-ink);
+}
+.sr-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sr-tabs .sr-button {
+  padding-inline: 10px;
+}
+.sr-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--sr-space-3);
+  inline-size: 100%;
+  max-inline-size: 460px;
+}
+.sr-slider output {
+  color: var(--sr-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sr-panel .sr-slider input {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  block-size: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--sr-accent);
+  cursor: grab;
+}
+.sr-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sr-space-2) var(--sr-space-3);
+}
+.sr-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* 16px stops an iPhone zooming the whole card when the box is tapped. */
+.sr-panel .sr-number input {
+  inline-size: 5.5em;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.sr-working {
+  margin: 0;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-raised);
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.sr-working li + li {
+  margin-block-start: var(--sr-space-1);
+}
+.sr-says {
+  min-block-size: 2.9em;
+}
+.sr-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2) var(--sr-space-5);
+  margin: 0;
+}
+.sr-readout dt {
+  color: var(--sr-muted);
+}
+.sr-readout dd {
+  margin: 0;
+  font-weight: var(--font-weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+}
+/* ---- Graphs and drawings ------------------------------------------------ */
+.sr-plot {
+  display: block;
+  justify-self: center;
+  inline-size: 100%;
+  max-inline-size: 460px;
+  block-size: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sr-plot text {
+  fill: var(--sr-muted);
+  font-size: 12px;
+}
+.sr-plot .sr-small {
+  font-size: 10.5px;
+}
+.sr-axis {
+  fill: none;
+  stroke: var(--sr-rule-strong);
+}
+.sr-grid {
+  stroke: var(--sr-rule);
+}
+.sr-ink-blue {
+  --sr-ink-now: var(--sr-blue);
+}
+.sr-ink-orange {
+  --sr-ink-now: var(--sr-orange);
+}
+.sr-ink-green {
+  --sr-ink-now: var(--sr-green);
+}
+.sr-ink-red {
+  --sr-ink-now: var(--sr-red);
+}
+.sr-ink-yellow {
+  --sr-ink-now: var(--sr-yellow);
+}
+.sr-ink-purple {
+  --sr-ink-now: var(--sr-purple);
+}
+.sr-ink-pink {
+  --sr-ink-now: var(--sr-pink);
+}
+.sr-ink-grey {
+  --sr-ink-now: var(--sr-grey);
+}
+.sr-ink-ink {
+  --sr-ink-now: var(--sr-ink);
+}
+.sr-line {
+  fill: none;
+  stroke: var(--sr-ink-now);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.sr-line.sr-fill {
+  fill: var(--sr-ink-now);
+  fill-opacity: 0.22;
+}
+.sr-dash {
+  stroke-dasharray: 5 4;
+}
+.sr-tip,
+.sr-dot {
+  fill: var(--sr-ink-now);
+}
+.sr-dot {
+  stroke: var(--sr-bg);
+  stroke-width: 1.5;
+}
+/* Dots that travel along a line, for a current, a flow or a path. */
+.sr-flowing {
+  fill: none;
+  stroke: var(--sr-ink-now);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 17.9;
+  animation: sr-travel 0.9s linear infinite;
+}
+@keyframes sr-travel {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.sr-flowing.sr-still {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-flowing {
+    animation: none;
+  }
+  .sr-motion {
+    display: none;
+  }
+}
+/* Icons are drawn for white paper, so on a dark page each gets a light plate. */
+.sr-plate {
+  fill: none;
+}
+:root[data-theme="dark"] .sr-plate {
+  fill: #e9efed;
+}
+.sr-part {
+  cursor: pointer;
+  outline: none;
+}
+/* A thin line is hard to hit with a finger, so more than the line can be tapped. */
+.sr-reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  pointer-events: all;
+}
+.sr-part--on .sr-line {
+  stroke-width: 3.5;
+}
+.sr-part--on .sr-plate,
+.sr-part:focus-visible .sr-plate {
+  stroke: var(--sr-accent);
+  stroke-width: 2.5;
+}
+.sr-part--on .sr-word {
+  text-decoration: underline;
+}
+.sr-part:focus-visible .sr-line {
+  stroke: var(--sr-ring);
+  stroke-width: 4;
+}
+.sr-about {
+  min-block-size: 2.9em;
+}
+/* A thin edge of the page's colour keeps words readable over a line. */
+.sr-plot .sr-word {
+  fill: var(--sr-ink);
+  font-weight: var(--font-weight-medium, 500);
+  paint-order: stroke;
+  stroke: var(--sr-bg);
+  stroke-width: 3px;
+}
+.sr-play {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sr-space-3);
+  inline-size: 100%;
+}
+/* Only the handles stop the page scrolling under a finger. */
+.sr-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.sr-handle-area {
+  fill: transparent;
+}
+.sr-handle-dot {
+  fill: var(--sr-bg);
+  stroke: var(--sr-ink-now);
+  stroke-width: 3;
+}
+.sr-handle:hover .sr-handle-dot {
+  fill: var(--sr-ink-now);
+}
+/* ---- Flowchart -------------------------------------------------------------- */
+.sr-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-flow-step {
+  position: relative;
+  display: grid;
+  gap: var(--sr-space-1);
+  grid-column: 1;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-rule-strong);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg-raised);
+}
+.sr-flow-step > strong {
+  font-weight: var(--font-weight-semibold, 600);
+}
+/* The arrow into a step hangs above it, in the gap. */
+.sr-flow-step ~ .sr-flow-step {
+  margin-block-start: 22px;
+}
+.sr-flow-step ~ .sr-flow-step::before {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(100% + 5px);
+  inset-inline-start: 24px;
+  block-size: 16px;
+  border-inline-start: 2px solid var(--sr-muted);
+}
+.sr-flow-step ~ .sr-flow-step::after {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(100% + 1px);
+  inset-inline-start: 20px;
+  border: 5px solid transparent;
+  border-block-start: 7px solid var(--sr-muted);
+  border-block-end: 0;
+}
+.sr-flow-loop {
+  position: relative;
+  grid-column: 2;
+  display: grid;
+  align-items: center;
+  inline-size: 96px;
+  margin-block: 40px 18px;
+  padding-inline: 8px;
+  border: 2px solid var(--sr-orange);
+  border-inline-start: 0;
+  border-radius: 0 var(--sr-radius) var(--sr-radius) 0;
+  font-size: var(--sr-size-xs);
+}
+.sr-flow-loop::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: 0;
+  border: 5px solid transparent;
+  border-inline-end: 8px solid var(--sr-orange);
+  border-inline-start: 0;
+}
