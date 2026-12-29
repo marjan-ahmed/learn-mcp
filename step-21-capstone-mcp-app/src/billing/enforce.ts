@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { forTenant } from "../db/tenant";
+import { askedTopics } from "../progress";
 import { getTenant } from "../tenant";
 import { safeDbErrorFields, toolError, type ToolError } from "../tools/errors";
 import { currentPlan, planLine, planRow } from "./plans";
@@ -15,9 +16,15 @@ import { currentPlan, planLine, planRow } from "./plans";
 //   Slate doesn't have them.
 
 // The way out of a limit, and the right to delete, must never be blocked by it.
-export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data"]);
+// A drawing isn't counted either: it goes with an explanation that was, it holds
+// no book content, and a drawing with a mistake is sent again. The rate limit
+// (src/tools/rate-limit.ts) still applies to it. draw_slo is the card of an
+// explain_slo call that was counted, has its own limit a day, and sees only the
+// chapters the database opens. show_test is the second half of a
+// mock_paper call that was counted, and it checks the chapter itself.
+export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data", "drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing", "draw_slo", "show_test"]);
 // Tools that teach or test a chapter's content.
-const CONTENT_TOOLS = new Set(["explain_slo", "practice_question", "mock_paper", "search_books"]);
+const CONTENT_TOOLS = new Set(["explain_slo", "practice_question", "mock_paper", "stored_paper", "search_books"]);
 
 const DAY = "date_trunc('day', now() AT TIME ZONE 'Asia/Karachi') AT TIME ZONE 'Asia/Karachi'";
 
@@ -48,11 +55,11 @@ async function chapters(c: Client, args: Record<string, unknown>): Promise<Chapt
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const { rows } = await c.query<Chapter>(
     `SELECT t.number, t.title, t.free,
-            ($4::text IS NOT NULL OR $5::text IS NOT NULL) AND ($4::text IS NULL OR t.number::text = $4) AND ($5::text IS NULL OR bool_or(o.code = $5)) AS wanted
+            ($4::text[] IS NOT NULL OR $5::text IS NOT NULL) AND ($4::text[] IS NULL OR t.number::text = ANY ($4)) AND ($5::text IS NULL OR bool_or(o.code = $5)) AS wanted
        FROM topics t JOIN subjects su USING (subject_id) JOIN subtopics USING (topic_id) JOIN slos o USING (subtopic_id)
       WHERE su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::int IS NULL OR t.grade = $3)
       GROUP BY t.topic_id ORDER BY t.grade, t.number`,
-    [text(args.subject), text(args.level), typeof args.grade === "number" ? args.grade : null, text(args.topic), text(args.slo)],
+    [text(args.subject), text(args.level), typeof args.grade === "number" ? args.grade : null, askedTopics(args), text(args.slo)],
   );
   return rows;
 }
@@ -82,7 +89,7 @@ export async function planCheck(tool: string, args: unknown): Promise<Gate> {
         if (wanted.length > 0 && wanted.every((t) => !t.free)) {
           return { refused: refusal("plan_chapter_locked", `Nothing was done: ${names(wanted)} is not in the Free plan. Free includes: ${open}. To open every chapter: ${await offer()} Don't teach the locked chapter from memory.`), note: null };
         }
-        if (locked.length > 0) note = `This student is on the Free plan, so only ${open} was looked at. Slate also has ${names(locked)} in its paid plan.`;
+        if (locked.length > 0) note = `This student is on the Free plan, so only ${open} was looked at. Slate also has ${names(locked)} in its paid plan. If the question belongs to one of those, say so and don't teach it from memory.`;
       }
 
       if (await spendCall(c, tenant, plan.calls_per_day)) return { refused: null, note };
