@@ -1,5 +1,6 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
 import { structuredOrThrow } from "./tool-result";
+import type { ToolResult } from "./use-slate-app";
 
 // The two things a widget asks the host for, both standard MCP Apps calls.
 
@@ -13,6 +14,12 @@ export async function say(app: App | null, text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// The whole result, for a card that also reads what is beside the answer.
+export async function callForResult(app: App | null, name: string, args: Record<string, unknown>): Promise<ToolResult> {
+  if (!app?.getHostCapabilities()?.serverTools) throw new Error("This app can't call Slate from a card.");
+  return app.callServerTool({ name, arguments: args });
 }
 
 export async function callTool<T>(app: App | null, name: string, args: Record<string, unknown>, check: (d: unknown) => d is T): Promise<T> {

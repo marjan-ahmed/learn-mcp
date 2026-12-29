@@ -11,6 +11,9 @@ export type SlateApp = {
   connectError: Error | null;
   // The arguments the model called the tool with (arrives first).
   input: ToolInput | null;
+  // The same arguments while the model is still writing them, in an app that
+  // streams them. The last item may be cut short.
+  writing: ToolInput | null;
   // The tool's result (arrives when the call finishes).
   result: ToolResult | null;
   // The host cancelled the call (the user stopped it, for example).
@@ -24,6 +27,7 @@ export type SlateApp = {
 // theme, so each widget only has to draw itself.
 export function useSlateApp(name: string): SlateApp {
   const [input, setInput] = useState<ToolInput | null>(null);
+  const [writing, setWriting] = useState<ToolInput | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const [hostContext, setHostContext] = useState<McpUiHostContext | undefined>(undefined);
@@ -37,6 +41,7 @@ export function useSlateApp(name: string): SlateApp {
     // Handlers go on before connecting, so the first result can't be missed.
     onAppCreated: (created) => {
       created.ontoolinput = (params) => setInput(params);
+      created.ontoolinputpartial = (params) => setWriting(params);
       created.ontoolresult = (params) => setResult(params);
       created.ontoolcancelled = () => setCancelled(true);
       created.onhostcontextchanged = (params) => setHostContext((prev) => ({ ...prev, ...params }));
@@ -57,5 +62,5 @@ export function useSlateApp(name: string): SlateApp {
     if (theme) document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  return { app, connectError: error, input, result, cancelled, hostContext };
+  return { app, connectError: error, input, writing, result, cancelled, hostContext };
 }
