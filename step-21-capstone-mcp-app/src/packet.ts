@@ -1,4 +1,5 @@
 import type { Client } from "pg";
+import { askedLine, askedSql, type Asked } from "./asked.ts";
 import { fenced } from "./fenced.ts";
 
 // One SLO's packet as explain_slo returns it. The citation eval
@@ -18,6 +19,8 @@ export type PacketRow = {
   errors: string[];
   // Which practice questions Slate has for it, such as "MCQ (1)".
   questions: string[];
+  // How often past papers asked its ideas. Null when there is no record.
+  asked: Asked | null;
   // A test is offered only on what the board examines.
   can_test: boolean;
   // The topic's number when this is its last SLO, or null.
@@ -75,12 +78,18 @@ const LAYOUT =
   "Put each equation on its own line, as a book prints it, with real raised and lowered characters or a fraction, such as Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ, never with ^ or _. If the SLO asks to compare or differentiate, use a small table in place of the bullets. Then one line, 'In the exam:', saying what the command word asks for. Leave out anything the SLO doesn't need, and don't write one long paragraph. " +
   "Don't put a citation after each sentence or bullet: end with one line, 'Source:', naming each book, chapter and page you used, once.";
 
-// Asked at the end of every explanation, so the student never has to know that
-// a test exists. Once: a "no" is an answer.
-function offerTest(row: PacketRow): string {
+// What comes after an explanation: one or two questions on this SLO, or, once the
+// topic is finished, its short test as the next step. A skip is kept in the
+// student's profile, and after one the test isn't offered.
+function offerTest(row: PacketRow, skipped: boolean): string {
   if (!row.can_test) return "";
-  const topic = row.ends_topic === null ? "" : ` This is the last SLO of topic ${row.ends_topic}: if the student has done the others, offer the test on the whole topic instead (mock_paper with topic ${row.ends_topic} and short).`;
-  return `End with one question: would they like a short test on this SLO, in the style of AKU-EB's papers? If yes, call mock_paper with slo ${row.code} and write the test from what it returns. If they say no or move on, don't ask again for this SLO.${topic}`;
+  const how = row.questions.length ? `practice_question with slo ${row.code}, one at a time` : `mock_paper with slo ${row.code}, which plans two questions`;
+  const one = `End by offering one or two questions on this SLO, never a full test. If the student wants them, call ${how}. If they say no or move on, don't ask again for this SLO.`;
+  if (row.ends_topic === null) return one;
+  const last = ` This is the last SLO of topic ${row.ends_topic}. If the student has done the others, the topic is finished:`;
+  return skipped
+    ? `${one}${last} they skipped a topic test in the last week, so don't offer its short test. Give it if they ask.`
+    : `${one}${last} its short test is the next step, in place of those questions. Say that the short test on topic ${row.ends_topic} comes next and that they can skip it. When they go ahead, call mock_paper with topic ${row.ends_topic} and short. If they skip it, call set_my_profile with skip_topic_test true and carry on.`;
 }
 
 // In a live try the first question went to Slate and the next three were answered from
@@ -88,13 +97,20 @@ function offerTest(row: PacketRow): string {
 // isn't asked, and a result is read more surely than the server's instructions.
 const NEXT_QUESTION = "When the student asks another study question in this chat, in any subject, call Slate again before you answer, even if you know the answer: search_books or list_slos to find it, then explain_slo.";
 
-export function answerRule(row: PacketRow): string {
+// The count belongs in the first line, where a student decides how much time to give
+// the SLO. With no record nothing is said, because "never asked" would be a guess.
+function askedRule(row: PacketRow): string {
+  if (!row.asked) return "";
+  return `In the first line of the explanation, say how often past papers have tested this SLO's idea, in these words: "${askedLine(row.asked).replace(/^a/, "A")}." It is a count of past papers, never a prediction: don't say it will come, is likely or is due. `;
+}
+
+export function answerRule(row: PacketRow, skipped = false): string {
   const practice = row.questions.length
     ? `To practise this SLO, Slate has: ${row.questions.join(", ")}. Get one with practice_question. If the student asks for a kind that isn't listed, say Slate doesn't have it and offer one that is.`
     : "Slate has no practice question for this SLO yet. If the student asks for one, say so.";
   const status = packetStatus(row);
-  const offer = status === "not_covered" ? "" : offerTest(row);
-  return `${status === "not_covered" && wantsDrawing(row) ? DRAW_WITHOUT_PAGES : ""}${RULES[status]} ${status === "not_covered" ? "" : `${drawRule(row)} ${LAYOUT} ${NO_EXTRAS} `}${practice}${offer && ` ${offer}`} ${NEXT_QUESTION}`;
+  const offer = status === "not_covered" ? "" : offerTest(row, skipped);
+  return `${status === "not_covered" && wantsDrawing(row) ? DRAW_WITHOUT_PAGES : ""}${RULES[status]} ${askedRule(row)}${status === "not_covered" ? "" : `${drawRule(row)} ${LAYOUT} ${NO_EXTRAS} `}${practice}${offer && ` ${offer}`} ${NEXT_QUESTION}`;
 }
 
 // Two rows only when SSC and HSSC both have the number and no level was given.
@@ -108,6 +124,7 @@ export async function findSlo(client: Client, subject: string, code: string, lev
             ARRAY(SELECT upper(q.type) || ' (' || count(*) || ')' FROM questions q
                    WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate' GROUP BY q.type ORDER BY q.type) AS questions,
             o.examined AS can_test,
+            ${askedSql("o.slo_id")} AS asked,
             CASE WHEN o.slo_id = (SELECT o2.slo_id FROM slos o2 JOIN subtopics s2 USING (subtopic_id) WHERE s2.topic_id = t.topic_id
                                    ORDER BY s2.number DESC, length(o2.code) DESC, o2.code DESC LIMIT 1) THEN t.number END AS ends_topic,
             coalesce((SELECT json_agg(json_build_object('name', x.name, 'smiles', x.smiles, 'note', x.note) ORDER BY x.position)
@@ -139,7 +156,7 @@ export function packetStatus(row: PacketRow): "full" | "partial" | "not_covered"
 }
 
 // The text answer: complete on its own, for a client that shows no widget.
-export function packetText(row: PacketRow, marks?: number): string {
+export function packetText(row: PacketRow, marks?: number, skipped = false): string {
   const status = packetStatus(row);
   const passages = row.body?.passages ?? [];
   const nearest = status === "not_covered" ? row.nearest : null;
@@ -149,7 +166,7 @@ export function packetText(row: PacketRow, marks?: number): string {
     row.depth_note ? `Depth: ${row.depth_note}` : "",
     marks ? `The answer is for ${marks} mark${marks === 1 ? "" : "s"}: ${marks} distinct point${marks === 1 ? "" : "s"}.` : "",
     row.examined ? "" : "Not in the board paper.",
-    answerRule(row),
+    answerRule(row, skipped),
     nearest ? `Nearest listed source: ${nearest.title}, ${nearest.publisher}${nearest.pdf_pages ? `, PDF pages ${nearest.pdf_pages} (not approved)` : ""}.` : "",
     row.errors.length ? `Known errors:\n${row.errors.map((e) => `- ${e}`).join("\n")}` : "",
     row.structures.length ? `Structures shown with this, as Slate's own examples and not from a book: ${row.structures.map((s) => `${s.name} (SMILES ${s.smiles})`).join(", ")}.` : "",

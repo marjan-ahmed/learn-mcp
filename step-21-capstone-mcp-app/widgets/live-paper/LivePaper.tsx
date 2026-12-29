@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FormActions, Formula, isAnswered, Notice, Panel, QuestionFields } from "../shared/components";
-import { say } from "../shared/host";
+import { callForResult, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
 import { useSlateApp } from "../shared/use-slate-app";
@@ -22,8 +22,11 @@ type Question = {
   working: string | null;
   points: string[];
   quote: string;
+  // Missing in a test made before this was counted.
+  asked?: { years: number; papers: number } | null;
 };
-type Test = { kind: "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
+// A test made before results were kept has no test_id.
+type Test = { test_id?: string; subject?: string; grade?: number; kind: "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
 
 const isTest = (d: unknown): d is Test => typeof d === "object" && d !== null && Array.isArray((d as Test).questions) && typeof (d as Test).title === "string";
 
@@ -68,6 +71,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
   const [left, setLeft] = useState(test.minutes * 60);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [sent, setSent] = useState<"no" | "sent" | "copy">("no");
+  const [kept, setKept] = useState<"no" | "kept" | "failed">("no");
 
   const mcqs = test.questions.filter((q) => q.type === "mcq");
   const written = test.questions.filter((q) => q.type !== "mcq");
@@ -86,6 +90,22 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
     }, 500);
     return () => clearInterval(tick);
   }, [phase, ends]);
+
+  // A short test's multiple choice is kept once, when it ends, as learning, passed or
+  // weak for each SLO. Blank ones say nothing, so they are left out.
+  const results = [...new Set(mcqs.map((q) => q.slo))].flatMap((slo) => {
+    const mine = mcqs.filter((q) => q.slo === slo && isAnswered(answers[q.number]));
+    return mine.length ? [{ slo, right: mine.filter((q) => answers[q.number] === q.correct).length, answered: mine.length }] : [];
+  });
+  const over = phase === "over";
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!over || asked.current || test.kind !== "short" || !test.test_id || results.length === 0) return;
+    asked.current = true;
+    callForResult(app, "save_practice", { test_id: test.test_id, subject: test.subject, grade: test.grade, results })
+      .then((r) => setKept(r.isError ? "failed" : "kept"))
+      .catch(() => setKept("failed"));
+  });
 
   if (phase === "ready") {
     return (
@@ -155,7 +175,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
 
   const request = `I've finished the test "${plain(test.title, 200)}". MCQs: ${right} out of ${mcqs.length}.${tried.length ? ` Please mark my written answers, one at a time, against your mark points.\n\n${tried.map((q) => `Question ${q.number} (${q.marks} marks), my answer word for word:\n${answers[q.number]!.trim()}`).join("\n\n")}` : ""}`;
   return (
-    <Panel title="Your result" scope="A practice estimate, not a grade. It isn't saved to your progress.">
+    <Panel title="Your result" scope="A practice estimate, not a grade. It never counts as marks.">
       {mcqs.length > 0 && (
         <p className="sr-score" role="status">
           {right} out of {mcqs.length}
@@ -164,6 +184,11 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
       {written.length > 0 && (
         <Notice kind="note" inline>
           {tried.length === 0 ? "No written answers to mark." : "The multiple choice is marked. Send your written answers to the chat for their marks."}
+        </Notice>
+      )}
+      {kept !== "no" && (
+        <Notice kind="note" inline>
+          {kept === "kept" ? "Kept as practice for each SLO. Ask for your progress to see it." : "This result couldn't be kept. Your marks here are still right."}
         </Notice>
       )}
       <FormActions>
@@ -222,6 +247,11 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
                   ))}
                 </ul>
               </details>
+            )}
+            {q.asked && (
+              <p className="sr-quiet">
+                This idea came in {q.asked.years} of {q.asked.papers} past papers.
+              </p>
             )}
             <p className="sr-quiet">From the book: “<Formula text={q.quote.replace(/\*\*/g, "")} max={400} />”</p>
           </section>

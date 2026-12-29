@@ -7,7 +7,8 @@ export type Idea = { title: string; trap: string; years: number[] };
 export type Slo = { code: string; text: string; command_word: string; level: string; ideas: Idea[] };
 export type Slot = { type: Kind; marks: number; slo: string; idea: Idea | null };
 
-export const SHORT_SLO = [{ type: "mcq", marks: 1, count: 4 }, { type: "crq", marks: 3, count: 1 }] as const;
+// After one SLO, two questions are enough. The short test belongs to a finished topic.
+export const SHORT_SLO = [{ type: "mcq", marks: 1, count: 2 }] as const;
 export const SHORT_TOPIC = [{ type: "mcq", marks: 1, count: 5 }, { type: "crq", marks: 3, count: 2 }] as const;
 
 // The formula, in our own words. SPECIMEN-FORMULA.md shows where it comes from.
@@ -20,37 +21,63 @@ export const FORMULA = [
   "One mark buys one separate point. A balanced equation, its conditions and its state symbols can each carry a mark.",
 ];
 
-// What one test asks for. SLOs whose ideas the board asked more often come up more
-// often, and no SLO is used twice while another is left.
-export function plan(shape: readonly { type: Kind; marks: number; count: number }[], slos: Slo[], random: () => number = Math.random): Slot[] {
+// What one test asks for. The ideas that came in more than half of the past papers go
+// in first, the most repeated of them before the rest, as many as there is room for.
+// Chance fills what is left, leaning to what was asked more often, and there no SLO is
+// used twice while another is left. `papers` is how many past papers were counted.
+export function plan(shape: readonly { type: Kind; marks: number; count: number }[], slos: Slo[], papers: number, random: () => number = Math.random): Slot[] {
+  if (slos.length === 0) return [];
   const uses = new Map(slos.map((s) => [s.code, 0]));
   const seen = new Set<string>();
-  const weight = (s: Slo, type: Kind) => {
-    const asked = Math.max(0, ...s.ideas.map((i) => i.years.length));
-    // A written question needs more than a definition to fill its marks.
-    return (1 + asked) * (type !== "mcq" && s.level === "remember" ? 0.25 : 1);
-  };
-  const slots: Slot[] = [];
+  // A written question needs more than a definition to fill its marks.
+  const suits = (s: Slo, type: Kind) => type === "mcq" || s.level !== "remember";
+  const weight = (s: Slo, type: Kind) => (1 + Math.max(0, ...s.ideas.map((i) => i.years.length))) * (suits(s, type) ? 1 : 0.25);
+
   // The written ones choose first, because fewer SLOs suit them.
-  for (const part of [...shape].sort((a, b) => b.marks - a.marks)) {
-    for (let n = 0; n < part.count && slos.length > 0; n++) {
-      const least = Math.min(...uses.values());
-      const free = slos.filter((s) => uses.get(s.code) === least);
-      let at = random() * free.reduce((sum, s) => sum + weight(s, part.type), 0);
-      const slo = free.find((s) => (at -= weight(s, part.type)) < 0) ?? free.at(-1)!;
-      uses.set(slo.code, least + 1);
-      const ideas = [...slo.ideas].sort((a, b) => b.years.length - a.years.length);
-      const idea = ideas.find((i) => !seen.has(i.title)) ?? ideas[0] ?? null;
-      if (idea) seen.add(idea.title);
-      slots.push({ type: part.type, marks: part.marks, slo: slo.code, idea });
-    }
-  }
+  const open = [...shape].sort((a, b) => b.marks - a.marks).flatMap(({ type, marks, count }) => Array.from({ length: count }, () => ({ type, marks })));
+  const ideas = [...new Map(slos.flatMap((s) => s.ideas).map((i) => [i.title, i])).values()];
+  const usual = ideas
+    .filter((i) => i.years.length * 2 > papers)
+    .map((idea) => ({ idea, tie: random() }))
+    .sort((a, b) => b.idea.years.length - a.idea.years.length || a.tie - b.tie)
+    .slice(0, open.length)
+    .map(({ idea }) => idea);
+
+  const slots = open.map(({ type, marks }, n): Slot => {
+    const about = (idea: Idea) => slos.filter((s) => s.ideas.some((i) => i.title === idea.title));
+    let next = usual.findIndex((i) => about(i).some((s) => suits(s, type)));
+    // No room to wait for a better fit.
+    if (next < 0 && usual.length >= open.length - n) next = 0;
+    const first = next < 0 ? undefined : usual.splice(next, 1)[0];
+
+    const fits = first ? about(first) : slos;
+    const best = first && fits.some((s) => suits(s, type)) ? fits.filter((s) => suits(s, type)) : fits;
+    const least = Math.min(...best.map((s) => uses.get(s.code)!));
+    const free = best.filter((s) => uses.get(s.code) === least);
+    let at = random() * free.reduce((sum, s) => sum + weight(s, type), 0);
+    const slo = free.find((s) => (at -= weight(s, type)) < 0) ?? free.at(-1)!;
+    uses.set(slo.code, least + 1);
+
+    const own = [...slo.ideas].sort((a, b) => b.years.length - a.years.length);
+    const idea = first ?? own.find((i) => !seen.has(i.title)) ?? own[0] ?? null;
+    if (idea) seen.add(idea.title);
+    return { type, marks, slo: slo.code, idea };
+  });
   const order = { mcq: 0, crq: 1, erq: 2 };
   return slots.sort((a, b) => order[a.type] - order[b.type]);
 }
 
+// How many past papers asked the idea a question was written for, or null. The
+// assistant names the idea, and the count comes from the database, so it can't make
+// one up or claim an idea that isn't the SLO's.
+export function askedBefore(named: string | undefined, ideas: { title: string; years: number }[], papers: number): { years: number; papers: number } | null {
+  const idea = named === undefined ? undefined : ideas.find((i) => bare(i.title) === bare(named));
+  return idea && idea.years > 0 ? { years: idea.years, papers } : null;
+}
+
 export type Written = {
   slo: string;
+  idea?: string | undefined;
   type: Kind;
   marks: number;
   stem: string;

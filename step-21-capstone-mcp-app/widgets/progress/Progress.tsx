@@ -9,7 +9,9 @@ import { useSlateApp } from "../shared/use-slate-app";
 // and holds no ID.
 
 type Slo = { grade: number; subject: string; topic: string; slo: string; attempts: number; marks_awarded: number; marks_total: number; percent: number };
-type Data = { slos: Slo[]; more: boolean };
+type Practice = { subject: string; grade: number; topic: number; slo: string; state: "learning" | "passed" | "weak"; weak_results: number };
+// practice is missing in a result made before short tests were kept.
+type Data = { slos: Slo[]; more: boolean; practice?: Practice[] };
 
 type Week = { week: number; starts: string; periods: number | null; slos: { slo: string; text: string; command_word: string; why: string }[] };
 type Plan = { weeks: Week[]; paced: boolean; spare_weeks?: number; topics_without_content?: number[] };
@@ -35,7 +37,7 @@ export function Progress() {
     <Panel title="My progress" scope="Weakest first. Practice estimates, not AKU-EB grades.">
       {data.slos.length === 0 ? (
         <Notice kind="empty" inline>
-          No practice attempts yet.
+          No marked answers yet.
         </Notice>
       ) : (
         <DataTable
@@ -59,6 +61,22 @@ export function Progress() {
             },
           ]}
         />
+      )}
+      {data.practice && data.practice.length > 0 && (
+        <section>
+          <h2 className="sr-subhead">Short tests: practice, not marks</h2>
+          <p className="sr-quiet">The AI wrote these questions and no teacher checked them, so they never count in the marks above.</p>
+          <DataTable
+            caption="How each SLO went in short tests"
+            rows={data.practice}
+            rowKey={(p) => `${p.grade}-${p.subject}-${p.slo}`}
+            columns={[
+              { key: "slo", header: "SLO", rowHeader: true, cell: (p) => plain(p.slo) },
+              { key: "subject", header: "Subject", optional: true, cell: (p) => `${plain(p.subject)}, ${part(p.grade)}` },
+              { key: "state", header: "Practice", align: "end", cell: (p) => `${{ learning: "Learning", passed: "Passed", weak: "Weak" }[p.state] ?? ""}${p.weak_results > 1 ? `, ${p.weak_results} times` : ""}` },
+            ]}
+          />
+        </section>
       )}
       {data.more && (
         <Notice kind="note" inline>

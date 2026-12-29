@@ -2,6 +2,7 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
+import { practiceStates, PracticeStateSchema } from "../practice";
 import { filterInputs, MAX_SLOS, sloLine, sloProgress, SloProgressSchema } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
@@ -11,6 +12,7 @@ import { databaseUnavailable } from "./errors";
 const outputSchema = z.object({
   slos: z.array(SloProgressSchema).describe("One line per SLO attempted, weakest first."),
   more: z.boolean().describe("True when there are more SLOs than shown; a subject or topic filter narrows them."),
+  practice: z.array(PracticeStateSchema).describe("Practice states from short tests, weak first. The questions are unchecked, so these are kept apart from the marks."),
 });
 
 export function registerMyProgress(server: McpServer): void {
@@ -21,7 +23,7 @@ export function registerMyProgress(server: McpServer): void {
       title: "My progress",
       description:
         "Looks back at past practice: for a student who asks how they are doing or where they are weak. " +
-        "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades.",
+        "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak.",
       inputSchema: z.strictObject(filterInputs),
       outputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -30,13 +32,16 @@ export function registerMyProgress(server: McpServer): void {
     async (filter) => {
       const tenant = getTenant();
       try {
-        const rows = await forTenant(tenant, (client) => sloProgress(client, tenant, filter));
+        const { rows, practice } = await forTenant(tenant, async (client) => ({ rows: await sloProgress(client, tenant, filter), practice: await practiceStates(client, tenant, filter) }));
         const slos = rows.slice(0, MAX_SLOS);
         const more = rows.length > MAX_SLOS;
         const text = slos.length === 0
           ? "No practice attempts are saved here yet."
           : `Practice marks by SLO, weakest first:\n${slos.slice(0, 20).map(sloLine).join("\n")}${slos.length > 20 ? `\n(${slos.length - 20} more in the structured result.)` : ""}`;
-        return { content: [{ type: "text", text }], structuredContent: { slos, more } };
+        const states = practice.length
+          ? `\n\nShort tests, practice and not marks (the questions are unchecked, so never add these to the marks above or call them a score):\n${practice.slice(0, 20).map((p) => `- ${p.subject} SLO ${p.slo} (topic ${p.topic}): ${p.state}${p.weak_results > 1 ? `, weak ${p.weak_results} times` : ""}`).join("\n")}${practice.length > 20 ? `\n(${practice.length - 20} more in the structured result.)` : ""}`
+          : "";
+        return { content: [{ type: "text", text: text + states }], structuredContent: { slos, more, practice } };
       } catch (err) {
         return databaseUnavailable("my_progress", err);
       }

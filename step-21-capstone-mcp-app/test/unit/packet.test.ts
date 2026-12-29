@@ -4,7 +4,7 @@ import { answerRule, wantsDrawing, wantsFlowchart, type PacketRow } from "../../
 const row: PacketRow = {
   code: "1.1.1", text: "Made up", command_word: "define", level: "remember", depth_note: null, examined: true, level_code: "ssc", rule: null,
   coverage: "full", body: { passages: [{ text: "Made up.", citation: { book: "Made-up Book", chapter: "One", pages: "1" } }] },
-  errors: [], questions: [], can_test: false, ends_topic: null, structures: [], nearest: null,
+  errors: [], questions: [], asked: null, can_test: false, ends_topic: null, structures: [], nearest: null,
 };
 
 describe("answerRule", () => {
@@ -29,16 +29,34 @@ describe("answerRule", () => {
     expect(answerRule(row)).not.toContain("Not from your book");
   });
 
+  it("gives the count and its years for the first line, as the past only, and says nothing without a record", () => {
+    const rule = answerRule({ ...row, asked: { times: 4, years: [2026, 2025, 2023] } });
+    expect(rule).toContain('"Asked 4 times: 2026, 2025, 2023."');
+    expect(rule).toContain("never a prediction");
+    expect(answerRule(row)).not.toContain("past papers");
+  });
+
   it("sends the next question to Slate too, with pages or without", () => {
     for (const r of [row, { ...row, coverage: "not_covered" as const, body: null }]) expect(answerRule(r)).toContain("another study question in this chat, in any subject, call Slate again before you answer");
   });
 
-  it("ends with one offer of a short test, only when Slate can set one", () => {
-    expect(answerRule(row)).not.toContain("short test");
-    expect(answerRule({ ...row, can_test: true })).toContain("call mock_paper with slo 1.1.1");
-    expect(answerRule({ ...row, can_test: true })).not.toContain("whole topic");
-    expect(answerRule({ ...row, can_test: true, ends_topic: 1 })).toContain("offer the test on the whole topic");
-    expect(answerRule({ ...row, can_test: true, coverage: "not_covered", body: null })).not.toContain("short test");
+  it("offers one or two questions after a single SLO, never a test, and only on what the board examines", () => {
+    expect(answerRule(row)).not.toContain("one or two questions");
+    const rule = answerRule({ ...row, can_test: true });
+    expect(rule).toContain("one or two questions on this SLO, never a full test");
+    expect(rule).toContain("call mock_paper with slo 1.1.1, which plans two questions");
+    expect(rule).not.toContain("short test");
+    expect(answerRule({ ...row, can_test: true, questions: ["MCQ (1)"] })).toContain("call practice_question with slo 1.1.1");
+    expect(answerRule({ ...row, can_test: true, coverage: "not_covered", body: null })).not.toContain("one or two questions");
+  });
+
+  it("makes the short test the next step after a topic's last SLO, unless the student skipped one", () => {
+    const last = { ...row, can_test: true, ends_topic: 1 };
+    expect(answerRule(last)).toContain("the short test on topic 1 comes next and that they can skip it");
+    expect(answerRule(last)).toContain("call mock_paper with topic 1 and short");
+    expect(answerRule(last)).toContain("set_my_profile with skip_topic_test true");
+    expect(answerRule(last, true)).toContain("don't offer its short test");
+    expect(answerRule(last, true)).not.toContain("comes next");
   });
 
   it("asks for notes, and for a designed drawing where the SLO asks for understanding", () => {

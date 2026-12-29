@@ -1,0 +1,431 @@
+{
+ "parts": [
+  {
+   "name": "SSC Part II Chemistry",
+   "papers": [
+    2019,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "topics": [
+    {
+     "topic": 9,
+     "title": "Chemical Equilibrium",
+     "ideas": [
+      {
+       "idea": "le-chatelier",
+       "title": "Le Chatelier: what a change in conditions does",
+       "slos": [
+        "9.3.5",
+        "9.3.6"
+       ],
+       "times": 11,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "heat-and-energy-profile",
+       "title": "Exothermic or endothermic, in words or as an energy profile",
+       "slos": [
+        "9.2.2",
+        "9.2.5"
+       ],
+       "times": 6,
+       "years": [
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "kc-expression-and-unit",
+       "title": "Kc: writing the expression and working out its unit",
+       "slos": [
+        "9.3.2"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 10,
+     "title": "Acids, Bases and Salts",
+     "ideas": [
+      {
+       "idea": "ph-and-poh",
+       "title": "pH and pOH, from an ion concentration or on the scale",
+       "slos": [
+        "10.4.1",
+        "10.4.2",
+        "10.4.3",
+        "10.4.4"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "types-of-salt",
+       "title": "Types of salt: normal, acidic, basic, mixed and double",
+       "slos": [
+        "10.6.3"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023
+       ]
+      },
+      {
+       "idea": "acid-base-theories",
+       "title": "Which theory of acids and bases fits: Arrhenius, Brønsted-Lowry or Lewis",
+       "slos": [
+        "10.1.1",
+        "10.1.3",
+        "10.1.4",
+        "10.1.6",
+        "10.1.7"
+       ],
+       "times": 4,
+       "years": [
+        2025,
+        2024,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 11,
+     "title": "Organic Chemistry",
+     "ideas": [
+      {
+       "idea": "iupac-names",
+       "title": "IUPAC names",
+       "slos": [
+        "11.5.1",
+        "11.5.2"
+       ],
+       "times": 7,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "alkyl-radicals",
+       "title": "Alkyl radicals and how many an alkane can give",
+       "slos": [
+        "11.3.1"
+       ],
+       "times": 6,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "nature-of-organic",
+       "title": "What organic compounds share, and why there are so many",
+       "slos": [
+        "11.1.1",
+        "11.1.2",
+        "11.1.3"
+       ],
+       "times": 6,
+       "years": [
+        2026,
+        2025,
+        2023,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 12,
+     "title": "Hydrocarbons",
+     "ideas": [
+      {
+       "idea": "burning",
+       "title": "Complete and incomplete combustion",
+       "slos": [
+        "12.3.4",
+        "14.3.2"
+       ],
+       "times": 6,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "kmno4",
+       "title": "KMnO₄: what it does and doesn't oxidise",
+       "slos": [
+        "12.1.2",
+        "12.6.2"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "fuel-and-feedstock",
+       "title": "Hydrocarbons as fuels and raw materials",
+       "slos": [
+        "12.2.1"
+       ],
+       "times": 4,
+       "years": [
+        2025,
+        2024,
+        2023
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 13,
+     "title": "Natural and Synthetic Polymers",
+     "ideas": [
+      {
+       "idea": "carbohydrate-classes",
+       "title": "Classes of carbohydrate",
+       "slos": [
+        "13.3.1",
+        "13.3.2"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "protein-structure",
+       "title": "Peptide link, levels of structure and denaturation",
+       "slos": [
+        "13.4.1",
+        "13.4.2",
+        "13.4.3"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2019
+       ]
+      },
+      {
+       "idea": "vitamins",
+       "title": "Vitamins: what dissolves them, what they do",
+       "slos": [
+        "13.7.1",
+        "13.7.2",
+        "13.7.3"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 14,
+     "title": "Environmental Chemistry I: Atmosphere",
+     "ideas": [
+      {
+       "idea": "cutting-air-pollution",
+       "title": "Ways to cut air pollution",
+       "slos": [
+        "14.3.3",
+        "14.3.4",
+        "14.4.8"
+       ],
+       "times": 6,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "layers",
+       "title": "Layers of the atmosphere",
+       "slos": [
+        "14.2.2",
+        "14.2.3"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2024,
+        2023
+       ]
+      },
+      {
+       "idea": "pollutants",
+       "title": "Air pollutants: where they come from and what they do",
+       "slos": [
+        "14.3.1",
+        "14.3.2",
+        "14.3.3"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 15,
+     "title": "Environmental Chemistry II: Water",
+     "ideas": [
+      {
+       "idea": "hard-water",
+       "title": "Hard water: its causes, its cures and soap",
+       "slos": [
+        "15.2.1",
+        "15.2.2",
+        "15.2.3"
+       ],
+       "times": 9,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "water-properties",
+       "title": "Water's properties and hydrogen bonding",
+       "slos": [
+        "15.1.1",
+        "15.1.2",
+        "15.1.4"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2025,
+        2024,
+        2023
+       ]
+      },
+      {
+       "idea": "water-diseases",
+       "title": "Diseases carried by water",
+       "slos": [
+        "15.4.1"
+       ],
+       "times": 4,
+       "years": [
+        2025,
+        2024,
+        2023,
+        2019
+       ]
+      }
+     ]
+    },
+    {
+     "topic": 16,
+     "title": "Chemical Industries",
+     "ideas": [
+      {
+       "idea": "metallurgy-steps",
+       "title": "From ore to metal: the terms and the steps",
+       "slos": [
+        "16.1.2"
+       ],
+       "times": 5,
+       "years": [
+        2026,
+        2025,
+        2019
+       ]
+      },
+      {
+       "idea": "copper",
+       "title": "Copper: froth flotation, slag, Bessemer converter",
+       "slos": [
+        "16.2.4"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2025,
+        2023,
+        2019
+       ]
+      },
+      {
+       "idea": "iron",
+       "title": "Iron from the blast furnace",
+       "slos": [
+        "16.2.1",
+        "16.2.2"
+       ],
+       "times": 4,
+       "years": [
+        2026,
+        2024,
+        2023,
+        2019
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

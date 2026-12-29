@@ -17,9 +17,10 @@ const NEON = {
   org_passes: "ends_at org_id pass_id plan reference revoked_at source starts_at",
   payment_events: "event_id org_id outcome received_at tracker type user_id",
   payments: "checkout_id created_at method org_id settled_at status tracker user_id",
+  practice_states: "finished_at last_test org_id slo_id state tests_finished user_id weak_results",
   seats: "code created_at expires_at org_id redeemed_at reference revoked_at user_id",
   slo_drawings: "drawn_at expires_at level made_by org_id slo subject user_id visual",
-  study_profiles: "exam_date grade org_id subjects updated_at user_id",
+  study_profiles: "exam_date grade org_id subjects tests_skipped_at updated_at user_id",
   usage_counters: "calls kind org_id user_id window_start",
 };
 const SIGN_IN = {
@@ -27,7 +28,7 @@ const SIGN_IN = {
   session: "activeOrganizationId createdAt expiresAt id ipAddress token updatedAt userAgent userId",
 };
 
-const ANSWER = "Zebra-crossing is a point, number 8841.";
+const ANSWER = "Zebra-crossing is a point, number 8841200917.";
 let ann: TestUser;
 let question = 0;
 let point = 0;
@@ -91,6 +92,6 @@ describe("a student's own words", () => {
     expect(kept.marking_checks).toBe("[]");
     expect(JSON.parse(kept.attempts!)).toHaveLength(1);
     expect(lines.join("\n")).toContain('"tool":"check_answer"');
-    expect(JSON.stringify([waiting, kept, lines])).not.toMatch(/zebra|8841/i);
+    expect(JSON.stringify([waiting, kept, lines])).not.toMatch(/zebra|8841200917/i);
   });
 });

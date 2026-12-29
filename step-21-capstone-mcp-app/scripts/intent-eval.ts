@@ -1,5 +1,5 @@
 // npm run eval:intents   the 11 phrases in evals/intents.json
-// npm run eval:prompts   the 25 student prompts in evals/student-prompts.json
+// npm run eval:prompts   the 29 student prompts in evals/student-prompts.json
 //
 // Does a model open the right screen from what a student says? It gets the
 // server's instructions and the tool list exactly as a client does
@@ -32,7 +32,9 @@ const reply = await runModel(
 );
 const parsed = JSON.parse(reply.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")) as { tools?: string[] } | string[] | { tools?: string[] }[];
 // Some models leave the wrapper out or put it in a list.
-const picked = Array.isArray(parsed) ? parsed.flatMap((x) => (typeof x === "string" ? [x] : (x.tools ?? []))) : (parsed.tools ?? []);
+// It sometimes writes null for no tool.
+const named = Array.isArray(parsed) ? parsed.flatMap((x) => (typeof x === "string" ? [x] : (x.tools ?? []))) : (parsed.tools ?? []);
+const picked = named.map((name: string | null) => name ?? "none");
 if (picked.length !== intents.length) throw new Error(`The model named ${picked.length} tools for ${intents.length} lines. Run it again.`);
 const screens = new Set<string>();
 let failed = 0;

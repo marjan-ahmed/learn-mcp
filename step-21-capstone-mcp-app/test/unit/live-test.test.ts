@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plan, ready, SHORT_SLO, SHORT_TOPIC, type Slo, type Written } from "../../src/live-test";
+import { askedBefore, plan, ready, SHORT_SLO, SHORT_TOPIC, type Slo, type Written } from "../../src/live-test";
 
 const slo = (code: string, level = "understand", asked = 0): Slo => ({
   code, text: code, command_word: "explain", level,
@@ -13,18 +13,45 @@ const mcq: Written = {
 const crq: Written = { slo: "1.1.1", type: "crq", marks: 2, stem: "Explain.", quote: "so ΔH is negative", points: ["heat is given out", "ΔH is negative"] };
 
 describe("plan", () => {
-  it("keeps a one-SLO test on that SLO", () => {
-    const slots = plan(SHORT_SLO, [slo("1.1.1", "understand", 2)]);
-    expect(slots.map((s) => s.type)).toEqual(["mcq", "mcq", "mcq", "mcq", "crq"]);
+  it("asks two questions on one SLO, never a full test", () => {
+    const slots = plan(SHORT_SLO, [slo("1.1.1", "understand", 2)], 5);
+    expect(slots.map((s) => s.type)).toEqual(["mcq", "mcq"]);
     expect(slots.every((s) => s.slo === "1.1.1" && s.idea)).toBe(true);
   });
 
   it("uses every SLO before it repeats one, and prefers what the board asked", () => {
     const seven = ["a", "b", "c", "d", "e", "f", "g"].map((c) => slo(c));
-    expect(new Set(plan(SHORT_TOPIC, seven).map((s) => s.slo)).size).toBe(7);
+    expect(new Set(plan(SHORT_TOPIC, seven, 5).map((s) => s.slo)).size).toBe(7);
     let often = 0;
-    for (let i = 0; i < 400; i++) if (plan([{ type: "mcq", marks: 1, count: 1 }], [slo("a"), slo("b", "understand", 4)])[0]!.slo === "b") often++;
+    for (let i = 0; i < 400; i++) if (plan([{ type: "mcq", marks: 1, count: 1 }], [slo("a"), slo("b", "understand", 4)], 8)[0]!.slo === "b") often++;
     expect(often).toBeGreaterThan(260);
+  });
+
+  it("always takes the most repeated ideas first, whatever chance says", () => {
+    const topic = [slo("a", "remember", 5), slo("b", "understand", 4), slo("c", "understand", 3), slo("d", "understand", 2), ...["e", "f", "g", "h", "i", "j"].map((c) => slo(c))];
+    for (let i = 0; i < 200; i++) {
+      const slots = plan(SHORT_TOPIC, topic, 5);
+      expect(slots).toHaveLength(7);
+      expect(slots.map((s) => s.idea?.title)).toEqual(expect.arrayContaining(["idea a", "idea b", "idea c"]));
+      // The written ones go to ideas that ask for more than a definition.
+      expect(slots.find((s) => s.idea?.title === "idea a")!.type).toBe("mcq");
+      // With room for two, the two most repeated.
+      expect(plan([{ type: "mcq", marks: 1, count: 2 }], topic, 5).map((s) => s.idea?.title).sort()).toEqual(["idea a", "idea b"]);
+    }
+  });
+
+  it("takes them all when the only room left is a written question", () => {
+    const only = [slo("a", "remember", 5), slo("b", "remember", 4)];
+    expect(plan([{ type: "crq", marks: 3, count: 1 }, { type: "mcq", marks: 1, count: 1 }], only, 5).map((s) => s.idea?.title).sort()).toEqual(["idea a", "idea b"]);
+    expect(plan(SHORT_TOPIC, [], 5)).toEqual([]);
+  });
+});
+
+describe("askedBefore", () => {
+  const ideas = [{ title: "Kc: writing the expression", years: 5 }, { title: "Never asked", years: 0 }];
+  it("counts only an idea the SLO really has", () => {
+    expect(askedBefore("kc, writing the expression", ideas, 5)).toEqual({ years: 5, papers: 5 });
+    for (const named of [undefined, "Never asked", "Something the AI made up", "–"]) expect(askedBefore(named, ideas, 5)).toBeNull();
   });
 });
 

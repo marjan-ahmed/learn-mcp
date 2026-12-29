@@ -54,6 +54,8 @@ describe("tool annotations", () => {
       draw_for_slo: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       slo_drawing: READ,
       draw_slo: READ,
+      // Keeps a practice state, once per test.
+      save_practice: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       practice_question: READ,
       // Saves a mark.
       check_answer: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

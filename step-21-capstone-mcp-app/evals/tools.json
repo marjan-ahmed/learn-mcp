@@ -9,18 +9,19 @@
   {
     "name": "set_my_profile",
     "title": "Change my class and subjects",
-    "description": "Changes the saved part, subjects, exam date, or any of them. Whatever is left out stays as it was. A subjects list replaces the old one.",
+    "description": "Changes the saved part, subjects, exam date, whether the short test after a topic was skipped, or any of them. Whatever is left out stays as it was. A subjects list replaces the old one.",
     "inputs": [
       "grade",
       "subjects",
-      "exam_date"
+      "exam_date",
+      "skip_topic_test"
     ],
     "page": null
   },
   {
     "name": "list_slos",
     "title": "List SLOs",
-    "description": "Lists the subjects Slate has, or the SLOs (Student Learning Outcomes) of one subject with each command word, how much of it the approved book passages cover and how many practice questions there are. Start here when the SLO number isn't known.",
+    "description": "Lists the subjects Slate has, or the SLOs (Student Learning Outcomes) of one subject with each command word, how much of it the approved book passages cover, how many practice questions there are, and how often past papers asked it, with the years. Start here when the SLO number isn't known.",
     "inputs": [
       "subject",
       "level",
@@ -138,7 +139,7 @@
   {
     "name": "mock_paper",
     "title": "Plan a test or specimen exam",
-    "description": "Plans a mock, a specimen exam, a full paper, a timed test on the topics a student has finished, or a short test on one SLO or topic. Returns what new questions to write for this student: the board's pattern, how AKU-EB builds its questions, the usual mistakes and the book passages to write from. The student sees nothing until the written test is shown. A specimen exam comes in parts, one topic at a time.",
+    "description": "Plans a mock, a specimen exam, a full paper, a timed test on the topics a student has finished, a short test on one topic, or two questions on one SLO. Returns what new questions to write for this student: the board's pattern, how AKU-EB builds its questions, the usual mistakes and the book passages to write from. The student sees nothing until the written test is shown. A specimen exam comes in parts, one topic at a time.",
     "inputs": [
       "subject",
       "level",
@@ -154,7 +155,7 @@
   {
     "name": "show_test",
     "title": "Show the test",
-    "description": "Opens a timed test on a card, from questions newly written to a test plan. Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. It saves nothing.",
+    "description": "Opens a timed test on a card, from questions newly written to a test plan. Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. A short test's MCQ results are kept as practice (learning, passed or weak for each SLO), never as marks.",
     "inputs": [
       "subject",
       "level",
@@ -170,7 +171,7 @@
   {
     "name": "revision_plan",
     "title": "Plan my revision",
-    "description": "Plans the time left before an exam: for a student who gives an exam date or the weeks left, wants a study plan or timetable, or asks what to study next. Sets out a subject's examined SLOs week by week for the signed-in person: weakest and worth most first, each week sized by AKU-EB's pacing guide when it is loaded. Uses their own practice marks only.",
+    "description": "Plans the time left before an exam: for a student who gives an exam date or the weeks left, wants a study plan or timetable, or asks what to study next. Sets out a subject's examined SLOs week by week for the signed-in person: weakest and worth most first, each week sized by AKU-EB's pacing guide when it is loaded. Uses their own practice marks, and puts first an SLO that was weak in two short tests.",
     "inputs": [
       "subject",
       "level",
@@ -192,7 +193,7 @@
   {
     "name": "my_progress",
     "title": "My progress",
-    "description": "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades.",
+    "description": "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak.",
     "inputs": [
       "subject",
       "grade",
@@ -203,7 +204,7 @@
   {
     "name": "delete_my_data",
     "title": "Delete my study records",
-    "description": "Permanently deletes every practice attempt and mark saved for the signed-in person, their saved drawings, and their part and subjects, so their progress starts again from nothing. It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
+    "description": "Permanently deletes every practice attempt and mark saved for the signed-in person, their short test results and saved drawings, and their part and subjects, so their progress starts again from nothing. It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
     "inputs": [
       "confirmation_token",
       "confirm_text"

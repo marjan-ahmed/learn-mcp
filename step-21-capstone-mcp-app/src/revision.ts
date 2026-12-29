@@ -1,6 +1,8 @@
 // A week-by-week revision plan: what is weakest and worth most comes first, and
 // each week holds about the same amount of teaching time.
 
+import { WEAK_TWICE } from "./practice";
+
 export type RevisionInput = {
   slo: string;
   text: string;
@@ -12,6 +14,8 @@ export type RevisionInput = {
   // Class periods the pacing guide gives the SLO's subtopic, shared among its
   // SLOs. Null when no guide is loaded for it.
   periods: number | null;
+  // Weak results in short tests since the last good one. Practice, not marks.
+  weak_results?: number | undefined;
 };
 export type RevisionStep = { slo: string; text: string; command_word: string; why: string };
 export type RevisionWeek = { week: number; starts: string; periods: number | null; slos: RevisionStep[] };
@@ -33,7 +37,9 @@ export function weakest<T extends { attempts: number; percent: number | null; we
 export function revisionPlan(slos: RevisionInput[], weeks: number, now: Date): RevisionWeek[] {
   // Never tried counts as weak as 0%. Anything at 80% or more goes to the end.
   const need = (s: RevisionInput) => s.weight * (100 - (s.percent ?? 0));
-  const ordered = [...slos].sort((a, b) => Number((a.percent ?? 0) >= 80) - Number((b.percent ?? 0) >= 80) || need(b) - need(a));
+  // Weak twice in short tests comes before everything: it was tried, and it didn't stick.
+  const twice = (s: RevisionInput) => Number((s.weak_results ?? 0) >= WEAK_TWICE);
+  const ordered = [...slos].sort((a, b) => twice(b) - twice(a) || Number((a.percent ?? 0) >= 80) - Number((b.percent ?? 0) >= 80) || need(b) - need(a));
   const paced = slos.every((s) => s.periods !== null);
   const size = (s: RevisionInput) => (paced ? s.periods! : 1);
   const perWeek = ordered.reduce((n, s) => n + size(s), 0) / weeks;
@@ -52,7 +58,7 @@ export function revisionPlan(slos: RevisionInput[], weeks: number, now: Date): R
       plan.push(into);
     }
     into.total += size(s);
-    into.slos.push({ slo: s.slo, text: s.text, command_word: s.command_word, why: s.attempts === 0 ? "not practised yet" : `${s.percent}% so far` });
+    into.slos.push({ slo: s.slo, text: s.text, command_word: s.command_word, why: `${s.attempts === 0 ? (s.weak_results === undefined ? "not practised yet" : "no marks yet") : `${s.percent}% so far`}${twice(s) ? `, weak in ${s.weak_results} short tests` : ""}` });
   }
   return plan.map(({ total, ...w }) => ({ ...w, periods: paced ? Math.round(total * 10) / 10 : null }));
 }

@@ -26,6 +26,7 @@ const STUDY_TOOLS = new Set([
   "check_answer",
   "mock_paper",
   "show_test",
+  "save_practice",
   "stored_paper",
   "mark_paper",
   "revision_plan",

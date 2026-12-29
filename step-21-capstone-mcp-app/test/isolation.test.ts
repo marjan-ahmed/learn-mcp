@@ -99,13 +99,14 @@ describe("every table that belongs to a student", () => {
     await ask(ben, "set_my_profile", { grade: 12, subjects: ["physics"] });
     await ask(ben, "delete_my_data");
     await withOwner((c) => c.query("INSERT INTO slo_drawings (org_id, user_id, subject, level, slo, made_by, visual) VALUES ($1, $2, 'physics', 'hssc', '1.1.1', 'assistant', '{}')", [ben.orgId, ben.userId]));
+    await withOwner((c) => c.query("INSERT INTO practice_states (org_id, user_id, slo_id, state, last_test) SELECT $1, $2, slo_id, 'weak', gen_random_uuid() FROM questions WHERE question_id = $3", [ben.orgId, ben.userId, question]));
     const names = (await tables()).map((t) => t.name);
     const filled = await withOwner(async (c) => {
       const has: string[] = [];
       for (const t of names) if ((await c.query(`SELECT 1 FROM ${t} WHERE org_id = $1 LIMIT 1`, [ben.orgId])).rowCount) has.push(t);
       return has;
     });
-    expect(filled).toEqual(expect.arrayContaining(["attempts", "audit_log", "marking_checks", "slo_drawings", "study_profiles", "usage_counters"]));
+    expect(filled).toEqual(expect.arrayContaining(["attempts", "audit_log", "marking_checks", "practice_states", "slo_drawings", "study_profiles", "usage_counters"]));
 
     // Together, because each opens its own connection.
     await Promise.all(names.map(async (table) => {

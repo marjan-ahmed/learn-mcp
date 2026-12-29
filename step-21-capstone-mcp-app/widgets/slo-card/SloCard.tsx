@@ -19,6 +19,8 @@ type Data = {
   structures: { name: string; smiles: string; note: string | null }[];
   known_errors: string[];
   practice_questions: string[];
+  // Missing on a card made before this was counted.
+  asked?: { times: number; years: number[] } | null;
   opened_at: string | null;
   nearest_source: { title: string; publisher: string; pdf_pages: string | null } | null;
 };
@@ -100,6 +102,15 @@ export function SloCard() {
   return (
     <Panel title={`SLO ${plain(slo.code)}`} scope={slo.examined ? null : "Not in the board paper"}>
       <p className="sr-lead">{plain(slo.text, 600)}</p>
+      {data.asked && (
+        <p className="sr-asked">
+          <strong>
+            Asked {data.asked.times === 1 ? "once" : `${data.asked.times} times`}: {data.asked.years.join(", ")}
+          </strong>
+          <br />
+          <span className="sr-quiet">Counted from past papers. It doesn't tell you what will come next.</span>
+        </p>
+      )}
       <div className="sr-rule-box">
         <p>
           <strong>{plain(slo.command_word).replace(/^./, (c) => c.toUpperCase())}:</strong> {plain(slo.command_word_rule, 400)}

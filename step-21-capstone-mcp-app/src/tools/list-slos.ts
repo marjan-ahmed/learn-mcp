@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { askedLine, papersCounted } from "../asked";
 import { slosOf, subjectList } from "../content";
 import { forTenant } from "../db/tenant";
 import { filterInputs } from "../progress";
@@ -22,8 +23,13 @@ const outputSchema = z.object({
       examined: z.boolean(),
       coverage: z.enum(["full", "partial", "not_covered"]),
       practice_questions: z.number(),
+      asked: z
+        .object({ times: z.number(), years: z.array(z.number()) })
+        .optional()
+        .describe("How many times past papers asked the exam ideas of this SLO, and in which years, newest first. Absent when there is no record. A count of the past, never a prediction."),
     }),
   ),
+  papers_counted: z.array(z.number()).describe("The years of the past papers the counts come from. A year not listed was not looked at."),
 });
 
 export function registerListSlos(server: McpServer): void {
@@ -33,7 +39,7 @@ export function registerListSlos(server: McpServer): void {
       title: "List SLOs",
       description:
         "Lists the subjects Slate has, or the SLOs (Student Learning Outcomes) of one subject with each command word, how much of it " +
-        "the approved book passages cover and how many practice questions there are. Start here when the SLO number isn't known.",
+        "the approved book passages cover, how many practice questions there are, and how often past papers asked it, with the years. Start here when the SLO number isn't known.",
       inputSchema: z.strictObject({ subject: subjectInput.optional(), level: levelInput, grade: filterInputs.grade, topic: filterInputs.topic }),
       outputSchema,
       annotations: READ_HINTS,
@@ -45,9 +51,13 @@ export function registerListSlos(server: McpServer): void {
         if (!subject) {
           const subjects = await forTenant(tenant, subjectList);
           const text = subjects.length ? `Subjects:\n${subjects.map((s) => `- ${s.subject} (${s.level}): ${s.name}`).join("\n")}` : "No subject is loaded yet.";
-          return { content: [{ type: "text", text }], structuredContent: { subjects, slos: [] } };
+          return { content: [{ type: "text", text }], structuredContent: { subjects, slos: [], papers_counted: [] } };
         }
-        const rows = await forTenant(tenant, (c) => slosOf(c, { subject, level: level ?? null, grade: grade ?? null, topic: topic ?? null }));
+        const at = { subject, level: level ?? null, grade: grade ?? null };
+        const { rows, papers } = await forTenant(tenant, async (c) => {
+          const rows = await slosOf(c, { ...at, topic: topic ?? null });
+          return { rows, papers: rows.some((r) => r.asked) ? await papersCounted(c, at) : [] };
+        });
         if (rows.length === 0) return toolError(`Slate has no SLOs for that in ${subject}. Call list_slos with no arguments to see the subjects, or leave out grade and topic.`);
         const slos = rows.map((r) => ({
           slo: r.code,
@@ -60,11 +70,16 @@ export function registerListSlos(server: McpServer): void {
           examined: r.examined,
           coverage: r.coverage,
           practice_questions: r.questions,
+          ...(r.asked ? { asked: r.asked } : {}),
         }));
         const text = `${subject} SLOs:\n${slos
-          .map((s) => `- ${s.slo} [${s.command_word}] ${s.text} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions)`)
-          .join("\n")}`;
-        return { content: [{ type: "text", text }], structuredContent: { subjects: [], slos } };
+          .map((s) => `- ${s.slo} [${s.command_word}] ${s.text} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
+          .join("\n")}${
+          papers.length
+            ? `\n\n"Asked" counts the questions on each SLO's exam ideas in the ${papers.join(", ")} papers, the only ones Slate has looked at. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
+            : ""
+        }`;
+        return { content: [{ type: "text", text }], structuredContent: { subjects: [], slos, papers_counted: papers } };
       } catch (err) {
         return databaseUnavailable("list_slos", err);
       }

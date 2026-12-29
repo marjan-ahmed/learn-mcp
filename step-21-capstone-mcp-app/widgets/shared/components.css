@@ -548,6 +548,9 @@
 .sr-structure .sr-strong {
   white-space: normal;
 }
+.sr-asked {
+  margin: 0 0 var(--sr-space-4);
+}
 .sr-structure figcaption .sr-quiet {
   display: block;
 }

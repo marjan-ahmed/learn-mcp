@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
 import { answerRule, findSlo, packetStatus, packetText, wantsDrawing, type PacketRow } from "../packet";
+import { readProfile } from "../profile";
 import { filterInputs, LEVELS } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
@@ -54,6 +55,10 @@ const outputSchema = z.object({
     .object({ title: z.string(), publisher: z.string(), kind: z.enum(["book", "website"]), pdf_pages: z.string().nullable().describe("Pages that may help, when known. They are not approved.") })
     .nullable()
     .describe("Filled only for not_covered: the first source AKU-EB lists for this part of the syllabus."),
+  asked: z
+    .object({ times: z.number(), years: z.array(z.number()) })
+    .nullable()
+    .describe("How many times past papers asked the exam ideas of this SLO, and in which years, newest first. Null when there is no record. A count of the past, never a prediction."),
   practice_questions: z.array(z.string()).describe("The kinds of practice question Slate has for this SLO, with how many. Empty when it has none."),
   opened_at: z.iso.datetime().nullable().describe("For the card: when it opened, if a drawing is on its way. Null when none is needed."),
   answer_rule: z.string(),
@@ -75,8 +80,13 @@ export function registerExplainSlo(server: McpServer): void {
     },
     async ({ subject, slo, level, marks }) => {
       let rows: PacketRow[];
+      let skipped = false;
       try {
-        rows = await forTenant(getTenant(), (client) => findSlo(client, subject, slo, level ?? null));
+        const tenant = getTenant();
+        rows = await forTenant(tenant, async (client) => {
+          skipped = (await readProfile(client, tenant))?.skip_topic_test ?? false;
+          return findSlo(client, subject, slo, level ?? null);
+        });
       } catch (err) {
         return databaseUnavailable("explain_slo", err);
       }
@@ -101,11 +111,12 @@ export function registerExplainSlo(server: McpServer): void {
         structures: row.structures,
         known_errors: row.errors,
         nearest_source: status === "not_covered" ? row.nearest : null,
+        asked: row.asked,
         practice_questions: row.questions,
         opened_at: wantsDrawing(row) ? new Date().toISOString() : null,
-        answer_rule: answerRule(row),
+        answer_rule: answerRule(row, skipped),
       };
-      const text = packetText(row, marks);
+      const text = packetText(row, marks, skipped);
       // The guide comes last, so it can't push the passages out of a shortened answer.
       const content = [{ type: "text" as const, text }, ...(wantsDrawing(row) ? [{ type: "text" as const, text: guideFor(row.text) }] : [])];
       return { content, structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["passages[].text"] } };

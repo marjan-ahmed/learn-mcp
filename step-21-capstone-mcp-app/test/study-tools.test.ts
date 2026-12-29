@@ -379,8 +379,8 @@ describe("practice and marking", () => {
     });
     await as(ann);
     const short = await callTool("mock_paper", { subject: SUBJECT, slo: "1.1.1" });
-    expect(short.structuredContent).toMatchObject({ kind: "short", about: "SLO 1.1.1", marks: 7, passages: [{ slo: "1.1.1", book: "Made-up Book" }], papers_counted: [2023, 2024] });
-    expect(short.structuredContent.questions).toHaveLength(5);
+    expect(short.structuredContent).toMatchObject({ kind: "short", about: "SLO 1.1.1", marks: 2, passages: [{ slo: "1.1.1", book: "Made-up Book" }], papers_counted: [2023, 2024] });
+    expect(short.structuredContent.questions).toHaveLength(2);
     expect(short.structuredContent.questions[0].idea).toEqual({ title: "What shape it is", trap: "Calls it square", years: [2023, 2024] });
     expect(short.content[0]!.text).toContain("send them to show_test");
     // No stored question reaches the assistant as an example.
@@ -404,6 +404,11 @@ describe("practice and marking", () => {
     try {
       const shown = await show(good);
       expect(shown.structuredContent).toMatchObject({ title: "Short test, SLO 1.1.1", marks: 1, questions: [{ number: 1, correct: "B", slo_text: "What a widget is." }] });
+      // The count comes from the database, and only for an idea this SLO has.
+      expect(shown.structuredContent.questions[0].asked).toBeNull();
+      expect((await show({ ...good, idea: "What shape it is" })).structuredContent.questions[0].asked).toEqual({ years: 2, papers: 2 });
+      expect((await show({ ...good, idea: "Came in 5 of 5 past papers" })).structuredContent.questions[0].asked).toBeNull();
+      expect((await show({ ...good, asked: { years: 5, papers: 5 } })).isError).toBe(true);
       expect((await show({ ...good, quote: "widgets are made of green cheese" })).content[0]!.text).toContain("not in the passages");
       expect((await show({ ...good, slo: "9.9.9" })).content[0]!.text).toContain("no passages open");
       const { rowCount } = await withOwner((c) => c.query("SELECT 1 FROM attempts WHERE user_id = $1", [student.userId]));

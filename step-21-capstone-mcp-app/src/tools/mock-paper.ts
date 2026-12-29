@@ -56,7 +56,7 @@ const inputSchema = z.strictObject({
   grade: filterInputs.grade,
   topic: filterInputs.topic,
   topics: z.array(filterInputs.topic.unwrap()).min(1).max(20).optional().describe("Several topics, by number, such as 9 and 10: the ones the student has studied. Left out, with no topic, it is the full exam."),
-  slo: sloInput.optional().describe("One SLO, by its number in the syllabus, such as 11.2.3: a short test on it."),
+  slo: sloInput.optional().describe("One SLO, by its number in the syllabus, such as 11.2.3: two questions on it."),
   short: z.boolean().optional().describe("With a topic: a short test of about seven questions, in place of that topic's part of the exam."),
   part: z.number().int().min(1).max(30).optional().describe("Which part of a specimen exam, from 1. Each part is one topic. Left out, it is the first."),
 });
@@ -119,7 +119,11 @@ async function build(c: Client, asked: Input): Promise<Output | string> {
     if (mine.some((s) => s.choice)) choice = "On the board's paper the student may choose the long question from this topic or from another one. Tell them.";
   }
 
-  const questions = plan(shape, of);
+  const { rows: counted } = await c.query<{ year: number }>(
+    "SELECT DISTINCT p.year FROM exam_idea_papers p JOIN exam_ideas i USING (idea_id) JOIN topics t USING (topic_id) WHERE t.subject_id = $1 AND t.grade = $2 ORDER BY p.year",
+    [first.subject_id, first.grade],
+  );
+  const questions = plan(shape, of, counted.length);
   const used = of.filter((r) => questions.some((q) => q.slo === r.code));
   const { rows: packets } = await c.query<{ slo_id: number; passages: Passage[] }>("SELECT slo_id, body -> 'passages' AS passages FROM slo_packets WHERE slo_id = ANY ($1::int[])", [used.map((r) => r.slo_id)]);
   const passages = used.flatMap((r) => {
@@ -130,10 +134,6 @@ async function build(c: Client, asked: Input): Promise<Output | string> {
       return text ? [{ slo: r.code, book: p.citation.book, chapter: p.citation.chapter, pdf_pages: p.citation.pages, text }] : [];
     });
   });
-  const { rows: counted } = await c.query<{ year: number }>(
-    "SELECT DISTINCT p.year FROM exam_idea_papers p JOIN exam_ideas i USING (idea_id) JOIN topics t USING (topic_id) WHERE t.subject_id = $1 AND t.grade = $2 ORDER BY p.year",
-    [first.subject_id, first.grade],
-  );
   const kind = short ? ("short" as const) : ("specimen" as const);
   return {
     kind, about, part, parts, minutes, questions, passages,
@@ -144,6 +144,7 @@ async function build(c: Client, asked: Input): Promise<Output | string> {
     next_step: [
       `Write these ${questions.length} questions now, yourself, new for this student, and send them to show_test with kind ${kind}, minutes ${minutes}${parts > 1 ? `, part ${part} and parts ${parts}` : ""}. Don't show them in the chat, and don't ask the student first. The student is waiting, so write them straight into show_test in one go: no draft, no notes and no second pass. Slate checks them, sets the order of the options and leaves out a question that doesn't work.`,
       "Use only facts in the passages. In a calculation you may choose new numbers. Solve each MCQ in its working, in a sentence or two, before you give its letter. If it doesn't land on exactly one option, change the question.",
+      "Where the plan names an idea, write the question on that idea and send its name as idea, copied exactly.",
       "Never say a question is AKU-EB's or from a past paper: you wrote it, on the board's pattern. How often an idea was asked is a count, never a prediction.",
       choice,
       part < parts ? `When the student has finished this part, offer the next: mock_paper with the same input and part ${part + 1}.` : "",
@@ -174,7 +175,7 @@ export function registerMockPaper(server: McpServer): void {
     {
       title: "Plan a test or specimen exam",
       description:
-        "Plans a mock, a specimen exam, a full paper, a timed test on the topics a student has finished, or a short test on one SLO or topic. " +
+        "Plans a mock, a specimen exam, a full paper, a timed test on the topics a student has finished, a short test on one topic, or two questions on one SLO. " +
         "Returns what new questions to write for this student: the board's pattern, how AKU-EB builds its questions, the usual mistakes and the book passages to write from. " +
         "The student sees nothing until the written test is shown. A specimen exam comes in parts, one topic at a time.",
       inputSchema,

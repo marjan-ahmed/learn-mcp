@@ -2,7 +2,7 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
-import { ready } from "../live-test";
+import { askedBefore, ready } from "../live-test";
 import { filterInputs } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
@@ -12,9 +12,9 @@ import { levelInput, subjectInput } from "./inputs";
 
 // The second half of a test (mock_paper is the first): takes the questions the
 // assistant wrote, checks them, and shows them on a timed card. The student waits
-// while they are written, so every field here is one the card or the check needs. Nothing is saved,
-// here or in the student's progress: nobody has checked these questions, so their
-// marks shouldn't decide what Slate calls a weak SLO.
+// while they are written, so every field here is one the card or the check needs. Nothing is saved
+// here. After a short test the card keeps how each SLO went as a practice state
+// (save_practice), never in the student's progress: nobody has checked these questions.
 //
 // The card needs the key to mark the MCQs, so it is in the structured answer. The
 // assistant wrote it, so that tells it nothing new.
@@ -26,6 +26,7 @@ const words = (max: number) => z.string().trim().min(1).max(max);
 const question = z.strictObject({
   slo: z.string().trim().regex(/^[A-Za-z0-9.-]{1,20}$/).describe("The SLO from the plan."),
   type: z.enum(["mcq", "crq", "erq"]),
+  idea: words(200).optional().describe("The idea the plan names for this question, copied exactly. Left out when it names none."),
   marks: z.number().int().min(1).max(8),
   quote: words(400).describe("Five to twelve words in a row from one passage of this SLO, which the answer rests on. Shown to the student after marking."),
   stem: words(900).describe("The question. Write formulae with real subscripts and arrows, such as H₂O and ⇌."),
@@ -49,6 +50,9 @@ const inputSchema = z.strictObject({
 
 const LETTERS = ["A", "B", "C", "D"];
 const outputSchema = z.object({
+  test_id: z.string().describe("For the card: names this test, so its result is kept once."),
+  subject: z.string(),
+  grade: z.number(),
   kind: z.enum(["short", "specimen"]),
   title: z.string(),
   minutes: z.number(),
@@ -69,11 +73,12 @@ const outputSchema = z.object({
       working: z.string().nullable(),
       points: z.array(z.string()),
       quote: z.string(),
+      asked: z.object({ years: z.number(), papers: z.number() }).nullable().describe("In how many of the past papers counted this idea came: a count of the past, not a forecast."),
     }),
   ),
 });
 
-type Covered = { code: string; text: string; topic: number; title: string; passages: { text: string }[] };
+type Covered = { code: string; text: string; grade: number; topic: number; title: string; passages: { text: string }[]; ideas: { title: string; years: number }[]; papers: number };
 
 export function registerShowTest(server: McpServer): void {
   const tool = registerAppTool(
@@ -83,7 +88,7 @@ export function registerShowTest(server: McpServer): void {
       title: "Show the test",
       description:
         "Opens a timed test on a card, from questions newly written to a test plan. " +
-        "Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. It saves nothing.",
+        "Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. A short test's MCQ results are kept as practice (learning, passed or weak for each SLO), never as marks.",
       inputSchema,
       outputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -95,7 +100,11 @@ export function registerShowTest(server: McpServer): void {
         // Row-level security leaves out the chapters the student's plan doesn't open.
         covered = await forTenant(getTenant(), async (c) => {
           const { rows } = await c.query<Covered>(
-            `SELECT o.code, o.text, t.number AS topic, t.title, k.body -> 'passages' AS passages
+            `SELECT o.code, o.text, t.grade, t.number AS topic, t.title, k.body -> 'passages' AS passages,
+                    coalesce((SELECT json_agg(json_build_object('title', i.title, 'years', (SELECT count(DISTINCT p.year) FROM exam_idea_papers p WHERE p.idea_id = i.idea_id)))
+                                FROM exam_idea_slos x JOIN exam_ideas i USING (idea_id) WHERE x.slo_id = o.slo_id), '[]') AS ideas,
+                    (SELECT count(DISTINCT p.year)::int FROM exam_idea_papers p JOIN exam_ideas i USING (idea_id) JOIN topics y USING (topic_id)
+                      WHERE y.subject_id = t.subject_id AND y.grade = t.grade) AS papers
                FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id) JOIN slo_packets k ON k.slo_id = o.slo_id
               WHERE su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::int IS NULL OR t.grade = $3) AND o.code = ANY ($4::text[])
                 AND k.coverage <> 'not_covered' AND jsonb_array_length(coalesce(k.body -> 'passages', '[]')) > 0`,
@@ -117,6 +126,9 @@ export function registerShowTest(server: McpServer): void {
       const topics = [...new Map(codes.map((code) => [slo.get(code)!.topic, slo.get(code)!.title]))];
       const about = codes.length === 1 ? `SLO ${codes[0]}` : topics.map(([n, title]) => (topics.length === 1 ? `Topic ${n}: ${title}` : `Topic ${n}`)).join(", ");
       const test: z.infer<typeof outputSchema> = {
+        test_id: crypto.randomUUID(),
+        subject,
+        grade: slo.get(codes[0]!)!.grade,
         kind,
         title: `${kind === "short" ? "Short test" : "Specimen exam"}, ${about}`,
         minutes,
@@ -136,13 +148,15 @@ export function registerShowTest(server: McpServer): void {
           working: q.working ?? null,
           points: q.points ?? [],
           quote: q.quote,
+          asked: askedBefore(q.idea, slo.get(q.slo)!.ideas, slo.get(q.slo)!.papers),
         })),
       };
       const text = [
         left.length ? `Slate left out ${left.length} of your questions, so don't mention the plan's number. ${left.join(" ")}` : "",
         `The student now sees the test: ${questions.length} questions, ${test.marks} marks, ${minutes} minutes. Say in one line that it's ready and that you wrote it, on AKU-EB's pattern. Slate checked that each question rests on the book, not that every answer is right.`,
+        "After marking, the card says in how many past papers a question's idea came. That is a count of the past: never call it a prediction, or the question AKU-EB's.",
         "Don't show or hint at any answer until they have tried it.",
-        "The card marks the MCQs. Written answers come to the chat: mark each against the points you wrote, one mark for each separate point, quoting the student's own words, and call the mark an estimate. Don't use check_answer, because these questions have no number in Slate. Nothing here is saved to their progress.",
+        "The card marks the MCQs. Written answers come to the chat: mark each against the points you wrote, one mark for each separate point, quoting the student's own words, and call the mark an estimate. Don't use check_answer, because these questions have no number in Slate. Nothing here counts in their progress: after a short test the card keeps only whether each SLO is learning, passed or weak, as practice.",
         "If a student doubts an answer, work the question out again. If the key was wrong, say so plainly and give the mark.",
         "If this app shows no card, ask the questions in the chat, one at a time.",
       ]

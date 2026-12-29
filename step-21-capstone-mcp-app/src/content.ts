@@ -1,4 +1,5 @@
 import type { Client } from "pg";
+import { askedSql, type Asked } from "./asked";
 
 // Reads of the shared content tables that several tools need. No row here
 // belongs to a student.
@@ -16,6 +17,7 @@ export type SloRow = {
   examined: boolean;
   coverage: "full" | "partial" | "not_covered";
   questions: number;
+  asked: Asked | null;
 };
 
 export type SloScope = { subject: string; level: string | null; grade: number | null; topic: string | null };
@@ -24,7 +26,8 @@ export async function slosOf(client: Client, s: SloScope): Promise<SloRow[]> {
   const { rows } = await client.query<SloRow>(
     `SELECT o.slo_id, su.level_code, t.grade, t.number AS topic, t.title AS topic_title, o.code, o.text, o.command_word,
             o.level, o.examined, coalesce(k.coverage, 'not_covered') AS coverage,
-            (SELECT count(*)::int FROM questions q WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate') AS questions
+            (SELECT count(*)::int FROM questions q WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate') AS questions,
+            ${askedSql("o.slo_id")} AS asked
        FROM slos o
        JOIN subtopics st USING (subtopic_id)
        JOIN topics t USING (topic_id)
