@@ -1,7 +1,8 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CONTACT_EMAIL, SITE_URL } from "../src/auth/layout";
-import { docsPage, homePage, notFoundPage, plansPage, privacyPage, supportPage, termsPage } from "../src/site/pages";
+import { docsPage, homePage, notFoundPage, privacyPage, supportPage, termsPage } from "../src/site/pages";
+import { withOwner } from "./neon";
 
 // The website is published to Cloudflare Pages from these functions. The Worker
 // serves only the sign-in pages, and sends the old addresses to the website.
@@ -9,7 +10,7 @@ import { docsPage, homePage, notFoundPage, plansPage, privacyPage, supportPage, 
 const get = (path: string) => exports.default.fetch(new Request(new URL(path, env.BETTER_AUTH_URL)));
 
 describe("the website", () => {
-  const PAGES = { home: homePage, plans: plansPage, docs: () => docsPage("https://slate.example/mcp"), privacy: privacyPage, terms: termsPage, support: supportPage, notFound: notFoundPage };
+  const PAGES = { home: homePage, docs: () => docsPage("https://slate.example/mcp"), privacy: privacyPage, terms: termsPage, support: supportPage, notFound: notFoundPage };
   it.each(Object.entries(PAGES))("%s has the header, the footer and a way to reach us", async (_name, render) => {
     const html = await render().text();
     expect(html).toContain('<header class="top">');
@@ -26,8 +27,49 @@ describe("the website", () => {
     for (const tool of ["today", "get_my_plan", "upgrade_plan", "redeem_seat_code", "check_answer", "mock_paper"]) expect(html).toContain(`<code>${tool}</code>`);
   });
 
+  it("lists the most asked ideas with their counts, and never as what will come", async () => {
+    const html = await homePage().text();
+    const section = html.slice(html.indexOf('id="most-asked"'), html.indexOf('id="plans"'));
+    expect(section.match(/<details/g)).toHaveLength(8);
+    expect(section.match(/Asked (once|\d+ times): 20\d\d/g)).toHaveLength(24);
+    expect(section).toContain("It can't tell you what comes next");
+    expect(section).not.toMatch(/guess|predict|likely|expected|important question|sure to|will come|must do|chance/i);
+  });
+
   it("says payments are in test mode where it gives a price", async () => {
-    for (const render of [homePage, plansPage]) expect(await render().text()).toContain("Payments are in test mode");
+    expect(await homePage().text()).toContain("Payments are in test mode");
+  });
+
+  // The order and the facts are the point of the page, so they are checked.
+  it("shows the demo, the value, the comparison, then the price with its terms", async () => {
+    const html = (await homePage().text()).replace(/<style>[\s\S]*?<\/style>/, "").replaceAll("&nbsp;", " ");
+    const main = html.slice(html.indexOf('id="demo"'), html.indexOf("How to get the 30-day pass"));
+    const at = ['id="demo"', "in 30 days</h2>", 'class="vs"', "<b>Rs 499</b>", "About Rs 17 a day for 30 days", "It does not renew by itself.", "There are no refunds", "Get the 30-day pass for Rs 499"].map((text) => main.indexOf(text));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    // No price above the comparison.
+    expect(main.slice(0, main.indexOf('class="vs"'))).not.toContain("499");
+  });
+
+  it("offers two plans, with no timer and no price that was never charged", async () => {
+    const html = await homePage().text();
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="parents"'));
+    expect([...plans.matchAll(/<th scope="col">([^<]+)/g)].map((m) => m[1])).toEqual(["Free", "Monthly"]);
+    expect(plans).not.toMatch(/<(s|del|strike)>|line-through|countdown|% off|discount|limited time/i);
+  });
+
+  it("says there are no refunds in the terms too", async () => {
+    expect(await PAGES.terms().text()).toMatch(/does not renew by itself.*There are no refunds/s);
+  });
+
+  it("counts a view of the plans as a number and nothing else", async () => {
+    const send = (origin: string) => exports.default.fetch(new Request(new URL("/count/plans", env.BETTER_AUTH_URL), { method: "POST", headers: { origin } }));
+    const views = () => withOwner(async (c) => (await c.query<{ n: number }>("SELECT coalesce(sum(views), 0)::int AS n FROM page_counts")).rows[0]!.n);
+    const before = await views();
+    expect((await send(SITE_URL)).status).toBe(204);
+    expect((await send("https://evil.example")).status).toBe(403);
+    expect(await views()).toBe(before + 1);
+    expect(homePage().headers.get("content-security-policy")).toContain("connect-src 'self' https://slate.");
   });
 
   it("can be found by search engines, except the page for a wrong address", async () => {

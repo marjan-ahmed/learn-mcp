@@ -44,7 +44,9 @@ describe("book text", () => {
 
   it("can't be asked for by page, chapter, book or list of SLOs", async () => {
     const { tools } = (await rpc("tools/list", {})).result;
-    const inputs = (tools as { inputSchema?: { properties?: Record<string, unknown> } }[]).flatMap((t) => Object.keys(t.inputSchema?.properties ?? {}));
+    // from_book only labels a drawing as from the book or not. As a yes or no it can't ask for text.
+    const label = ([name, schema]: [string, { type?: string }]) => name === "from_book" && schema.type === "boolean";
+    const inputs = (tools as { inputSchema?: { properties?: Record<string, { type?: string }> } }[]).flatMap((t) => Object.entries(t.inputSchema?.properties ?? {}).filter((p) => !label(p)).map(([name]) => name));
     expect(inputs.length).toBeGreaterThan(5);
     expect(inputs.filter((k) => /page|chapter|book|source|passage|offset|limit/i.test(k))).toEqual([]);
     for (const args of [{ slo: ["11.1.1", "11.1.2"] }, { slo: "11.*" }, { slo: "11.1.1", page: 7 }]) {

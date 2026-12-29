@@ -5,7 +5,7 @@ import { siteFooter, slimHeader } from "../auth/layout";
 import { escapeHtml, page } from "../auth/page-shell";
 import { ownerOf, type Self } from "../db/tenant";
 import { safeDbErrorFields } from "../tools/errors";
-import { PLAN_STYLE, monthlyCard } from "../site/plan-cards";
+import { comparePlans, OUTCOME, passFacts, PLAN_STYLE, PRICE } from "../site/plan-cards";
 import { readCheckout, startPayment, type CheckoutState } from "./checkout";
 import { rupees } from "./plans";
 import { paymentsReady, RaastNotEnabled, TEST_MODE } from "./safepay";
@@ -86,7 +86,7 @@ function simplePage(title: string, text: string, status = 200): Response {
   return page(title, `${slimHeader("Paying for Slate")}\n<main class="layout" id="main"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p></div></main>\n${siteFooter(true)}`, "", status);
 }
 
-const what = (c: CheckoutState) => (c.plan === "tutor_seats" ? `${c.seats} tutor seat${c.seats === 1 ? "" : "s"}, ${c.days} days each` : `Slate ${c.name}, ${c.days} days`);
+const what = (c: CheckoutState) => (c.plan === "tutor_seats" ? `${c.seats} tutor seat${c.seats === 1 ? "" : "s"}, ${c.days} days each` : `Slate for ${c.days} days, every chapter it has loaded`);
 const doneText = (c: CheckoutState) =>
   c.plan === "tutor_seats" ? "Go back to your chat and ask Slate for your plan to see the seat codes." : "Go back to your chat. Your next question to Slate already uses the new plan.";
 
@@ -105,16 +105,23 @@ function payPage(id: string, c: CheckoutState): Response {
   if (c.paid) return simplePage("Payment received", doneText(c));
   if (c.expired) return simplePage("This link has expired", "Payment links last one hour. Ask Slate in your chat for a new one.", 410);
   const price = escapeHtml(rupees(c.amountPaisa));
+  // A student's pass gets the home page's order: what it does, Free beside Monthly,
+  // the price and its terms, and only then the ways to pay.
+  const seats = c.plan === "tutor_seats";
   return page(
     "Pay for Slate",
     `${slimHeader("Paying for Slate")}
 <main class="layout" id="main">
   <div>
-    <h1 id="title">Pay ${price}</h1>
-    <p id="intro">${escapeHtml(what(c))}. One payment, and nothing renews by itself.</p>
+    <h1 id="title">${seats ? `Pay ${price}` : OUTCOME.title}</h1>
+    <p id="intro">${seats ? `${escapeHtml(what(c))}.` : OUTCOME.text}</p>
+    <div id="offer">
+    ${seats ? "" : comparePlans()}
+    <div class="plan monthly dark"><h2>${seats ? "Before you pay" : "The 30-day pass"}</h2>${seats ? "" : PRICE}${passFacts()}</div>
+    </div>
     ${TEST_MODE ? `<p class="hint"><b>Test mode.</b> No real money moves. Use a Safepay test card. The QR code is a sample that no app can pay.</p>` : ""}
     <div id="ways">
-      <div class="actions"><button class="primary" id="card"><span>Pay by card</span></button></div>
+      <div class="actions"><button class="primary" id="card"><span>Pay ${price} by card</span></button></div>
       <p class="or">or with JazzCash, Easypaisa or a bank app</p>
       <div class="actions"><button id="raast"><span>Show a Raast QR code</span></button></div>
       <form id="request">
@@ -123,17 +130,18 @@ function payPage(id: string, c: CheckoutState): Response {
         <div class="actions"><button><span>Send a request to my app</span></button></div>
       </form>
     </div>
+    ${seats ? "" : SAFE}
     <div id="qr" hidden></div>
     <p id="say" role="status" aria-live="polite"></p>
     <p class="error" id="error" role="alert"></p>
     <div class="actions" id="again" hidden><button id="retry"><span>Choose another way to pay</span></button></div>
   </div>
-  ${c.plan === "tutor_seats" ? SEATS_TIP : `<aside aria-label="What you get">${monthlyCard("h2")}${SAFE}</aside>`}
+${seats ? SEATS_TIP : ""}
 </main>
 ${siteFooter(true)}`,
     `const DONE = ${JSON.stringify(doneText(c))};${SCRIPT}`,
     200,
-    { style: PLAN_STYLE },
+    { style: `${PLAN_STYLE} #offer { display: grid; gap: 1.25rem; margin-block: 1.25rem; }${seats ? "" : " .layout { max-width: 40rem; } @media (min-width: 54rem) { .layout { grid-template-columns: minmax(0, 1fr); } }"}` },
   );
 }
 
@@ -163,7 +171,7 @@ const SCRIPT = `
       if (mine !== round) return;
       if (data.paid) {
         at("title").textContent = "Payment received"; at("intro").textContent = DONE;
-        at("ways").hidden = at("qr").hidden = at("again").hidden = true; say(""); return;
+        at("ways").hidden = at("qr").hidden = at("again").hidden = at("offer").hidden = true; say(""); return;
       }
       if (data.failed) { choose(); fail("That payment didn't go through. You can try again."); return; }
       await new Promise((r) => setTimeout(r, wait));

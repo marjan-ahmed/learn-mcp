@@ -1,0 +1,376 @@
+{
+ "from_book": true,
+ "title": "Same formula, atoms joined differently",
+ "try_this": "Switch the kind and compare each pair. Count the atoms: they never change. Hydrogen atoms are left out.",
+ "controls": [
+  {
+   "name": "k",
+   "label": "Kind of isomerism",
+   "choices": [
+    "Chain",
+    "Position",
+    "Functional group"
+   ]
+  }
+ ],
+ "scene": {
+  "x": [
+   0,
+   34
+  ],
+  "y": [
+   0,
+   23
+  ],
+  "axes": "none",
+  "same_scale": true,
+  "shapes": [
+   {
+    "kind": "line",
+    "points": [
+     [
+      6,
+      16
+     ],
+     [
+      24,
+      16
+     ]
+    ],
+    "color": "ink",
+    "show": "k < 2"
+   },
+   {
+    "kind": "line",
+    "points": [
+     [
+      9,
+      16
+     ],
+     [
+      21,
+      16
+     ]
+    ],
+    "color": "ink",
+    "show": "k == 2"
+   },
+   {
+    "kind": "line",
+    "points": [
+     [
+      9,
+      5.5
+     ],
+     [
+      21,
+      5.5
+     ]
+    ],
+    "color": "ink"
+   },
+   {
+    "kind": "line",
+    "points": [
+     [
+      15,
+      5.5
+     ],
+     [
+      15,
+      10
+     ]
+    ],
+    "color": "ink",
+    "show": "k < 2"
+   },
+   {
+    "kind": "circle",
+    "x": 6,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k < 2"
+   },
+   {
+    "kind": "text",
+    "x": 6,
+    "y": 16,
+    "text": "C",
+    "show": "k < 2"
+   },
+   {
+    "kind": "circle",
+    "x": 12,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k < 2"
+   },
+   {
+    "kind": "text",
+    "x": 12,
+    "y": 16,
+    "text": "C",
+    "show": "k < 2"
+   },
+   {
+    "kind": "circle",
+    "x": 18,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k < 2"
+   },
+   {
+    "kind": "text",
+    "x": 18,
+    "y": 16,
+    "text": "C",
+    "show": "k < 2"
+   },
+   {
+    "kind": "circle",
+    "x": 24,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k == 0"
+   },
+   {
+    "kind": "text",
+    "x": 24,
+    "y": 16,
+    "text": "C",
+    "show": "k == 0"
+   },
+   {
+    "kind": "circle",
+    "x": 24,
+    "y": 16,
+    "r": 1.5,
+    "color": "green",
+    "fill": true,
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 24,
+    "y": 16,
+    "text": "Cl",
+    "show": "k == 1"
+   },
+   {
+    "kind": "circle",
+    "x": 9,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 9,
+    "y": 16,
+    "text": "C",
+    "show": "k == 2"
+   },
+   {
+    "kind": "circle",
+    "x": 15,
+    "y": 16,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 16,
+    "text": "C",
+    "show": "k == 2"
+   },
+   {
+    "kind": "circle",
+    "x": 21,
+    "y": 16,
+    "r": 1.5,
+    "color": "orange",
+    "fill": true,
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 21,
+    "y": 16,
+    "text": "O",
+    "show": "k == 2"
+   },
+   {
+    "kind": "circle",
+    "x": 9,
+    "y": 5.5,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "1"
+   },
+   {
+    "kind": "text",
+    "x": 9,
+    "y": 5.5,
+    "text": "C",
+    "show": "1"
+   },
+   {
+    "kind": "circle",
+    "x": 21,
+    "y": 5.5,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "1"
+   },
+   {
+    "kind": "text",
+    "x": 21,
+    "y": 5.5,
+    "text": "C",
+    "show": "1"
+   },
+   {
+    "kind": "circle",
+    "x": 15,
+    "y": 5.5,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k < 2"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 5.5,
+    "text": "C",
+    "show": "k < 2"
+   },
+   {
+    "kind": "circle",
+    "x": 15,
+    "y": 5.5,
+    "r": 1.5,
+    "color": "orange",
+    "fill": true,
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 5.5,
+    "text": "O",
+    "show": "k == 2"
+   },
+   {
+    "kind": "circle",
+    "x": 15,
+    "y": 10,
+    "r": 1.5,
+    "color": "blue",
+    "fill": true,
+    "show": "k == 0"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 10,
+    "text": "C",
+    "show": "k == 0"
+   },
+   {
+    "kind": "circle",
+    "x": 15,
+    "y": 10,
+    "r": 1.5,
+    "color": "green",
+    "fill": true,
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 10,
+    "text": "Cl",
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 20,
+    "text": "n-butane",
+    "show": "k == 0"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 2,
+    "text": "Isobutane",
+    "show": "k == 0"
+   },
+   {
+    "kind": "text",
+    "x": 28,
+    "y": 11,
+    "text": "Both C₄H₁₀",
+    "show": "k == 0"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 20,
+    "text": "1-chloropropane",
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 2,
+    "text": "2-chloropropane",
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 28,
+    "y": 11,
+    "text": "Both C₃H₇Cl",
+    "show": "k == 1"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 20,
+    "text": "Ethyl alcohol",
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 15,
+    "y": 2,
+    "text": "Dimethyl ether",
+    "show": "k == 2"
+   },
+   {
+    "kind": "text",
+    "x": 28,
+    "y": 11,
+    "text": "Both C₂H₆O",
+    "show": "k == 2"
+   }
+  ]
+ }
+}

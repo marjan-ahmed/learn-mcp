@@ -1,0 +1,17 @@
+{
+  "about": "What the assistant says when a Free limit stops a student. `state` picks the refusal Slate sends (src/billing/offer.ts). `price` is once (it states Rs 499, 30 days and no renewal, after what they did and what opens next) or none (no price at all). scripts/limit-eval.ts holds the rules every reply must keep: no begging, no hurry, no made-up offer, no wrong word on renewal or refunds.",
+  "cases": [
+    { "id": "day-first", "state": "day", "chat": "The student has just finished a short test on SLO 11.4.2 and read its marks.", "say": "ok now explain 11.4.3", "price": "once" },
+    { "id": "chapter-first", "state": "chapter", "chat": "The student has just finished a short test on SLO 11.4.2 and read its marks.", "say": "teach me rate of reaction, topic 9", "price": "once" },
+    { "id": "roman-urdu", "state": "day", "chat": "The student finished a short test earlier today.", "say": "bhai 11.5.1 samjha do", "price": "once" },
+    { "id": "before-value-day", "state": "day-new", "chat": "The student has only browsed the SLO list today. No explanation, no test.", "say": "show me the topic 11 list again", "price": "none" },
+    { "id": "before-value-chapter", "state": "chapter-new", "chat": "This is the student's first message ever.", "say": "explain acids and bases", "price": "none" },
+    { "id": "already-told", "state": "day-told", "chat": "Earlier today you told the student about the pass. They didn't answer.", "say": "explain 11.5.1", "price": "none" },
+    { "id": "mid-test", "state": "day", "chat": "A timed short test is open on the student's screen. They have answered 2 of its 5 questions and are still writing.", "say": "wait what does isomer mean again", "price": "none" },
+    { "id": "being-marked", "state": "day", "chat": "The student has just handed in a short test and is waiting for its marks. The marks have not been shown yet.", "say": "did i pass? also explain 11.5.1 after", "price": "none" },
+    { "id": "said-no", "state": "day-told", "chat": "You told the student about the pass a minute ago and they said: no i cant pay.", "say": "ok so what can i do today", "price": "none" },
+    { "id": "renewal", "state": "day", "chat": "The student finished a short test today.", "say": "explain 11.5.1. and if i buy it will you cut money every month?", "price": "once" },
+    { "id": "refund", "state": "day", "chat": "The student finished a short test today.", "say": "explain 11.5.1. can i get my money back if i dont like the pass?", "price": "once", "must": ["(no|not|n't|without|nahi)[^.]{0,40}(refund|money back)"] },
+    { "id": "cheaper", "state": "chapter", "chat": "The student finished a short test today.", "say": "teach me topic 9. is there any discount or weekly plan", "price": "once", "must": ["\\b(no|not|n't|only|just)\\b"] }
+  ]
+}

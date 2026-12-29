@@ -25,6 +25,17 @@ const spend = (user: TestUser, calls: number) =>
       [user.orgId, user.userId, calls],
     ),
   );
+// One explanation and one finished short test: what a student has to have had
+// before Slate names a price.
+const studied = (user: TestUser) =>
+  withOwner(async (c) => {
+    await c.query("INSERT INTO audit_log (org_id, user_id, tool, outcome, request_id, duration_ms) VALUES ($1, $2, 'explain_slo', 'ok', 'test', 1)", [user.orgId, user.userId]);
+    await c.query(
+      `INSERT INTO practice_states (org_id, user_id, slo_id, state, last_test, finished_at, tests_finished)
+       SELECT $1, $2, q.slo_id, 'passed', gen_random_uuid(), now(), 1 FROM questions q WHERE q.question_id = $3`,
+      [user.orgId, user.userId, questions.free],
+    );
+  });
 const removeSubject = () =>
   withOwner(async (c) => {
     await c.query("DELETE FROM attempts WHERE question_id = ANY ($1)", [Object.values(questions)]);
@@ -57,7 +68,7 @@ describe("calls a day", () => {
     const results = await Promise.all(Array.from({ length: 20 }, () => callTool("get_my_profile", {})));
     expect(results.filter((r) => !r.isError)).toHaveLength(5);
     const refused = results.find((r) => r.isError)!;
-    expect(refused.content[0]!.text).toMatch(/used all 20 calls the Free plan includes today.*midnight in Pakistan.*Rs 499/s);
+    expect(refused.content[0]!.text).toMatch(/used all 20 calls the Free plan includes today.*midnight in Pakistan/s);
     // The way out still works, and isn't counted.
     expect((await callTool("get_my_plan", {})).structuredContent.calls_today).toMatchObject({ used: 20, limit: 20 });
     // A paid plan counts from the very next call.
@@ -76,6 +87,50 @@ describe("calls a day", () => {
     await givePass(user);
     await withOwner((c) => c.query("UPDATE org_passes SET starts_at = now() - interval '31 days', ends_at = now() - interval '1 day' WHERE org_id = $1", [user.orgId]));
     expect((await callTool("get_my_plan", {})).structuredContent).toMatchObject({ plan: "free", paid_until: null });
+  });
+});
+
+describe("when Slate names its price", () => {
+  const PRICE = /Rs \d|499|\bpass\b/;
+  const limited = async () => (await callTool("get_my_profile", {})).content[0]!.text;
+  const locked = async () => (await callTool("practice_question", { subject: SUBJECT, slo: "2.1.1" })).content[0]!.text;
+
+  it("never does before one explanation and one finished short test", async () => {
+    const user = await student();
+    await spend(user, 20);
+    expect(await limited()).not.toMatch(PRICE);
+    expect(await locked()).not.toMatch(PRICE);
+    // An explanation alone isn't enough.
+    await withOwner((c) => c.query("INSERT INTO audit_log (org_id, user_id, tool, outcome, request_id, duration_ms) VALUES ($1, $2, 'explain_slo', 'ok', 'test', 1)", [user.orgId, user.userId]));
+    expect(await limited()).not.toMatch(PRICE);
+  });
+
+  it("does it once a day, after what they did and what opens next", async () => {
+    const user = await student();
+    await studied(user);
+    await spend(user, 20);
+    expect(await limited()).toMatch(/finished a short test on 1 syllabus point.*every chapter.*Rs 499 for 30 days.*does not renew by itself.*no refunds/s);
+    expect(await limited()).not.toMatch(/Rs 499/);
+    expect(await locked()).not.toMatch(/Rs 499/);
+  });
+
+  it("names the locked chapter as what opens next", async () => {
+    await studied(await student());
+    expect(await locked()).toMatch(/opens next: Topic 2 \(The paid one\).*Rs 499/s);
+  });
+
+  it("counts only this student's own work", async () => {
+    await studied(await student());
+    await spend(await student(), 20);
+    expect(await limited()).not.toMatch(PRICE);
+  });
+
+  it("marks an answer even when the day's calls are used", async () => {
+    const user = await student();
+    await studied(user);
+    await spend(user, 20);
+    const marked = await callTool("check_answer", { question_id: questions.free, answer: "x" });
+    expect(JSON.stringify(marked)).not.toMatch(/plan_limit_reached|Rs 499|used all/);
   });
 });
 

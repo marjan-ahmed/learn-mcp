@@ -1,7 +1,10 @@
 import { siteFooter, siteHeader } from "../auth/layout";
 import { page } from "../auth/page-shell";
 import { connect, COPY_SCRIPT } from "./connect";
-import { PLAN_STYLE, planCards } from "./plan-cards";
+import { demo, DEMO_STYLE } from "./demo";
+import { MOST_ASKED_STYLE, mostAsked } from "./most-asked";
+import { PLAN_STYLE } from "./plan-cards";
+import { COUNT_SCRIPT, COUNTER, PLANS_FAQ, PLANS_STYLE, plansSection } from "./plans";
 import { homeData, seoHead } from "./seo";
 
 // The home page. Phone first: what Slate does, what is ready for you, how to
@@ -11,7 +14,8 @@ import { homeData, seoHead } from "./seo";
 const TITLE = "AKU-EB SLOs explained from your book, then practice | Slate";
 const DESCRIPTION = "Ask about an AKU-EB syllabus point in Claude or ChatGPT. Slate explains it from the textbook, names the page, then you try and see what you missed.";
 
-const STYLE = `${PLAN_STYLE}
+const STYLE = `${PLAN_STYLE}${MOST_ASKED_STYLE}${DEMO_STYLE}${PLANS_STYLE}
+  .made { margin-top: 1.25rem; }
   .band { padding-block: 4.5rem; }
   .band h2 + * { margin-top: 1.5rem; }
   .hero { padding-block: 2rem 4rem; }
@@ -89,10 +93,6 @@ const STYLE = `${PLAN_STYLE}
     .try:has(#t-write:checked) .written, .try:has(#t-check:checked) .checked, .try:has(#t-wipe:checked) .wiped { visibility: visible; opacity: 1; }
   }
 
-  .plans .head { display: grid; gap: 1rem; margin-bottom: 3.5rem; }
-  .plans .head h2 + p { margin-top: 0; }
-  .plans .note { margin-top: 2rem; font-weight: 600; }
-  .plans .note + p { margin-top: 0.5rem; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4rem; }
   .pair p + p { margin-top: 0.75rem; }
 
@@ -117,7 +117,6 @@ const STYLE = `${PLAN_STYLE}
     .two { display: grid; grid-template-columns: 5fr 7fr; gap: 4rem; align-items: start; }
     .two h2 + * { margin-top: 0; }
     .try .head { display: grid; grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; }
-    .plans .head { grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; }
     .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .results h3 { font-size: 1.75rem; }
   }
@@ -134,7 +133,7 @@ const choice = (legend: string, ...options: string[]) => `<fieldset class="seg">
 const FAQ = [
   ["Why is it called Slate?", "A slate is a small writing board in a wooden frame. Schoolchildren once practised on one: write, check, wipe it clean and try again. Slate works the same way."],
   ["What do I need?", "A Claude or ChatGPT account that can add Slate, and a free Slate account. You make the Slate account while you connect."],
-  ["Is Slate free?", "Organic chemistry (SSC Part II, Topic 11) is free, with 20 requests a day. Monthly opens all 16 SSC Chemistry topics for Rs 499 for 30 days, and it never renews by itself. Payments are in test mode for now."],
+  ["Is Slate free?", "Organic chemistry (SSC Part II, Topic 11) is free, with 20 requests a day. Monthly opens all 16 SSC Chemistry topics for Rs 499 for 30 days. It does not renew by itself, and there are no refunds. Payments are in test mode for now."],
   ["Will it do my homework?", "No. It explains from the book, then you write your own try. After that it says which marks you got and which points are missing."],
   ["Can Slate be wrong?", "Yes. Your AI app writes the explanations from textbook passages, and books can have mistakes too. Open the page Slate names and check it yourself."],
   ["Is Slate from AKU-EB?", "No, it is independent."],
@@ -161,8 +160,8 @@ const MAIN = `<main id="main">
     ${choice("Subject", radio("subject", "s-chem", "Chemistry", " checked"), radio("subject", "s-other", "Other"))}
   </div>
   <div class="results" aria-live="polite">
-    <div class="r-two"><h3>SSC Part II: organic chemistry is ready, and free</h3><p>Topic 11 has explanations with book pages, and practice questions with marking.</p><p>The other seven Chemistry topics are on the Monthly plan. They have explanations, but no practice questions yet. <a href="/plans">Compare the plans</a></p></div>
-    <div class="r-one"><h3>SSC Part I: Chemistry explanations are ready</h3><p>All eight topics are loaded, with book pages. They are on the Monthly plan, and no topic is free yet.</p><p>There are no practice questions for Part I yet. <a href="/plans">Compare the plans</a></p></div>
+    <div class="r-two"><h3>SSC Part II: organic chemistry is ready, and free</h3><p>Topic 11 has explanations with book pages, and practice questions with marking.</p><p>The other seven Chemistry topics are on the Monthly plan, with explanations and short tests on the points a book page covers. <a href="#plans">Compare the plans</a></p></div>
+    <div class="r-one"><h3>SSC Part I: Chemistry explanations are ready</h3><p>All eight topics are loaded, with book pages. They are on the Monthly plan, and no topic is free yet.</p><p>There are no practice questions for Part I yet. <a href="#plans">Compare the plans</a></p></div>
     <div class="r-other"><h3>SSC: only Chemistry is ready</h3><p>Physics, Biology and Mathematics are coming later. There is nothing to study for them in Slate today.</p></div>
     <div class="r-hssc"><h3>HSSC is not ready yet</h3><p>No HSSC subject is loaded, so there is nothing to study for HSSC in Slate today.</p></div>
   </div>
@@ -185,12 +184,14 @@ const MAIN = `<main id="main">
   <fieldset class="seg"><legend class="sr">See each step</legend><div>${radio("try", "t-write", "Write")}${radio("try", "t-check", "Check", " checked")}${radio("try", "t-wipe", "Wipe")}</div></fieldset>
 </div></section>
 
-<section class="band pink plans" id="plans"><div class="w">
-  <div class="head"><h2>Try one topic free, then open all 16</h2><p>Topic 11 shows you how Slate teaches. Monthly opens the other 15 SSC Chemistry topics, with five times the requests each day.</p></div>
-  ${planCards()}
-  <p class="note">Payments are in test mode. No real money is taken yet.</p>
-  <p>A parent can pay from a link, with no account. Teachers can buy seats for students. <a href="/plans">See every topic and how to pay</a></p>
+${mostAsked()}
+
+<section class="band" id="demo"><div class="w">
+  <h2>One syllabus point, the way Slate teaches it</h2>
+  ${demo()}
 </div></section>
+
+${plansSection()}
 
 <div class="band"><div class="w pair">
   <section id="parents"><h2>For parents</h2><div>
@@ -215,8 +216,9 @@ const SECTION_SCRIPT = `
 `;
 
 export function homePage(): Response {
-  return page(TITLE, `${siteHeader()}\n${MAIN}\n${siteFooter()}`, COPY_SCRIPT + SECTION_SCRIPT, 200, {
-    head: seoHead("/", TITLE, DESCRIPTION, homeData(DESCRIPTION, FAQ)),
+  return page(TITLE, `${siteHeader()}\n${MAIN}\n${siteFooter()}`, COPY_SCRIPT + SECTION_SCRIPT + COUNT_SCRIPT, 200, {
+    connectTo: COUNTER.origin,
+    head: seoHead("/", TITLE, DESCRIPTION, homeData(DESCRIPTION, [...FAQ, ...PLANS_FAQ])),
     style: STYLE,
   });
 }

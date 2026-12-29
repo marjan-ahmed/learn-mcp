@@ -34,7 +34,7 @@ describe("MCP Apps widgets", () => {
     expect(found.outputSchema).toBeDefined();
   });
 
-  it("no other tool names a page, and only the paper's marking is hidden from the model", async () => {
+  it("no other tool names a page, and only the cards' own tools are hidden from the model", async () => {
     const reply = await rpc("tools/list", {});
     const withPage = reply.result.tools.filter((t: { _meta?: { ui?: { resourceUri?: string } } }) => t._meta?.ui?.resourceUri).map((t: { name: string }) => t.name);
     expect(withPage.sort()).toEqual(WIDGETS.map((w) => w.tool).sort());
@@ -43,7 +43,7 @@ describe("MCP Apps widgets", () => {
     for (const t of reply.result.tools) {
       const visibility: string[] | undefined = t._meta?.ui?.visibility;
       if (visibility) expect(visibility, t.name).toContain("app");
-      if (visibility && !visibility.includes("model")) expect(["mark_paper", "draw_slo", "slo_drawing"]).toContain(t.name);
+      if (visibility && !visibility.includes("model")) expect(["mark_paper", "draw_slo", "slo_drawing", "save_practice"]).toContain(t.name);
     }
   });
 

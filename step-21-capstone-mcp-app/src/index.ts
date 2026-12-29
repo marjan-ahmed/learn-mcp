@@ -11,6 +11,7 @@ import { EVAL_CLIENT_PATH, evalClientDocument } from "./auth/eval-client";
 import { payRoute } from "./billing/page";
 import { safepayWebhook } from "./billing/webhook";
 import { PROFILE_FIELDS, profileRoute } from "./profile-web";
+import { PLANS_VIEW_PATH, plansView } from "./plans-view";
 import { createServer } from "./server";
 import { resolveTenant } from "./tenant";
 
@@ -137,6 +138,7 @@ export default {
     // holds an ID nobody can guess, and the webhook is signed by Safepay.
     if (pathname === "/billing/safepay/webhook") return safepayWebhook(request);
     if (pathname.startsWith("/pay/")) return payRoute(request);
+    if (pathname === PLANS_VIEW_PATH) return plansView(request);
     // The eval script's client document (src/auth/eval-client.ts).
     if (pathname === EVAL_CLIENT_PATH && request.method === "GET") return evalClientDocument(env.BETTER_AUTH_URL);
 

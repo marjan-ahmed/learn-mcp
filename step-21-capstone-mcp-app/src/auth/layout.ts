@@ -56,7 +56,7 @@ export function siteFooter(newTab = false): string {
 <div class="w">
   ${newTab ? "" : `<div class="turn"><p class="big-chalk">Your turn</p><div><p>Pick one syllabus point. Learn it, write it, check it, wipe it.</p><a class="button primary big" href="/#connect">Connect Slate</a></div></div>`}
   <nav aria-label="Footer">
-    <div><p>Study</p><ul>${link("/docs", "Guide")}${link("/plans", "Plans")}${link("/plans#topics", "All 16 topics")}</ul></div>
+    <div><p>Study</p><ul>${link("/docs", "Guide")}${link("/#plans", "Plans")}${link("/#topics", "All 16 topics")}</ul></div>
     <div><p>Help</p><ul>${link("/support", "Support")}${link("/privacy", "Privacy")}${link("/terms", "Terms")}</ul></div>
     <div class="write"><p>Write to us</p><ul><li><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></li></ul></div>
   </nav>

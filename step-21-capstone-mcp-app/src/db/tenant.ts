@@ -46,3 +46,9 @@ export async function ownerOf(kind: "checkout" | "payment", id: string): Promise
     return row ? { orgId: row.org_id, userId: row.user_id } : null;
   });
 }
+
+// One more view of the plans on the website. It is about nobody, so it needs no
+// person: the function adds 1 to today's number and can do nothing else.
+export async function countPlansView(): Promise<void> {
+  await withClient((client) => client.query("SELECT count_plans_view()"));
+}

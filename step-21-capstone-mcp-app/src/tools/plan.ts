@@ -3,6 +3,7 @@ import { z } from "zod";
 import { emailOf } from "../auth/email";
 import { createCheckout, readCheckout } from "../billing/checkout";
 import { usedToday } from "../billing/enforce";
+import { PASS_TERMS } from "../billing/offer";
 import { currentPlan, dateOf, planLine, planRow, rupees } from "../billing/plans";
 import { mayPay, paymentsReady, TEST_MODE } from "../billing/safepay";
 import { settleOpen } from "../billing/settle";
@@ -87,7 +88,7 @@ export function registerPlanTools(server: McpServer): void {
         };
         const text = [
           `${plan.name} plan${plan.paid_until ? `, paid until ${dateOf(plan.paid_until)}` : ", which includes the first chapter of each subject"}. ${used.used} of ${plan.calls_per_day} calls used today.`,
-          ...(plan.plan === "free" ? [`Paid plan: ${planLine(monthly)}.`] : []),
+          ...(plan.plan === "free" ? [`The paid plan, only if they asked about it: ${planLine(monthly)}. ${PASS_TERMS}.`] : []),
           ...(seats.length ? [`Seat codes: ${seats.map((s) => `${s.code} (${s.status})`).join(", ")}.`] : []),
         ].join("\n");
         return { content: [{ type: "text", text }], structuredContent: out };
@@ -155,7 +156,7 @@ export function registerPlanTools(server: McpServer): void {
           const payload: ConfirmPayload = { v: 1, tool: "upgrade_plan", args, n: checkout.id };
           return inputRequired({
             inputRequests: {
-              [PAY_KEY]: inputRequired.elicitUrl({ message: `Open Slate's payment page to pay ${price} for ${buying}. You pay there, never in this chat, and nothing renews by itself.`, url: checkout.url }),
+              [PAY_KEY]: inputRequired.elicitUrl({ message: `Open Slate's payment page to pay ${price} for ${buying}. You pay there, never in this chat. ${PASS_TERMS.replace('unless they pay', 'unless you pay')}.`, url: checkout.url }),
             },
             requestState: await confirmCodec().mint(payload, ctx),
           });
@@ -166,7 +167,7 @@ export function registerPlanTools(server: McpServer): void {
               type: "text",
               text:
                 `${price} for ${buying}. Give the student this link to pay by card, JazzCash, Easypaisa or a bank app: ${checkout.url}\n` +
-                `${TEST_MODE ? "This is Safepay's test mode, so no real money moves. " : ""}The link lasts one hour. The plan has NOT changed yet: when they say they have paid, check with get_my_plan.`,
+                `${TEST_MODE ? "This is Safepay's test mode, so no real money moves. " : ""}${PASS_TERMS}. Tell the student that before they open the link. The link lasts one hour. The plan has NOT changed yet: when they say they have paid, check with get_my_plan.`,
             },
           ],
           structuredContent: { status: "awaiting_payment" as const, plan, seats, amount_rupees: checkout.amountPaisa / 100, url: checkout.url, expires_at: checkout.expiresAt },

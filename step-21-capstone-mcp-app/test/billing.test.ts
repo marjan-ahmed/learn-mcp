@@ -101,6 +101,13 @@ describe("the payment page", () => {
     const { id } = await createCheckout(user, "monthly", 1);
     const html = await (await payGet(id)).text();
     expect(html).toContain("Pay Rs 499");
+    // The home page's order: the value, Free beside Monthly, then the price.
+    const order = ["in 30 days</h1>", 'class="vs"', "About Rs&nbsp;17 a day", "There are no refunds", 'id="card"'].map((text) => html.indexOf(text));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // What they might fear, before any button that takes money.
+    for (const fact of ["30-day pass", "does not renew by itself", "unless you pay again", "no refunds"]) expect(html.indexOf(fact)).toBeLessThan(html.indexOf('id="card"'));
+    for (const fact of ["30-day pass", "does not renew by itself", "unless you pay again", "no refunds"]) expect(html).toContain(fact);
     expect(html).not.toContain(user.userId);
     const { email } = (await env.DB.prepare("SELECT email FROM user WHERE id = ?").bind(user.userId).first<{ email: string }>())!;
     expect(html).not.toContain(email);

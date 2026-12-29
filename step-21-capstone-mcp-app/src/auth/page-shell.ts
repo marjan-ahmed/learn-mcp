@@ -268,7 +268,8 @@ export function escapeHtml(value: string): string {
 // A whole document. `body` is everything inside <body>; only our own markup
 // goes in it. `head` and `style` are for the website's own pages (src/site/):
 // a page that gives no `head` isn't meant for a search engine, so it says so.
-export function page(title: string, body: string, script = "", status = 200, { head = "", style = "" } = {}): Response {
+// `connectTo` is one more address the page's script may call.
+export function page(title: string, body: string, script = "", status = 200, { head = "", style = "", connectTo = "" } = {}): Response {
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -294,7 +295,7 @@ ${script ? `<script>${script}</script>` : ""}
       "content-type": "text/html; charset=utf-8",
       // Only our own inline script and style run, and the page can't be framed.
       "content-security-policy":
-        "default-src 'none'; img-src 'self'; font-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        `default-src 'none'; img-src 'self'; font-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'${connectTo && ` ${connectTo}`}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       "cache-control": "no-store",
     },
   });

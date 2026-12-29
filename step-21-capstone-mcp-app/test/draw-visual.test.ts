@@ -34,7 +34,7 @@ describe("draw_visual", () => {
     const { guide, icons } = result.structuredContent as { guide: string; icons: { name: string }[] };
     expect(icons.map((i) => i.name)).toEqual(expect.arrayContaining(["leaf", "sun"]));
     expect(guide).toContain("Find the one idea");
-    expect(result.content[0]!.text).toContain("call draw_visual");
+    expect(result.content[0]!.text).toContain("with draw_visual only for an idea with no such card");
   });
 
   it("has to be told whether the facts are from the book", async () => {

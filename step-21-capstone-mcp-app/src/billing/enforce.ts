@@ -3,7 +3,8 @@ import { forTenant } from "../db/tenant";
 import { askedTopics } from "../progress";
 import { getTenant } from "../tenant";
 import { safeDbErrorFields, toolError, type ToolError } from "../tools/errors";
-import { currentPlan, planLine, planRow } from "./plans";
+import { chapterText, dayText, offerFor } from "./offer";
+import { currentPlan } from "./plans";
 
 // The plan check, run by the wrapper in src/server.ts before every tool. It reads
 // the plan from Neon on each call, so a payment or a refund counts from the next
@@ -22,9 +23,15 @@ import { currentPlan, planLine, planRow } from "./plans";
 // explain_slo call that was counted, has its own limit a day, and sees only the
 // chapters the database opens. show_test is the second half of a
 // mock_paper call that was counted, and it checks the chapter itself.
-export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data", "drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing", "draw_slo", "show_test"]);
+// save_practice is the test card saving a finished short test, so a student at
+// the limit never loses one.
+export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data", "drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing", "draw_slo", "show_test", "save_practice"]);
 // Tools that teach or test a chapter's content.
 const CONTENT_TOOLS = new Set(["explain_slo", "practice_question", "mock_paper", "stored_paper", "search_books"]);
+
+// Marking is counted, but the daily limit never refuses it: a student who has
+// written an answer or a paper always gets its marks.
+const MARKING_TOOLS = new Set(["check_answer", "mark_paper"]);
 
 const DAY = "date_trunc('day', now() AT TIME ZONE 'Asia/Karachi') AT TIME ZONE 'Asia/Karachi'";
 
@@ -77,8 +84,6 @@ export async function planCheck(tool: string, args: unknown): Promise<Gate> {
   try {
     return await forTenant(tenant, async (c): Promise<Gate> => {
       const plan = await currentPlan(c, tenant.orgId);
-      const offer = async () => `${planLine(await planRow(c, "monthly"))}. Tell the student, and call upgrade_plan only if they want it.`;
-
       let note: string | null = null;
       if (!plan.all_chapters && CONTENT_TOOLS.has(tool)) {
         const all = await chapters(c, (args ?? {}) as Record<string, unknown>);
@@ -87,22 +92,16 @@ export async function planCheck(tool: string, args: unknown): Promise<Gate> {
         const open = names(all.filter((t) => t.free)) || "none in this subject yet";
         // Refused before counting: a locked chapter costs no call.
         if (wanted.length > 0 && wanted.every((t) => !t.free)) {
-          return { refused: refusal("plan_chapter_locked", `Nothing was done: ${names(wanted)} is not in the Free plan. Free includes: ${open}. To open every chapter: ${await offer()} Don't teach the locked chapter from memory.`), note: null };
+          return { refused: refusal("plan_chapter_locked", chapterText(names(wanted), open, await offerFor(c, tenant, { kind: "chapter", wanted: names(wanted) }))), note: null };
         }
-        if (locked.length > 0) note = `This student is on the Free plan, so only ${open} was looked at. Slate also has ${names(locked)} in its paid plan. If the question belongs to one of those, say so and don't teach it from memory.`;
+        if (locked.length > 0) note = `This student is on the Free plan, so only ${open} was looked at. ${names(locked)} ${locked.length === 1 ? "is" : "are"} not in it. If the question belongs there, say so and don't teach it from memory. Don't mention paying or a price.`;
       }
 
-      if (await spendCall(c, tenant, plan.calls_per_day)) return { refused: null, note };
+      if ((await spendCall(c, tenant, plan.calls_per_day)) || MARKING_TOOLS.has(tool)) return { refused: null, note };
       const { resetsAt } = await usedToday(c, tenant);
       const hours = Math.max(1, Math.ceil((Date.parse(resetsAt) - Date.now()) / 3_600_000));
-      const more = plan.plan === "free" ? ` To get more today: ${await offer()}` : "";
-      return {
-        refused: refusal(
-          "plan_limit_reached",
-          `Nothing was done: this student has used all ${plan.calls_per_day} calls the ${plan.name} plan includes today. They start again at midnight in Pakistan, in about ${hours} hour(s).${more} get_my_plan still works. Don't answer from memory instead.`,
-        ),
-        note: null,
-      };
+      const offer = plan.plan === "free" ? await offerFor(c, tenant, { kind: "day", calls: plan.calls_per_day }) : "";
+      return { refused: refusal("plan_limit_reached", dayText(plan, hours, offer)), note: null };
     });
   } catch (err) {
     // The plan can't be read, so don't guess: refuse.
