@@ -12,7 +12,7 @@ export { plansPage } from "./plans";
 // support). Every claim here has to stay true of the code: when a tool is
 // added, or what is stored changes, change these words in the same edit.
 
-const UPDATED = "28 December 2026";
+const UPDATED = "29 December 2026";
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 
 // A long document: a title, a line under it, then sections. `search` is the
@@ -71,14 +71,20 @@ ${connect(mcpUrl)}
 <tr><td><code>list_slos</code></td><td>Lists the syllabus points of a topic.</td><td>No</td></tr>
 <tr><td><code>explain_slo</code></td><td>Gives the textbook passages for one syllabus point, with book, chapter and page.</td><td>No</td></tr>
 <tr><td><code>search_books</code></td><td>Finds where the approved books talk about something, with the page.</td><td>No</td></tr>
+<tr><td><code>drawing_guide</code></td><td>Gives your AI app Slate's guide to designing a drawing, and the names of matching icons.</td><td>No</td></tr>
+<tr><td><code>draw_visual</code></td><td>Shows an interactive drawing the AI wrote for your question. Slate checks that it works, not that its facts are right.</td><td>No</td></tr>
+<tr><td><code>draw_for_slo</code></td><td>Puts the AI's drawing on the syllabus point card, in place of a second card.</td><td>Keeps the drawing for a week</td></tr>
+<tr><td><code>slo_drawing</code></td><td>Used by the syllabus point card, not by your AI app, to get that drawing.</td><td>No</td></tr>
+<tr><td><code>draw_slo</code></td><td>Used by the syllabus point card, not by your AI app. Slate's own AI draws a small picture from the book passages. Nothing about you is sent to it.</td><td>Counts the drawing and keeps it for a week</td></tr>
 <tr><td><code>practice_question</code></td><td>Gives you one question, without its answer.</td><td>No</td></tr>
 <tr><td><code>check_answer</code></td><td>Marks your answer point by point. The mark is an estimate, not a grade.</td><td>Saves the mark, not your words</td></tr>
-<tr><td><code>mock_paper</code></td><td>Builds a timed paper or topic test. Only organic chemistry (Topic 11) has questions so far.</td><td>No. Its screen saves your marks</td></tr>
+<tr><td><code>mock_paper</code></td><td>Plans a specimen exam in the board's pattern, or a short test on one SLO or topic, for your AI app to write new questions from.</td><td>No</td></tr>
+<tr><td><code>show_test</code></td><td>Checks the questions your AI app wrote against the book and opens them as a timed test. No teacher has checked them.</td><td>No</td></tr>
 <tr><td><code>my_progress</code></td><td>Shows your saved marks by syllabus point.</td><td>No</td></tr>
 <tr><td><code>revision_plan</code></td><td>Makes a week-by-week plan up to your exam.</td><td>No</td></tr>
 <tr><td><code>today</code></td><td>Shows what to do next: days to your exam, weak syllabus points and calls left.</td><td>No</td></tr>
 <tr><td><code>get_my_profile</code>, <code>set_my_profile</code></td><td>Shows or changes your part and subjects.</td><td>Only when you change them</td></tr>
-<tr><td><code>delete_my_data</code></td><td>Deletes your saved attempts, marks, part and subjects, after you confirm. Your account stays.</td><td>Yes, permanently</td></tr>
+<tr><td><code>delete_my_data</code></td><td>Deletes your saved attempts, marks, drawings, part and subjects, after you confirm. Your account stays.</td><td>Yes, permanently</td></tr>
 <tr><td><code>get_my_plan</code></td><td>Shows your plan, calls left today, and any seat codes you bought.</td><td>No</td></tr>
 <tr><td><code>upgrade_plan</code></td><td>Makes a link to a payment page outside the chat. Payments are in test mode.</td><td>Makes the link. The plan changes only once Safepay confirms</td></tr>
 <tr><td><code>redeem_seat_code</code></td><td>Uses a seat code from your teacher for 30 days of the paid plan.</td><td>Yes, your plan</td></tr>
@@ -98,6 +104,7 @@ export function privacyPage(): Response {
 <li><b>Account:</b> your name and email address. If you use a password, only a scrambled form of it (a hash). If you use Google, only your name and email address are taken; the photo and Google's access tokens are not kept.</li>
 <li><b>Your part, subjects and exam date:</b> what you choose when you connect or tell the assistant, so answers fit you. The exam date is optional.</li>
 <li><b>Study records:</b> for each marked answer, the subject, syllabus point, question type, marks and time. The text of your answer is not stored.</li>
+<li><b>Drawings:</b> the drawing on a syllabus point's card, written by the AI, so an old chat still shows it. It stops being used after 7 days and is deleted the next time a drawing is saved for you.</li>
 <li><b>Use records:</b> which tool was called, when, how it ended and the names of the inputs (not their values), plus counts used to limit how often tools are called.</li>
 <li><b>Plan and payments:</b> what was bought, the price, the time and the payment's ID, plus any seat codes. Card details are typed on Safepay's page and never reach Slate. A mobile number or IBAN typed for a Raast request is passed to Safepay and not kept.</li>
 <li><b>Security:</b> your IP address is used briefly to limit repeated sign-in attempts. A session cookie keeps you signed in during connection.</li>

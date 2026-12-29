@@ -210,7 +210,7 @@ export function consentPage(profile: string, clientId: string | null = null): Re
     <p class="lede">It will act as you until you disconnect it. It can reach only your own study space.</p>
 ${profile}
     <ul class="slip">
-${permission("Explain your syllabus", "from approved textbook pages")}
+${permission("Explain your syllabus", "from approved textbook pages, and marks anything else as not from your book")}
 ${permission("See your progress", "your own attempts and marks")}
 ${permission("Delete your records", "only after you confirm it")}
     </ul>
