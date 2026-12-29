@@ -71,7 +71,7 @@ export async function deleteRowsOf(users: TestUser[]): Promise<void> {
   await withOwner(async (owner) => {
     await owner.query("DELETE FROM org_passes WHERE org_id = ANY ($1::text[])", [users.map((u) => u.orgId)]);
     // Payment tables in this order, because each points at the next.
-    for (const table of ["payment_events", "payments", "checkouts", "seats", "attempts", "marking_checks", "study_profiles", "usage_counters", "confirmations", "audit_log"]) {
+    for (const table of ["payment_events", "payments", "checkouts", "seats", "attempts", "marking_checks", "study_profiles", "slo_drawings", "usage_counters", "confirmations", "audit_log"]) {
       await owner.query(`DELETE FROM ${table} WHERE user_id = ANY ($1::text[])`, [ids]);
     }
   });

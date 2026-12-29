@@ -98,13 +98,14 @@ describe("every table that belongs to a student", () => {
     // Saved after the answer: a profile would hold him to its subjects.
     await ask(ben, "set_my_profile", { grade: 12, subjects: ["physics"] });
     await ask(ben, "delete_my_data");
+    await withOwner((c) => c.query("INSERT INTO slo_drawings (org_id, user_id, subject, level, slo, made_by, visual) VALUES ($1, $2, 'physics', 'hssc', '1.1.1', 'assistant', '{}')", [ben.orgId, ben.userId]));
     const names = (await tables()).map((t) => t.name);
     const filled = await withOwner(async (c) => {
       const has: string[] = [];
       for (const t of names) if ((await c.query(`SELECT 1 FROM ${t} WHERE org_id = $1 LIMIT 1`, [ben.orgId])).rowCount) has.push(t);
       return has;
     });
-    expect(filled).toEqual(expect.arrayContaining(["attempts", "audit_log", "marking_checks", "study_profiles", "usage_counters"]));
+    expect(filled).toEqual(expect.arrayContaining(["attempts", "audit_log", "marking_checks", "slo_drawings", "study_profiles", "usage_counters"]));
 
     // Together, because each opens its own connection.
     await Promise.all(names.map(async (table) => {
