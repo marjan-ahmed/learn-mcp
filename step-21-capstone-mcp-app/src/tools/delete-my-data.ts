@@ -16,7 +16,7 @@ export function registerDeleteMyData(server: McpServer): void {
       scopeChallenge: writeScope(),
       title: "Delete my study records",
       description:
-        "Permanently deletes every practice attempt and mark saved for the signed-in person, their short test results and saved drawings, and their part and subjects, so their progress starts again from nothing. " +
+        "Permanently deletes every practice attempt and mark saved for the signed-in person, the answers they wrote that were kept for review, their short test results and saved drawings, and their part and subjects, so their progress starts again from nothing. " +
         "It keeps their sign-in account, plan and payment records. It can't be undone. The first call changes nothing and returns a confirmation request.",
       inputSchema,
       outputSchema,
@@ -41,6 +41,7 @@ export function registerDeleteMyData(server: McpServer): void {
           await c.query("DELETE FROM study_profiles WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId]);
           await c.query("DELETE FROM slo_drawings WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId]);
           await c.query("DELETE FROM practice_states WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId]);
+          await c.query("DELETE FROM answer_records WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId]);
           await c.query("DELETE FROM marking_checks WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId]);
           return (await c.query("DELETE FROM attempts WHERE org_id = $1 AND user_id = $2", [tenant.orgId, tenant.userId])).rowCount ?? 0;
         });

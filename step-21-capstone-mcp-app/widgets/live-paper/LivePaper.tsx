@@ -72,6 +72,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [sent, setSent] = useState<"no" | "sent" | "copy">("no");
   const [kept, setKept] = useState<"no" | "kept" | "failed">("no");
+  const [wrote, setWrote] = useState<"no" | "kept" | "failed">("no");
 
   const mcqs = test.questions.filter((q) => q.type === "mcq");
   const written = test.questions.filter((q) => q.type !== "mcq");
@@ -107,6 +108,36 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
       .catch(() => setKept("failed"));
   });
 
+  // What the student wrote is kept for 12 months, for any test, so they can look at their
+  // mistakes later (my_mistakes). Blank questions are left out.
+  const wroteAsked = useRef(false);
+  useEffect(() => {
+    if (!over || wroteAsked.current || !test.test_id || !test.subject || !test.grade) return;
+    wroteAsked.current = true;
+    const items = test.questions.map((q) => {
+      const mine = answers[q.number] ?? "";
+      const chosen = q.options.find((o) => o.label === mine);
+      const key = q.options.find((o) => o.label === q.correct);
+      const mcq = q.type === "mcq";
+      const options = mcq ? `\n${q.options.map((o) => `${o.label}. ${o.text}`).join("\n")}` : "";
+      return {
+        number: q.number,
+        slo: q.slo,
+        type: q.type,
+        marks: mcq ? 1 : q.marks,
+        stem: `${q.stem}${options}`.slice(0, 1500),
+        answer: mcq ? (chosen ? `${chosen.label}. ${chosen.text}` : "") : mine,
+        right_answer: (mcq ? (key ? `${key.label}. ${key.text}` : null) : q.points.join("; ") || null)?.slice(0, 1500) ?? null,
+        explanation: (mcq ? (chosen && chosen !== key ? chosen.why_wrong : q.working) : null)?.slice(0, 1500) ?? null,
+        marks_awarded: mcq ? (mine === q.correct ? 1 : 0) : null,
+      };
+    }).filter((i) => i.answer.trim() !== "");
+    if (items.length === 0) return;
+    callForResult(app, "save_answers", { test_id: test.test_id, subject: test.subject, grade: test.grade, answers: items })
+      .then((r) => setWrote(r.isError ? "failed" : "kept"))
+      .catch(() => setWrote("failed"));
+  });
+
   if (phase === "ready") {
     return (
       <Panel title={plain(test.title, 200)} scope={scope}>
@@ -120,7 +151,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
           The AI wrote these just now, the way AKU-EB builds its papers. None is from a past paper, and no teacher has checked them. If an answer looks wrong, ask in the chat.
         </Notice>
         <Notice kind="note" inline>
-          The clock starts when you do. Keep this chat open, because your answers aren't saved.
+          The clock starts when you do. Your answers are kept for 12 months when you finish, so you can look at your mistakes later. Ask Slate for "my mistakes".
         </Notice>
         <FormActions>
           <button
@@ -184,6 +215,11 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
       {written.length > 0 && (
         <Notice kind="note" inline>
           {tried.length === 0 ? "No written answers to mark." : "The multiple choice is marked. Send your written answers to the chat for their marks."}
+        </Notice>
+      )}
+      {wrote !== "no" && (
+        <Notice kind="note" inline>
+          {wrote === "kept" ? "Your answers are kept for 12 months. Ask Slate for \"my mistakes\" to read them again." : "Your answers couldn't be kept. Your marks here are still right."}
         </Notice>
       )}
       {kept !== "no" && (

@@ -76,7 +76,7 @@ ${connect(mcpUrl)}
 <tr><td><code>slo_drawing</code></td><td>Used by the syllabus point card, not by your AI app, to get that drawing.</td><td>No</td></tr>
 <tr><td><code>draw_slo</code></td><td>Used by the syllabus point card, not by your AI app. Slate's own AI draws a small picture from the book passages. Nothing about you is sent to it.</td><td>Counts the drawing and keeps it for a week</td></tr>
 <tr><td><code>practice_question</code></td><td>Gives you one question, without its answer.</td><td>No</td></tr>
-<tr><td><code>check_answer</code></td><td>Marks your answer point by point. The mark is an estimate, not a grade.</td><td>Saves the mark, not your words</td></tr>
+<tr><td><code>check_answer</code></td><td>Marks your answer point by point. The mark is an estimate, not a grade.</td><td>Saves the mark and your answer, for 12 months</td></tr>
 <tr><td><code>mock_paper</code></td><td>Plans a specimen exam in the board's pattern, a short test on one topic, or two questions on one SLO, for your AI app to write new questions from.</td><td>No</td></tr>
 <tr><td><code>show_test</code></td><td>Checks the questions your AI app wrote against the book and opens them as a timed test. No teacher has checked them.</td><td>No</td></tr>
 <tr><td><code>save_practice</code></td><td>Used by the test card, not by your AI app. Keeps whether each syllabus point in a short test is learning, passed or weak. This is practice, not marks.</td><td>Saves the state, not your answers</td></tr>
@@ -103,8 +103,9 @@ export function privacyPage(): Response {
 <ul>
 <li><b>Account:</b> your name and email address. If you use a password, only a scrambled form of it (a hash). If you use Google, only your name and email address are taken; the photo and Google's access tokens are not kept.</li>
 <li><b>Your part, subjects and exam date:</b> what you choose when you connect or tell the assistant, so answers fit you. The exam date is optional. If you skip the short test after a topic, the time you skipped it is saved, so you are not asked again for a week.</li>
-<li><b>Study records:</b> for each marked answer, the subject, syllabus point, question type, marks and time. The text of your answer is not stored.</li>
-<li><b>Short test results:</b> for each syllabus point in a short test, whether you are learning it, passed it or are weak on it, and when. These questions are unchecked, so this is never counted as marks. The questions and your answers are not stored.</li>
+<li><b>Study records:</b> for each marked answer, the subject, syllabus point, question type, marks and time. </li>
+<li><b>Your answers:</b> what you wrote in a practice question or a test, with the question, the right answer and why, so you can look at your mistakes later (ask Slate for "my mistakes"). They are kept for 12 months, then deleted. Nobody else sees them, and they are not used for anything else. Delete them any time with the delete tool below.</li>
+<li><b>Short test results:</b> for each syllabus point in a short test, whether you are learning it, passed it or are weak on it, and when. These questions are unchecked, so this is never counted as marks. The questions and your answers in the result itself are not stored, but see Your answers above.</li>
 <li><b>Drawings:</b> the drawing on a syllabus point's card, written by the AI, so an old chat still shows it. It stops being used after 7 days and is deleted the next time a drawing is saved for you.</li>
 <li><b>Use records:</b> which tool was called, when, how it ended and the names of the inputs (not their values), plus counts used to limit how often tools are called.</li>
 <li><b>Plan and payments:</b> what was bought, the price, the time and the payment's ID, plus any seat codes. Card details are typed on Safepay's page and never reach Slate. A mobile number or IBAN typed for a Raast request is passed to Safepay and not kept.</li>

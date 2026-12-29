@@ -22,7 +22,7 @@ It follows the [MCP security best practices](https://modelcontextprotocol.io/doc
 | 2 | One student reads another's attempts | The database itself hides every row that isn't theirs | `test/isolation.test.ts`, `test/study-tools.test.ts` |
 | 3 | A student reads another org's class | Slate has no classes. Each person is their own org, and every table is closed to other orgs | `test/isolation.test.ts`, `test/tenant.test.ts`, `test/signin.test.ts` |
 | 4 | Whole book pages leak | Only approved passages, for one SLO at a time. No way to ask for a page | `test/book-text.test.ts` |
-| 5 | Slate keeps more about a student than it needs | A fixed list of columns. Answers are never stored or logged | `test/data-kept.test.ts`, `test/signin.test.ts`, `test/unit/observability.test.ts` |
+| 5 | Slate keeps more about a student than it needs | A fixed list of columns. Answers are kept only in `answer_records`, for 12 months, and never logged | `test/data-kept.test.ts`, `test/signin.test.ts`, `test/unit/observability.test.ts` |
 
 ### 1. Orders hidden in text
 
@@ -34,6 +34,7 @@ It follows the [MCP security best practices](https://modelcontextprotocol.io/doc
 - A line in a passage can't pose as one of Slate's citation lines, and invisible characters are removed (`src/fenced.ts`).
 - `draw_visual` takes numbers and formulas, never code. A small reader of our own works them out (`widgets/shared/visual/formula.ts`), so words copied from a page can't run in the student's browser.
 - `draw_for_slo` takes the same description, passes the same checks and keeps it for 7 days in `slo_drawings`, under the student's own row-level security. The card gets it only for the person who is signed in, and it is sent through the same reader, so a kept drawing can't run anything either.
+- `save_answers` is for the test card only. It keeps what the signed-in student wrote, with the question and the right answer, for 12 months, once per test and question. Nothing in it is a mark toward progress (the AI-written questions are unchecked), and it writes only their own rows.
 - `save_practice` is for the test card only. It takes SLO numbers and how many answers were right, never a question or an answer, and writes only the signed-in student's own rows. A student could send a false result for themself, so it is never counted as a mark.
 - 76 icons are fixed files in this repo. `scripts/build-icons.ts` refuses one with a script or an outside link, and the card shows each as an image, where nothing inside can run.
 - The Worker fetches any other icon from GitHub (`src/drawing/library.ts`). The assistant sends only a name. The address comes from a list in this repo and one fixed commit, so a tool call can't make Slate open another address. The fetch follows no redirect and stops after 3 seconds or 300 KB, and the file must pass the same safety check. GitHub sees the Worker, never the student.
@@ -88,7 +89,9 @@ The test finds every table with an `org_id` by asking the database, so a new tab
 | Call counts | The limits. Older ones go at the next call |
 | What was bought, its price, time and payment ID, and seat codes | Giving the plan, refunds and questions about a payment |
 
-**What isn't.** The student's answer (only a hash waits between the two marking calls), what they searched for, their chat, photo, phone, school or birth date. Sessions hold no address or browser name, and Google's tokens are dropped.
+**What is kept for 12 months.** What the student wrote in a practice question or test, with its question and the right answer, so they can look at their mistakes (`my_mistakes`). The table has row-level security like the rest, an end date, and `delete_my_data` removes it. It is never written to a log, and the test checks that.
+
+**What isn't.** Anything else they type: what they searched for, their chat, photo, phone, school or birth date. Sessions hold no address or browser name, and Google's tokens are dropped.
 
 The test lists every column that can hold something about a person. A new column fails it until someone decides it is needed and updates the privacy page.
 

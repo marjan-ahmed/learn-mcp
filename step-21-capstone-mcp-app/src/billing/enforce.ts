@@ -25,7 +25,7 @@ import { currentPlan } from "./plans";
 // mock_paper call that was counted, and it checks the chapter itself.
 // save_practice is the test card saving a finished short test, so a student at
 // the limit never loses one.
-export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data", "drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing", "draw_slo", "show_test", "save_practice"]);
+export const EXEMPT_TOOLS = new Set(["get_my_plan", "upgrade_plan", "redeem_seat_code", "delete_my_data", "drawing_guide", "draw_visual", "draw_for_slo", "slo_drawing", "draw_slo", "show_test", "save_practice", "save_answers"]);
 // Tools that teach or test a chapter's content.
 const CONTENT_TOOLS = new Set(["explain_slo", "practice_question", "mock_paper", "stored_paper", "search_books"]);
 

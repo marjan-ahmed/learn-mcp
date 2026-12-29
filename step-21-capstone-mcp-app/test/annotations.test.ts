@@ -56,6 +56,7 @@ describe("tool annotations", () => {
       draw_slo: READ,
       // Keeps a practice state, once per test.
       save_practice: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      save_answers: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       practice_question: READ,
       // Saves a mark.
       check_answer: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -68,6 +69,7 @@ describe("tool annotations", () => {
       revision_plan: READ,
       today: READ,
       my_progress: READ,
+      my_mistakes: READ,
       // It deletes records for good, so a host should ask first.
       delete_my_data: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       // It can record a payment Safepay has confirmed.

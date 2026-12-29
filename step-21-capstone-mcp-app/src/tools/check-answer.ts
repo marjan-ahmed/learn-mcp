@@ -9,6 +9,7 @@ import { answerHash, answerOnly, mark, plain, verdictProblems } from "../marking
 import { writeScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
 import { PRACTICE_URI } from "../ui/widgets";
+import { saveRecords } from "../answers";
 import { databaseUnavailable, toolError, type ToolError } from "./errors";
 
 // An MCQ is marked in one call, against its key. A written answer takes two: the
@@ -77,21 +78,31 @@ const outputSchema = z.object({
 });
 type Output = z.infer<typeof outputSchema>;
 
-type Head = { type: "mcq" | "crq" | "erq"; marks: number; status: string; key: string | null; why: string | null };
+type Head = { type: "mcq" | "crq" | "erq"; marks: number; status: string; key: string | null; why: string | null; stem: string; key_text: string | null; subject: string; grade: number; slo: string; options: { label: string; text: string }[] };
 
 const empty = { label: "Practice estimate, not a grade" as const, marking_brief: null, marks_awarded: null, correct_option: null, explanation: null, points: [], limits: [], traps: [], model_answer: [] };
 
-async function saveAttempt(c: Client, who: Self, question: number, marks: number): Promise<void> {
+async function saveAttempt(c: Client, who: Self, question: number, marks: number, kept: { head: Head; answer: string; right: string | null; feedback: string | null }): Promise<void> {
   await c.query("INSERT INTO attempts (org_id, user_id, question_id, marks_awarded) VALUES ($1, $2, $3, $4)", [who.orgId, who.userId, question, marks]);
+  // The student's own words are kept too, for 12 months, so they can find the mistake later.
+  const { head } = kept;
+  const stem = head.options.length ? `${head.stem}\n${head.options.map((o) => `${o.label}. ${o.text}`).join("\n")}` : head.stem;
+  await saveRecords(c, who, [
+    { source: "practice", subject: head.subject, grade: head.grade, slo: head.slo, question_type: head.type, stem, my_answer: kept.answer, right_answer: kept.right, feedback: kept.feedback, marks_awarded: marks, marks_total: head.marks },
+  ]);
 }
 
 async function check(c: Client, who: Self, input: z.infer<typeof inputSchema>): Promise<{ out: Output; text: string } | ToolError> {
   const { question_id: id, answer, awards } = input;
   const head = (
     await c.query<Head>(
-      `SELECT q.type, q.marks, q.status, k.label AS key,
-              (SELECT why_wrong FROM question_options w WHERE w.question_id = q.question_id AND w.label = upper($2)) AS why
-         FROM questions q LEFT JOIN question_options k ON k.question_id = q.question_id AND k.is_key
+      `SELECT q.type, q.marks, q.status, k.label AS key, k.text AS key_text, q.stem,
+              su.slug AS subject, t.grade::int AS grade, o.code AS slo,
+              (SELECT why_wrong FROM question_options w WHERE w.question_id = q.question_id AND w.label = upper($2)) AS why,
+              coalesce((SELECT json_agg(json_build_object('label', x.label, 'text', x.text) ORDER BY x.label) FROM question_options x WHERE x.question_id = q.question_id), '[]') AS options
+         FROM questions q
+         JOIN slos o USING (slo_id) JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
+         LEFT JOIN question_options k ON k.question_id = q.question_id AND k.is_key
         WHERE q.question_id = $1`,
       [id, answer.slice(0, 1)],
     )
@@ -103,7 +114,7 @@ async function check(c: Client, who: Self, input: z.infer<typeof inputSchema>): 
     const choice = /^\s*([A-Da-d])(?![A-Za-z])/.exec(answer)?.[1]?.toUpperCase();
     if (!choice) return toolError("For an MCQ send only the option letter the person chose: A, B, C or D. Nothing was saved.");
     const marks = choice === head.key ? head.marks : 0;
-    await saveAttempt(c, who, id, marks);
+    await saveAttempt(c, who, id, marks, { head, answer: choice, right: head.key ? `${head.key}. ${head.key_text ?? ""}`.trim() : null, feedback: marks ? null : head.why });
     const out: Output = { ...empty, scheme, status: "marked", marks_awarded: marks, marks_total: head.marks, correct_option: head.key, explanation: marks ? null : head.why };
     return { out, text: summary(out) };
   }
@@ -145,7 +156,13 @@ async function check(c: Client, who: Self, input: z.infer<typeof inputSchema>): 
     return hit ? [{ trap_id: t.id, text: t.text, fix: t.fix, quote: hit.quote }] : [];
   });
   await c.query("DELETE FROM marking_checks WHERE org_id = $1 AND user_id = $2 AND question_id = $3", [who.orgId, who.userId, id]);
-  await saveAttempt(c, who, id, result.marks);
+  const lost = result.points.filter((p) => p.outcome === "lost").map((p) => `${p.point.text} (${p.point.marks - p.marks} lost). ${p.why}`);
+  await saveAttempt(c, who, id, result.marks, {
+    head,
+    answer,
+    right: loaded.model.map((m) => m.text).join("; ") || null,
+    feedback: [...lost, ...result.limits.map((l) => l.why)].join(" ") || null,
+  });
   const out: Output = {
     ...empty,
     scheme,
@@ -162,7 +179,7 @@ async function check(c: Client, who: Self, input: z.infer<typeof inputSchema>): 
 
 function summary(o: Output): string {
   return [
-    `${o.label}: ${o.marks_awarded}/${o.marks_total}. Saved to their progress.`,
+    `${o.label}: ${o.marks_awarded}/${o.marks_total}. Saved to their progress, with their answer so they can review it later.`,
     o.scheme === "draft" ? "This question's mark scheme is a draft: nobody has approved it yet." : "",
     o.correct_option ? `Correct option: ${o.correct_option}.` : "",
     o.explanation ?? "",

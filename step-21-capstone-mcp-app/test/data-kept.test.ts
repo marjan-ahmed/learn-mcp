@@ -9,6 +9,7 @@ import { deleteRowsOf, requireDatabase, testQuestion, withOwner } from "./neon";
 // one fails until somebody has decided it is needed and changed the privacy page.
 
 const NEON = {
+  answer_records: "expires_at feedback grade marks_awarded marks_total my_answer number org_id question_type record_id recorded_at right_answer slo source stem subject test_id user_id",
   attempts: "attempt_id attempted_at marks_awarded org_id question_id user_id",
   audit_log: "arg_keys at code duration_ms id org_id outcome request_id tool user_id",
   checkouts: "amount_paisa checkout_id created_at expires_at org_id plan seats user_id",
@@ -76,7 +77,7 @@ describe("what Slate can store about a person", () => {
 });
 
 describe("a student's own words", () => {
-  it("are in no table and no log line, before or after marking", async () => {
+  it("are only in answer_records, for 12 months, and in no log line or other table", async () => {
     const lines: string[] = [];
     const spies = (["log", "warn", "error"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...a) => void lines.push(a.map(String).join(" "))));
     useToken(ann.token);
@@ -92,6 +93,12 @@ describe("a student's own words", () => {
     expect(kept.marking_checks).toBe("[]");
     expect(JSON.parse(kept.attempts!)).toHaveLength(1);
     expect(lines.join("\n")).toContain('"tool":"check_answer"');
-    expect(JSON.stringify([waiting, kept, lines])).not.toMatch(/zebra|8841200917/i);
+    // Kept once, in the one table made for it, and with an end date.
+    const mine = JSON.parse(kept.answer_records!);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].my_answer).toBe(ANSWER);
+    expect(new Date(mine[0].expires_at).getTime()).toBeGreaterThan(Date.now() + 360 * 864e5);
+    const { answer_records: _kept, ...others } = kept;
+    expect(JSON.stringify([waiting, others, lines])).not.toMatch(/zebra|8841200917/i);
   });
 });

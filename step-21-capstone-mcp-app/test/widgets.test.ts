@@ -43,7 +43,7 @@ describe("MCP Apps widgets", () => {
     for (const t of reply.result.tools) {
       const visibility: string[] | undefined = t._meta?.ui?.visibility;
       if (visibility) expect(visibility, t.name).toContain("app");
-      if (visibility && !visibility.includes("model")) expect(["mark_paper", "draw_slo", "slo_drawing", "save_practice"]).toContain(t.name);
+      if (visibility && !visibility.includes("model")) expect(["mark_paper", "draw_slo", "slo_drawing", "save_practice", "save_answers"]).toContain(t.name);
     }
   });
 
