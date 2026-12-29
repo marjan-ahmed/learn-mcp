@@ -10,6 +10,8 @@ import { PRACTICE_URI } from "../ui/widgets";
 import { databaseUnavailable, toolError } from "./errors";
 import { levelInput, questionSchema, READ_HINTS, subjectInput } from "./inputs";
 
+// The board's own questions are kept for specimen exams, where they are named as
+// the board's once marked, so none is given here.
 const outputSchema = z.object({
   question: questionSchema,
   seen_before: z.boolean().describe("True when every matching question has been tried, so this one is a repeat."),
@@ -49,7 +51,7 @@ export function registerPracticeQuestion(server: McpServer): void {
                  JOIN subtopics st USING (subtopic_id)
                  JOIN topics t USING (topic_id)
                  JOIN subjects su USING (subject_id)
-                WHERE q.status <> 'rejected' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
+                WHERE q.status <> 'rejected' AND q.origin = 'slate' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
                   AND ($4::text IS NULL OR o.code = $4) AND ($5::text IS NULL OR q.type = $5) AND ($8::int IS NULL OR t.grade = $8)
                 ORDER BY tried, q.question_id
                 LIMIT 1`,
@@ -64,7 +66,7 @@ export function registerPracticeQuestion(server: McpServer): void {
                JOIN subtopics st USING (subtopic_id)
                JOIN topics t USING (topic_id)
                JOIN subjects su USING (subject_id)
-              WHERE q.status <> 'rejected' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
+              WHERE q.status <> 'rejected' AND q.origin = 'slate' AND su.slug = $1 AND ($2::text IS NULL OR su.level_code = $2) AND ($3::text IS NULL OR t.number::text = $3)
                 AND ($4::text IS NULL OR o.code = $4) AND ($5::int IS NULL OR t.grade = $5)
               GROUP BY q.type ORDER BY q.type`,
             [subject, level ?? null, topic ?? null, slo ?? null, grade ?? null],

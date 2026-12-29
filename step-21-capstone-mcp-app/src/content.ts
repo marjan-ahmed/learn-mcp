@@ -24,7 +24,7 @@ export async function slosOf(client: Client, s: SloScope): Promise<SloRow[]> {
   const { rows } = await client.query<SloRow>(
     `SELECT o.slo_id, su.level_code, t.grade, t.number AS topic, t.title AS topic_title, o.code, o.text, o.command_word,
             o.level, o.examined, coalesce(k.coverage, 'not_covered') AS coverage,
-            (SELECT count(*)::int FROM questions q WHERE q.slo_id = o.slo_id AND q.status <> 'rejected') AS questions
+            (SELECT count(*)::int FROM questions q WHERE q.slo_id = o.slo_id AND q.status <> 'rejected' AND q.origin = 'slate') AS questions
        FROM slos o
        JOIN subtopics st USING (subtopic_id)
        JOIN topics t USING (topic_id)
