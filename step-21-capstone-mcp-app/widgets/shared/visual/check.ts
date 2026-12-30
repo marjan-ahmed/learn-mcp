@@ -1,5 +1,5 @@
 import { RESERVED, type Env } from "./formula";
-import { MOST_REPEATS, model, start, type Box, type Item, type Model } from "./scene";
+import { MOST_REPEATS, model, repeats, start, type Box, type Item, type Model } from "./scene";
 import type { Ratios, Shape, Visual } from "./types";
 
 // Reads a visual before a student sees it, and says what is wrong in words the
@@ -51,7 +51,6 @@ export function problems(v: Visual, ratios: Ratios = {}, flowchart = false): str
     if (!flowchart && onlyNames(shapes)) say("This is only names in boxes, which says no more than the words of your answer. Draw the thing itself, such as its particles, a flask, a hill of energy or an organ, from circles, curves, polygons or icons, and let a slider or choice change it. If there is nothing like that to show, don't draw: write it as text.");
     for (const text of leftBehind(v)) say(text);
   }
-  for (const r of v.readouts ?? []) if (controls.some((c) => c.name === r.formula.trim())) say(`The readout "${r.label}" only repeats its slider. Show what changes because of it, or leave it out.`);
   if (found.length) return found.slice(0, MOST);
 
   let m: Model;
@@ -82,7 +81,7 @@ export function problems(v: Visual, ratios: Ratios = {}, flowchart = false): str
   // A control that changes only a readout is fine; one that changes nothing isn't.
   for (const c of controls) {
     if (!v.scene || moves.has(c.name)) continue;
-    const reads = settings.filter((s) => s.set[c.name] !== first[c.name]).some((s) => m.readouts.some((r) => r(m.env(s.set)) !== r(m.env(first))));
+    const reads = settings.filter((s) => s.set[c.name] !== first[c.name]).some((s) => m.readouts.some((r, i) => !repeats(v, v.readouts![i]!.formula) && r(m.env(s.set)) !== r(m.env(first))));
     if (!reads) say(`controls ${c.name}: moving it changes nothing.`);
   }
   if (m.sum && !Number.isFinite(m.sum.answer(m.env(first)))) say("sum answer: it is not a number.");

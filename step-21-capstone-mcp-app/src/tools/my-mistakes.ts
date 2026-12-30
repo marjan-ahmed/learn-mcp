@@ -20,8 +20,8 @@ export function registerMyMistakes(server: McpServer): void {
       scopeChallenge: readScope(),
       title: "My mistakes",
       description:
-        `For "show my mistakes", "what did I get wrong", "my wrong answers" or "review my answers". Shows the signed-in person's own saved answers from the last ${KEEP}, ` +
-        "with the question, what they wrote, the right answer and why marks were lost, newest first. By default only answers that lost marks. Show them as written and never change their words.",
+        `Shows mistakes, as in "show my mistakes", "what did I get wrong", "my wrong answers" or "review my answers". Shows the signed-in person's own saved answers from the last ${KEEP}, ` +
+        "with the question, what they wrote, the right answer and why marks were lost, newest first. By default only answers that lost marks.",
       inputSchema: z.strictObject({
         subject: filterInputs.subject,
         grade: filterInputs.grade,

@@ -25,7 +25,7 @@ export function registerMyProgress(server: McpServer): void {
     {
       title: "My progress",
       description:
-        "Looks back at past practice: for a student who asks how they are doing or where they are weak. Shows marks only, not the questions or what the student wrote. " +
+        "Shows progress in practice, as in \"how am I doing\", \"show my progress\" or \"where am I weak\". Shows marks only, not the questions or what the student wrote. " +
         "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak.",
       inputSchema: z.strictObject(filterInputs),
       outputSchema,

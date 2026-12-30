@@ -8,7 +8,7 @@ import { filterInputs, LEVELS } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { phaseOf, readDrawing, saveDrawing } from "../slo-drawings";
 import { getTenant } from "../tenant";
-import { drawingSchema, sentBack } from "./draw-visual";
+import { DRAWING_RULES, drawingSchema, sentBack } from "./draw-visual";
 import { databaseUnavailable, toolError } from "./errors";
 import { subjectInput } from "./inputs";
 
@@ -27,7 +27,8 @@ export function registerDrawForSlo(server: McpServer): void {
       title: "Draw on the SLO card",
       description:
         "Puts an interactive drawing on an SLO card that is already open in the chat, in its place for a picture, with no second card. The picture is described with controls, formulas and shapes, for the SLO it belongs to. " +
-        "The picture is checked with every control at both ends first, and any mistake comes back as a list to correct. The drawing is kept for a week for this student only.",
+        `${DRAWING_RULES} ` +
+        "The drawing is kept for a week for this student only.",
       inputSchema: drawingSchema.extend({ subject: subjectInput, slo, level }),
       outputSchema: z.object({ drawn: z.boolean(), title: z.string() }),
       // It replaces the student's last drawing of the same SLO, and nothing else.

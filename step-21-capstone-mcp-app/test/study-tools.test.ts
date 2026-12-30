@@ -92,12 +92,12 @@ vi.setConfig({ testTimeout: 400_000 });
 describe("finding content", () => {
   it("lists the subject's SLOs with their questions", async () => {
     await as(ann);
-    const result = await callTool("list_slos", { subject: SUBJECT });
+    const result = await callTool("find_slo", { subject: SUBJECT });
     expect(result.structuredContent.slos).toMatchObject([{ slo: "1.1.1", command_word: "define", coverage: "not_covered", practice_questions: 2 }]);
     // Some apps pass on only one half of the result, so the rule is in both.
     for (const half of [result.structuredContent.how_to_show, result.content[0]!.text]) expect(half).toContain("Copy each SLO line exactly, word for word.");
     // The card holds the same lines, so nothing is left for the assistant to reword.
-    const card = (await callTool("show_slos", { subject: SUBJECT })).structuredContent;
+    const card = (await callTool("list_slos", { subject: SUBJECT })).structuredContent;
     expect(card.slos.map((s: { slo: string; text: string }) => [s.slo, s.text])).toEqual(result.structuredContent.slos.map((s: { slo: string; text: string }) => [s.slo, s.text]));
     expect(card).toMatchObject({ part: "HSSC Part I", total: 1, wording: "slate_short" });
     expect(card.how_to_show).toContain("all 1 SLO lines");
@@ -186,7 +186,7 @@ describe("finding content", () => {
     await refused("practice_question", { subject: SUBJECT, slo: "1.1.1" });
     expect((await callTool("practice_question", { subject: SUBJECT })).isError).toBe(true);
     await refused("check_answer", { question_id: mcq, answer: "A" });
-    await refused("list_slos", { subject: SUBJECT, topic: "1" });
+    await refused("find_slo", { subject: SUBJECT, topic: "1" });
     // Every drawing tool too, and it opens for a subject they chose.
     const { from_book: _, ...pie } = EXAMPLES.pie!;
     for (const subject of ["biology", SUBJECT]) {
@@ -210,8 +210,8 @@ describe("finding content", () => {
 
     await putProfile(student, 11);
     // "Topic 1" misread as a class: the topic is in their own part, so it opens.
-    expect((await callTool("list_slos", { subject: SUBJECT, topic: "1", grade: 12 })).structuredContent.slos).toHaveLength(1);
-    await refused("list_slos", { subject: SUBJECT, grade: 12 });
+    expect((await callTool("find_slo", { subject: SUBJECT, topic: "1", grade: 12 })).structuredContent.slos).toHaveLength(1);
+    await refused("find_slo", { subject: SUBJECT, grade: 12 });
     expect((await callTool("search_books", search)).structuredContent.status).toBe("found");
     expect((await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" })).isError).toBeFalsy();
     expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq" })).structuredContent.question.question_id).toBe(mcq);

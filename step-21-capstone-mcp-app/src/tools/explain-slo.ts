@@ -72,7 +72,7 @@ export function registerExplainSlo(server: McpServer): void {
     {
       title: "Explain an SLO",
       description:
-        "Teaches one syllabus point: for a student who wants to learn, understand, see or revise an SLO (Student Learning Outcome), given its number. " +
+        "Explains one SLO (Student Learning Outcome) by its number, as in \"explain SLO 12.1.2\", \"teach me 11.2.3\" or \"help me revise this SLO\". " +
         "Shows its command word, its depth, drawings of the structures it covers, and the textbook passages approved for it, with book, chapter and page. An SLO with no approved passage comes back as not_covered, with the nearest source AKU-EB lists.",
       inputSchema,
       outputSchema,

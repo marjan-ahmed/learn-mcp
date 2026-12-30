@@ -6,7 +6,7 @@ import { useSlateApp } from "../shared/use-slate-app";
 import { isSloList, SloList } from "./SloList";
 
 // The caller's own marks by SLO, weakest first (my_progress), or what to revise
-// each week (revision_plan), or a topic's SLOs (show_slos). It only draws the tool's result: it calls nothing
+// each week (revision_plan), or a topic's SLOs (list_slos). It only draws the tool's result: it calls nothing
 // and holds no ID.
 
 type Slo = { grade: number; subject: string; topic: string; slo: string; attempts: number; marks_awarded: number; marks_total: number; percent: number };

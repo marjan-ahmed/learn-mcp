@@ -1,99 +1,87 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { askedLine, papersCounted } from "../asked";
-import { slosOf, subjectList } from "../content";
+import { partName } from "../class-lock";
+import { slosOf } from "../content";
 import { forTenant } from "../db/tenant";
 import { filterInputs } from "../progress";
-import { readScope } from "../scope";
+import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
+import { PROGRESS_URI } from "../ui/widgets";
 import { databaseUnavailable, toolError } from "./errors";
 import { levelInput, READ_HINTS, subjectInput } from "./inputs";
 
-// Some apps pass on only the structured result, so the rule is in both.
-const COPY_RULE = "Copy each SLO line exactly, word for word. Do not shorten, merge, reword or skip one.";
+// The SLO list a student asks to see, as a card. An assistant given the lines
+// rewrites them, whatever the result tells it, so here Slate draws them itself.
+// It has the name students say: Claude searches tool names for the words in the
+// request, so "list the SLOs" went to the lookup when that had this name.
+// find_slo is the lookup, where a card would be in the way.
 
 const outputSchema = z.object({
-  how_to_show: z.string().describe("How to show the lines to the student."),
-  subjects: z.array(z.object({ subject: z.string(), level: z.string(), name: z.string() })).describe("Filled when no subject was asked for."),
+  how_to_show: z.string().describe("What is already on the screen."),
+  subject: z.string(),
+  part: z.string().describe("Such as SSC Part II."),
+  total: z.number(),
+  wording: z.enum(["official", "slate_short"]).describe("AKU-EB's own words, or Slate's."),
   slos: z.array(
     z.object({
       slo: z.string(),
-      text: z.string().describe("AKU-EB's own words when wording is official, else Slate's short version."),
-      wording: z.enum(["official", "slate_short"]),
-      depth_note: z.string().nullable().describe("The depth the syllabus asks for, which the short version leaves out."),
+      text: z.string(),
       grade: z.number(),
       topic: z.number(),
       topic_title: z.string(),
-      command_word: z.string(),
-      level: z.string(),
       examined: z.boolean(),
-      coverage: z.enum(["full", "partial", "not_covered"]),
-      practice_questions: z.number(),
-      asked: z
-        .object({ times: z.number(), years: z.array(z.number()) })
-        .optional()
-        .describe("How many times past papers asked the exam ideas of this SLO, and in which years, newest first. Absent when there is no record. A count of the past, never a prediction."),
+      asked: z.string().describe("How often past papers asked it, with the years. Empty when there is no record."),
     }),
   ),
-  papers_counted: z.array(z.number()).describe("The years of the past papers the counts come from. A year not listed was not looked at."),
+  papers_counted: z.array(z.number()).describe("The years of the past papers the counts come from."),
 });
 
 export function registerListSlos(server: McpServer): void {
-  server.registerTool(
+  const tool = registerAppTool(
+    server,
     "list_slos",
     {
-      title: "List SLOs",
+      title: "List the SLOs of a topic",
       description:
-        "Lists the subjects Slate has, or the SLOs (Student Learning Outcomes) of one subject with each command word, how much of it " +
-        "the approved book passages cover, how many practice questions there are, and how often past papers asked it, with the years. Start here when the SLO number isn't known.",
-      inputSchema: z.strictObject({ subject: subjectInput.optional(), level: levelInput, grade: filterInputs.grade, topic: filterInputs.topic }),
+        "Lists the SLOs (Student Learning Outcomes) of a chapter or topic, as in \"list the SLOs for chemistry topic 12\", \"what SLOs are in topic 5\" or \"show me the syllabus of this chapter\". " +
+        "Opens a card with every line, word for word, and how often past papers asked each one, with the years. The card is the whole list. A count of the past, never a prediction.",
+      inputSchema: z.strictObject({ subject: subjectInput, level: levelInput, grade: filterInputs.grade, topic: filterInputs.topic }),
       outputSchema,
       annotations: READ_HINTS,
-      scopeChallenge: readScope(),
+      _meta: { ui: { resourceUri: PROGRESS_URI } },
     },
     async ({ subject, level, grade, topic }) => {
       const tenant = getTenant();
       try {
-        if (!subject) {
-          const subjects = await forTenant(tenant, subjectList);
-          const text = subjects.length ? `Subjects:\n${subjects.map((s) => `- ${s.subject} (${s.level}): ${s.name}`).join("\n")}` : "No subject is loaded yet.";
-          return { content: [{ type: "text", text }], structuredContent: { how_to_show: COPY_RULE, subjects, slos: [], papers_counted: [] } };
-        }
         const at = { subject, level: level ?? null, grade: grade ?? null };
         const { rows, papers } = await forTenant(tenant, async (c) => {
           const rows = await slosOf(c, { ...at, topic: topic ?? null });
           return { rows, papers: rows.some((r) => r.asked) ? await papersCounted(c, at) : [] };
         });
-        if (rows.length === 0) return toolError(`Slate has no SLOs for that in ${subject}. Call list_slos with no arguments to see the subjects, or leave out grade and topic.`);
+        if (rows.length === 0) return toolError(`Slate has no SLOs for that in ${subject}. Leave out grade and topic to see them all.`);
         const slos = rows.map((r) => ({
           slo: r.code,
           text: r.official_text ?? r.text,
-          wording: r.official_text ? ("official" as const) : ("slate_short" as const),
-          depth_note: r.depth_note,
           grade: r.grade,
           topic: r.topic,
           topic_title: r.topic_title,
-          command_word: r.command_word,
-          level: r.level,
           examined: r.examined,
-          coverage: r.coverage,
-          practice_questions: r.questions,
-          ...(r.asked ? { asked: r.asked } : {}),
+          asked: askedLine(r.asked),
         }));
-        const wordingRule = slos.some((s) => s.wording === "slate_short")
-          ? `${COPY_RULE} These lines are Slate's short versions, not AKU-EB's own words: say so, and show each depth note too. If the student has attached the AKU-EB syllabus, quote the SLO from that file word for word instead.`
-          : `${COPY_RULE} These lines are AKU-EB's own words.`;
-        const text = `${wordingRule}\n\n${subject} SLOs (${slos.length}):\n${slos
-          .map((s) => `- ${s.slo} [${s.command_word}] ${s.text}${s.wording === "slate_short" && s.depth_note ? ` Depth: ${s.depth_note}` : ""} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
-          .join("\n")}${
-          papers.length
-            ? `\n\n"Asked" counts the questions on each SLO's exam ideas in the ${papers.join(", ")} papers, the only ones Slate has looked at. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
-            : ""
-        }`;
-        return { content: [{ type: "text", text }], structuredContent: { how_to_show: wordingRule, subjects: [], slos, papers_counted: papers } };
+        // One line in Slate's words makes the whole list Slate's.
+        const wording = rows.every((r) => r.official_text) ? ("official" as const) : ("slate_short" as const);
+        const part = [...new Set(rows.map((r) => partName(r.grade)))].join(" and ");
+        const how_to_show =
+          `The student already sees a card with all ${slos.length} SLO lines, word for word. Don't write the list again, and don't reword a line. Say what the card shows in one sentence, then ask which SLO to start with. ` +
+          "If this app shows no cards, copy every line from the text exactly instead.";
+        const text = `${how_to_show}\n\n${subject}, ${part}: ${slos.length} SLOs\n${slos.map((s, i) => `${i + 1}. ${s.slo}: ${s.text}${s.asked ? ` (${s.asked})` : ""}`).join("\n")}`;
+        return { content: [{ type: "text", text }], structuredContent: { how_to_show, subject, part, total: slos.length, wording, slos, papers_counted: papers } };
       } catch (err) {
         return databaseUnavailable("list_slos", err);
       }
     },
   );
+  scopeAppTool(tool, readScope());
 }

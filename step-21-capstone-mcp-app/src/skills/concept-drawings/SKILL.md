@@ -67,7 +67,7 @@ Slate tries every control at its smallest, middle and largest value, and sends a
 - a name is wider than its box;
 - it is only names in boxes, or a list of steps;
 - a number beside a moving marker stays still while the marker moves;
-- a control changes nothing, or a readout only repeats its slider. A readout shows what changes because of it;
+- a control changes nothing. A readout shows what changes because of it: with a slider `m`, `m * 9.8` is a readout, and `m` alone is left out, because the slider already shows it;
 - a value isn't a number, such as a division by 0;
 - a formula uses a name that isn't a control or value, or a shape misses a field it needs. A `curve` has `fx` in x, a `path` has `xt` and `yt` in t, a `line` has `points`.
 

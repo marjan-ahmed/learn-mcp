@@ -49,6 +49,10 @@ export type Model = {
   uy: (py: number) => number;
 };
 
+// A number that only repeats its slider says nothing new. The card leaves it out,
+// because sending the drawing back for it showed the student a red error.
+export const repeats = (v: Visual, formula: string): boolean => (v.controls ?? []).some((c) => c.name === formula.trim());
+
 // Throws an Error that says which part can't be read.
 export function model(v: Visual, ratios: Ratios = {}): Model {
   const known = (v.controls ?? []).map((c) => c.name);

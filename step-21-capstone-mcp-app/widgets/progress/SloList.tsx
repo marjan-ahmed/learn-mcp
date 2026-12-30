@@ -1,7 +1,7 @@
 import { DataTable, Panel } from "../shared/components";
 import { plain } from "../shared/untrusted";
 
-// The SLOs of a topic, word for word (show_slos). It shares the progress page,
+// The SLOs of a topic, word for word (list_slos). It shares the progress page,
 // because every page counts toward the directory's 2 MB limit.
 
 type Slo = { slo: string; text: string; grade: number; topic: number; topic_title: string; examined: boolean; asked: string };

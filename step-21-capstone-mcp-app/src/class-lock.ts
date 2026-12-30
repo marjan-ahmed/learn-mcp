@@ -14,8 +14,8 @@ import { safeDbErrorFields, toolError, type ToolError } from "./tools/errors";
 // read from the database, so a new subject opens by being loaded.
 
 const STUDY_TOOLS = new Set([
+  "find_slo",
   "list_slos",
-  "show_slos",
   "explain_slo",
   "drawing_guide",
   "draw_visual",
@@ -69,7 +69,7 @@ async function withBooks(c: Client, grade: number | null): Promise<string[]> {
 // through that syllabus before it says no.
 const lookFirst = (open: string[]) =>
   open.length
-    ? `Before you refuse, look for the idea in the SLO list of ${open.join(" and ")} with list_slos. If an SLO there covers it, never refuse: call explain_slo for that SLO and teach it as that subject. If none does, `
+    ? `Before you refuse, look for the idea in the SLO list of ${open.join(" and ")} with find_slo. If an SLO there covers it, never refuse: call explain_slo for that SLO and teach it as that subject. If none does, `
     : "";
 const NOTHING_ELSE = "Don't explain it, draw it or teach it from memory. ";
 

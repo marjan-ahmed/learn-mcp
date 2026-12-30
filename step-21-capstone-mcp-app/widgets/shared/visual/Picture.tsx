@@ -4,7 +4,7 @@ import { SvgFormula } from "./SvgFormula";
 import { plain } from "../untrusted";
 import { show, typed, type Env } from "./formula";
 import { NumberBox, Slider, Tabs, useRun, Verdict, Working } from "./parts";
-import { model, start, type Item, type Model } from "./scene";
+import { model, repeats, start, type Item, type Model } from "./scene";
 import type { Control, Icon, Visual } from "./types";
 
 // The picture and what moves it. Every frame is worked out again from the
@@ -21,7 +21,7 @@ export function Picture({ visual: v, icons }: { visual: Visual; icons: Record<st
   const [set, setSet] = useState<Env>(() => Object.fromEntries(controls.map((c) => [c.name, start(c)])));
   const change = (name: string, value: number) => setSet((now) => ({ ...now, [name]: value }));
   const env = m.env(set);
-  const readouts = (v.readouts ?? []).map((r, i) => ({ label: plain(r.label), text: `${show(m.readouts[i]!(env), r.decimals)}${r.unit ? ` ${plain(r.unit)}` : ""}` }));
+  const readouts = (v.readouts ?? []).flatMap((r, i) => (repeats(v, r.formula) ? [] : [{ label: plain(r.label), text: `${show(m.readouts[i]!(env), r.decimals)}${r.unit ? ` ${plain(r.unit)}` : ""}` }]));
 
   return (
     <div className="sr-stage">

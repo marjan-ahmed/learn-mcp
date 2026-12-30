@@ -102,7 +102,7 @@ export function registerRevisionPlan(server: McpServer): void {
       if (days < 1) return toolError("That exam date has passed. Send a later exam_date, or leave it out.");
       try {
         const { steps: slos, absent } = await forTenant(tenant, (c) => revisionSteps(c, tenant, subject, level ?? null, grade ?? null, topic ?? null));
-        if (slos.length === 0) return toolError(`Slate has no examined SLOs for that in ${subject}. Call list_slos to see what there is.`);
+        if (slos.length === 0) return toolError(`Slate has no examined SLOs for that in ${subject}. Call find_slo to see what there is.`);
         const total = Math.ceil(days / 7);
         const weeks = revisionPlan(slos, total, now);
         const spare = total - weeks.at(-1)!.week;

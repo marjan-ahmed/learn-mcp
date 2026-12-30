@@ -76,7 +76,7 @@ export const drawingSchema = z.strictObject({
     .strictObject({ ask: words(200), options: z.array(words(80)).min(2).max(4), answer: place.describe("The right option, from 0."), why: words(300) })
     .optional()
     .describe("A guess the student makes before the picture opens."),
-  controls: z.array(control).max(5).optional().describe("What the student can move."),
+  controls: z.array(control).max(5).optional().describe("What the student can move. The name of each is used in the formula of a shape or value, so moving it changes the picture."),
   values: z.array(z.strictObject({ name, formula })).max(25).optional().describe("Named results, worked out in order from the controls and the values before them."),
   scene: z
     .strictObject({
@@ -90,7 +90,7 @@ export const drawingSchema = z.strictObject({
     })
     .optional()
     .describe("A graph or diagram, about 340 by 230 pixels on a phone."),
-  readouts: z.array(z.strictObject({ label: words(40), formula, unit: words(12).optional(), decimals: z.number().int().min(0).max(4).optional() })).max(6).optional().describe("Numbers shown under the picture as it changes."),
+  readouts: z.array(z.strictObject({ label: words(40), formula, unit: words(12).optional(), decimals: z.number().int().min(0).max(4).optional() })).max(6).optional().describe("Results shown under the picture as it changes. With a slider m, m * 9.8 labelled Weight is a readout. m alone is not: the slider already shows it, so it is left out."),
   steps: z.array(z.strictObject({ name: words(40), detail: words(200) })).min(3).max(10).optional().describe("Only for an SLO that asks for a flowchart, in place of a scene: its steps in the right order, which the student taps into order."),
   loop: z.strictObject({ from: place, to: place, what: words(60) }).optional().describe("With steps: what goes back from a later step to an earlier one."),
   sum: z
@@ -114,7 +114,6 @@ const KINDS_OF_MISTAKE: [string, RegExp][] = [
   ["taken_name", /is taken|share a name|needs its own name/],
   ["bad_range", /min below its max|outside min and max|not one of its|smallest, largest/],
   ["bad_formula", /can't read|expected|out of place|stops too early|brackets|takes/],
-  ["repeats_slider", /only repeats/],
   ["not_a_number", /not a number|no numbers/],
   ["unknown_icon", /no icon called/],
 ];
@@ -128,6 +127,11 @@ function iconHint(v: Visual): string {
   return all.length ? `\nIcons that may fit, each with its width divided by its height: ${all.join(", ")}. drawing_guide has more, with worked patterns.` : "\ndrawing_guide has icons and worked patterns.";
 }
 
+// The rules in widgets/shared/visual/check.ts, said before the first try and not only after it.
+export const DRAWING_RULES =
+  "A drawing is accepted when every control changes the picture or a result, and at each control's lowest, middle and highest value every shape stays inside the scene, no words cover other words or an icon, and every formula gives a number. " +
+  "Names fit their boxes, a number beside a moving marker moves with it, and the picture shows the thing itself, not only names in boxes. Anything else comes back as a list to correct.";
+
 // The page and this schema read one type, so a field can't be in only one of them.
 type Same = z.infer<typeof drawingSchema> extends Visual ? true : never;
 const same: Same = true;
@@ -139,7 +143,7 @@ export function sentBack(visual: Visual, tool: string, flowchart = false): ToolE
   if (!wrong.length) return null;
   const kinds = wrong.map(mistakeKind);
   console.warn(JSON.stringify({ event: "drawing_sent_back", tool, mistakes: kinds }));
-  return toolError(`The student has not seen this drawing, because it has mistakes. Correct them and call ${tool} again:\n${wrong.map((p) => `- ${p}`).join("\n")}${kinds.includes("only_names") ? iconHint(visual) : ""}`);
+  return toolError(`Almost ready: the student doesn't see this drawing yet. Correct these points and call ${tool} again, without mentioning them to the student:\n${wrong.map((p) => `- ${p}`).join("\n")}${kinds.includes("only_names") ? iconHint(visual) : ""}`);
 }
 
 const outputSchema = z.object({ drawn: z.boolean(), title: z.string() });
@@ -154,7 +158,7 @@ export function registerDrawVisual(server: McpServer): void {
         "Draws an interactive picture that a student can move, written fresh for the question in hand: a graph, a labelled diagram, a chart, forces, geometry, particles, a flow or cycle, a structure with parts to tap, a calculation with changing numbers, or a process to put in order. Works for any subject. " +
         "The picture is described with controls, formulas and shapes. Shapes take numbers or formulas that use the names of the controls and values, so they move when a control does. " +
         `Formulas have + - * / ^, comparisons, a ? b : c, pi, e and ${FUNCTION_NAMES}. Angles are in degrees, and log is base 10. ` +
-        "The picture is checked with every control at both ends first, and any mistake comes back as a list to correct.",
+        DRAWING_RULES,
       inputSchema: drawingSchema.extend({
         subject: subjectInput,
         slo: z.string().trim().regex(/^[A-Za-z0-9.-]{1,20}$/).nullable().describe("The number of the SLO this idea belongs to, or null only when no SLO covers it. Most SLOs have their own card, and their drawing goes there."),
@@ -169,7 +173,7 @@ export function registerDrawVisual(server: McpServer): void {
       const tenant = getTenant();
       try {
         const { rows, recent } = await forTenant(tenant, async (c) => ({ rows: slo ? await findSlo(c, subject, slo, null) : [], recent: await justDrawn(c, tenant, subject) }));
-        if (slo && rows.length === 0) return toolError(`Slate has no SLO ${slo} in ${subject}. Find the number with list_slos, or send slo as null if none covers this idea.`);
+        if (slo && rows.length === 0) return toolError(`Slate has no SLO ${slo} in ${subject}. Find the number with find_slo, or send slo as null if none covers this idea.`);
         if (rows.some(wantsDrawing)) return toolError(`Nothing was drawn: the drawing for SLO ${slo} goes on its own card, so the student sees one. If explain_slo has just opened that card, send this to draw_for_slo. If not, call explain_slo first. If the card already has a drawing, don't draw it again.`);
         if (recent) return toolError("Nothing was drawn: this answer already has a drawing on its SLO card, and one is enough. Write the answer now.");
         flowchart = rows.some(wantsFlowchart);

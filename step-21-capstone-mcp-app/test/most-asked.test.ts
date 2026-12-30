@@ -45,9 +45,9 @@ afterAll(async () => {
   await removeSubject();
 });
 
-describe("list_slos", () => {
+describe("find_slo", () => {
   it("counts each past question once, gives the years newest first, and shows nothing where there is no record", async () => {
-    const { structuredContent, content } = await callTool("list_slos", { subject: SUBJECT });
+    const { structuredContent, content } = await callTool("find_slo", { subject: SUBJECT });
     const [first, second, third] = structuredContent.slos;
     expect(first.asked).toEqual({ times: 4, years: [2026, 2024, 2023] });
     expect(second.asked).toEqual({ times: 1, years: [2023] });

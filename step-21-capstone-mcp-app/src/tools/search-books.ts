@@ -24,7 +24,7 @@ export function registerSearchBooks(server: McpServer): void {
     {
       title: "Search the books",
       description:
-        "Looks something up in the books: for a student's question in their own words that has no SLO number. " +
+        "Searches the textbooks for a question in the student's own words with no SLO number, as in \"why is ethyne used in welding\" or \"which page has cracking\". " +
         "Finds where the approved textbook passages talk about it: up to three places, each with book, chapter, PDF page, SLO numbers and a few words. " +
         "It covers the person's own part (SSC or HSSC, Part I or II) of the subject, or the one given. " +
         "Returns not_covered when no approved passage is close enough.",
@@ -64,7 +64,7 @@ export function registerSearchBooks(server: McpServer): void {
       }
       if (!hits) {
         return toolError(
-          "Slate can only match exact words just now, and no approved passage has these. Try search_books with the book's own words, or list_slos and then explain_slo. " +
+          "Slate can only match exact words just now, and no approved passage has these. Try search_books with the book's own words, or find_slo and then explain_slo. " +
             "Until a tool returns a passage, say Slate couldn't check the books, and don't teach it from memory.",
         );
       }
@@ -80,7 +80,7 @@ export function registerSearchBooks(server: McpServer): void {
         ? `${UNTRUSTED_NOTICE}\n\nFrom the books, not an approved exam answer. Name each book, chapter and page once, at the end. If none of these answers the question, say so, and explain it as an idea that is not in the book: start with 'Not from your book' and give no Source line.\n\n${results
             .map((r) => `--- ${r.book}, ${r.chapter}, PDF page ${r.pdf_pages}, SLO ${r.slos.join(", ")} ---\n${fenced(r.snippet)}`)
             .join("\n")}`
-        : "not_covered: no approved passage for this part of the syllabus is close enough. Tell the student that, and to check their textbook. Next look for the idea in list_slos. If an SLO covers it, call explain_slo for that SLO, which has its own place for a drawing. If none does, you may explain the idea from general knowledge, and if it needs a picture call drawing_guide, then draw_visual with from_book false and slo null, then write. Start with 'Not from your book', give no Source line, and write no test, question or marks.";
+        : "not_covered: no approved passage for this part of the syllabus is close enough. Tell the student that, and to check their textbook. Next look for the idea in find_slo. If an SLO covers it, call explain_slo for that SLO, which has its own place for a drawing. If none does, you may explain the idea from general knowledge, and if it needs a picture call drawing_guide, then draw_visual with from_book false and slo null, then write. Start with 'Not from your book', give no Source line, and write no test, question or marks.";
       return { content: [{ type: "text", text }], structuredContent, _meta: { [UNTRUSTED_META_KEY]: ["results[].snippet"] } };
     },
   );

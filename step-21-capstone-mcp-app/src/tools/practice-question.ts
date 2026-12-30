@@ -77,7 +77,7 @@ export function registerPracticeQuestion(server: McpServer): void {
         if (!found) {
           return toolError(
             `Slate has no such practice question in ${subject} yet. ` +
-              (others ? `For the same place it has: ${others}. Offer one of those and call practice_question again. ` : "Leave out type, slo or topic, or call list_slos to see which SLOs have questions. ") +
+              (others ? `For the same place it has: ${others}. Offer one of those and call practice_question again. ` : "Leave out type, slo or topic, or call find_slo to see which SLOs have questions. ") +
               "Don't write one yourself: it would have no approved mark scheme, and its mark couldn't be saved.",
           );
         }

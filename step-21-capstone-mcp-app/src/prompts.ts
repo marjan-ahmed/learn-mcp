@@ -23,7 +23,7 @@ export function registerPrompts(server: McpServer): void {
         `Help me revise Topic ${a.topic}${inSubject(a.subject)}.`,
         "",
         `1. ${which(a.subject)}`,
-        `2. Call list_slos for topic ${a.topic}, and my_progress to see which of its SLOs I'm weak in. Show me the list, weakest first, and ask where to start.`,
+        `2. Call list_slos for topic ${a.topic}, and my_progress to see which of its SLOs I'm weak in. Tell me which are weakest, and ask where to start.`,
         "3. For each SLO, call explain_slo and give me short exam points sized to its command word, each with its book page.",
         "4. Then give me one practice question on it, wait for my answer, and mark it before moving on.",
       ]),
@@ -37,7 +37,7 @@ export function registerPrompts(server: McpServer): void {
         `Give me practice on my weakest SLOs${inSubject(a.subject)}.`,
         "",
         `1. ${which(a.subject)}`,
-        "2. Call my_progress and tell me my three weakest SLOs. If I have no marks yet, say so and help me pick a topic from list_slos.",
+        "2. Call my_progress and tell me my three weakest SLOs. If I have no marks yet, say so and help me pick a topic from find_slo.",
         "3. Call practice_question for the weakest one, wait for my answer, then call check_answer. Do the same for the next.",
       ]),
   );

@@ -9,7 +9,7 @@ describe("a call outside the profile", () => {
   const said = JSON.stringify(refusal(profile, "physics is not one of their subjects", ["chemistry"]));
   it("explains and draws nothing, but looks in the student's own subjects first", () => {
     expect(said).toContain("Don't explain it, draw it or teach it from memory");
-    expect(said).toContain("Before you refuse, look for the idea in the SLO list of chemistry with list_slos. If an SLO there covers it, never refuse: call explain_slo");
+    expect(said).toContain("Before you refuse, look for the idea in the SLO list of chemistry with find_slo. If an SLO there covers it, never refuse: call explain_slo");
     expect(said).not.toContain("Not from your book");
   });
   it("leaves the profile alone unless the student says yes", () => expect(said).toContain("call set_my_profile only if they say yes"));
@@ -23,7 +23,7 @@ describe("a subject Slate has no book for", () => {
     expect(said).toContain("Don't explain it, draw it or teach it from memory");
     expect(said).not.toContain("set_my_profile");
   });
-  it("sends nobody to look when none of their subjects has a book", () => expect(JSON.stringify(noBook("biology", []))).not.toContain("list_slos"));
+  it("sends nobody to look when none of their subjects has a book", () => expect(JSON.stringify(noBook("biology", []))).not.toContain("find_slo"));
 });
 
 describe("how long an SLO card waits for the assistant's drawing", () => {

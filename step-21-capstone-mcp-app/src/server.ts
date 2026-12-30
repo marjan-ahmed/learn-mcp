@@ -11,6 +11,7 @@ import { registerReferenceResources } from "./resources";
 import { readScope } from "./scope";
 import { skills } from "./skills";
 import { registerCheckAnswer } from "./tools/check-answer";
+import { registerFindSlo } from "./tools/find-slo";
 import { registerListSlos } from "./tools/list-slos";
 import { registerMarkPaper } from "./tools/mark-paper";
 import { registerMockPaper } from "./tools/mock-paper";
@@ -28,7 +29,6 @@ import { registerDrawSlo } from "./tools/draw-slo";
 import { registerDrawVisual } from "./tools/draw-visual";
 import { registerDrawingGuide } from "./tools/drawing-guide";
 import { registerExplainSlo } from "./tools/explain-slo";
-import { registerShowSlos } from "./tools/show-slos";
 import { registerMyMistakes } from "./tools/my-mistakes";
 import { registerMyProgress } from "./tools/my-progress";
 import { registerPlanTools } from "./tools/plan";
@@ -117,7 +117,7 @@ export function createServer(): McpServer {
   // person's own records.
   registerProfileTools(server);
   registerListSlos(server);
-  registerShowSlos(server);
+  registerFindSlo(server);
   registerExplainSlo(server);
   registerSearchBooks(server);
   registerDrawingGuide(server);

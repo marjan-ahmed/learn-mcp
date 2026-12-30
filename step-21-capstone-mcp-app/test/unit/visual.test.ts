@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { problems } from "../../widgets/shared/visual/check";
 import { compile, show, template, typed } from "../../widgets/shared/visual/formula";
-import { model } from "../../widgets/shared/visual/scene";
+import { model, repeats } from "../../widgets/shared/visual/scene";
 import type { Visual } from "../../widgets/shared/visual/types";
 import { findIcons, ICONS, iconsFor, RATIOS } from "../../src/drawing/icons";
 import guide from "../../src/skills/concept-drawings/SKILL.md?raw";
@@ -43,6 +43,14 @@ describe("the check before a student sees a drawing", () => {
   };
   const shapes = (...list: NonNullable<Visual["scene"]>["shapes"]): Visual => ({ ...base, scene: { ...base.scene!, shapes: list } });
 
+  it("accepts a number that only repeats its slider, and leaves it off the card", () => {
+    const readouts = [{ label: "Speed", formula: " v " }, { label: "Double", formula: "v * 2" }];
+    const v = { ...shapes({ kind: "point", x: "v", y: 5 }), readouts };
+    expect(problems(v, RATIOS)).toEqual([]);
+    expect(readouts.filter((x) => !repeats(v, x.formula)).map((x) => x.label)).toEqual(["Double"]);
+  });
+
+
   it.each([
     ["an unknown name", shapes({ kind: "point", x: "speed", y: 5 }), "nothing is called speed"],
     ["a missing field", shapes({ kind: "circle", x: "v", y: 5 }), "it needs x, y, r"],
@@ -60,7 +68,7 @@ describe("the check before a student sees a drawing", () => {
     ["a name wider than its box", shapes({ kind: "point", x: "v", y: 1 }, { kind: "box", x: 4, y: 5, w: 1, h: 2, text: "Large intestine" }), "wider than its box"],
     ["nothing to move or tap", { ...base, controls: [], scene: { ...base.scene!, shapes: [{ kind: "box", x: 1, y: 1, w: 4, h: 4 }] } }, "nothing to move or tap"],
     ["names joined by an arrow", { ...base, controls: [], readouts: [], values: [], scene: { ...base.scene!, shapes: [{ kind: "box", x: 1, y: 4, w: 3, h: 2, text: "Protein", about: "A long chain." }, { kind: "line", points: [[4.5, 5], [5.5, 5]], arrow: true }, { kind: "box", x: 6, y: 4, w: 3, h: 2, text: "Peptides", about: "Short chains." }] } }, "only names in boxes"],
-    ["a readout that repeats its slider", { ...shapes({ kind: "point", x: "v", y: 5 }), readouts: [{ label: "Speed", formula: "v" }] }, "only repeats its slider"],
+    ["a slider that only its own number follows", { ...shapes({ kind: "point", x: 1, y: 5 }), readouts: [{ label: "Speed", formula: "v" }] }, "moving it changes nothing"],
     ["nothing to see", { title: "a", try_this: "b" }, "Give a scene"],
   ] as [string, Visual, string][])("sends back %s", (_name, v, reason) => expect(problems(v, RATIOS).join("\n")).toContain(reason));
 });
