@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import type { JWTPayload } from "jose";
 import { getAuth, googleEnabled } from "./auth";
 import { consentPage, signInPage } from "./auth/pages";
-import { ICON_PATH, SITE_URL, iconResponse } from "./auth/layout";
+import { ICON_PATH, LEGACY_ICON_PATH, SITE_URL, iconResponse } from "./auth/layout";
 import { fontResponse } from "./auth/fonts";
 import { CHALLENGE_SCOPES, scopesFromClaims } from "./auth/scopes";
 import { EVAL_CLIENT_PATH, evalClientDocument } from "./auth/eval-client";
@@ -127,6 +127,7 @@ export default {
     if (request.method === "GET") {
       if (WEBSITE_PATHS.has(pathname)) return Response.redirect(`${SITE_URL}${pathname}`, 302);
       if (pathname === ICON_PATH) return iconResponse();
+      if (pathname === LEGACY_ICON_PATH) return Response.redirect(new URL(ICON_PATH, request.url), 302);
       if (pathname.startsWith("/fonts/")) return fontResponse(pathname);
     }
 

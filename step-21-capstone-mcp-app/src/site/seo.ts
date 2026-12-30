@@ -1,5 +1,5 @@
 import { escapeHtml } from "../auth/page-shell";
-import { CONTACT_EMAIL, SITE_URL } from "../auth/layout";
+import { CONTACT_EMAIL, ICON_PATH, SITE_URL } from "../auth/layout";
 
 // What a search engine or a chat app's link preview reads. The structured data
 // repeats only what the page itself says.
@@ -34,7 +34,7 @@ export const faqData = (faq: readonly (readonly [string, string])[]) => ({ "@typ
 export function homeData(description: string, faq: readonly (readonly [string, string])[]): object[] {
   const org = { "@id": `${SITE_URL}/#slate` };
   return [
-    { "@type": "Organization", ...org, name: "Slate", url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg`, email: CONTACT_EMAIL },
+    { "@type": "Organization", ...org, name: "Slate", url: `${SITE_URL}/`, logo: `${SITE_URL}${ICON_PATH}`, email: CONTACT_EMAIL },
     { "@type": "WebSite", name: "Slate", url: `${SITE_URL}/`, publisher: org },
     {
       "@type": "SoftwareApplication",

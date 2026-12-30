@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { CONTACT_EMAIL, SITE_URL } from "../src/auth/layout";
+import { CONTACT_EMAIL, ICON_MIME, ICON_PATH, LEGACY_ICON_PATH, SITE_URL } from "../src/auth/layout";
 import { docsPage, homePage, notFoundPage, privacyPage, supportPage, termsPage } from "../src/site/pages";
 import { withOwner } from "./neon";
 
@@ -14,6 +14,8 @@ describe("the website", () => {
   it.each(Object.entries(PAGES))("%s has the header, the footer and a way to reach us", async (_name, render) => {
     const html = await render().text();
     expect(html).toContain('<header class="top">');
+    expect(html).toContain(`<img src="${ICON_PATH}" alt=""`);
+    expect(html).toContain(`<link rel="icon" type="${ICON_MIME}" href="${ICON_PATH}">`);
     for (const link of ["/docs", "/support", "/privacy", "/terms"]) expect(html).toContain(`href="${link}"`);
     expect(html).toContain(`mailto:${CONTACT_EMAIL}`);
   });
@@ -93,7 +95,15 @@ describe("the website", () => {
   });
 
   it("serves an icon", async () => {
-    expect((await get("/icon.svg")).headers.get("content-type")).toBe("image/svg+xml");
+    const res = await get(ICON_PATH);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(ICON_MIME);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("RIFF");
+    expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe("WEBP");
+    const legacy = await get(LEGACY_ICON_PATH);
+    expect(legacy.status).toBe(302);
+    expect(new URL(legacy.headers.get("location")!).pathname).toBe(ICON_PATH);
   });
 });
 

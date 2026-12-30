@@ -10,7 +10,7 @@
 // The look is called Late night: a near-black slate in a wooden frame, neon lime
 // and hot pink, and a ruled notebook page for what the book says.
 
-import { ICON_PATH, slimHeader, siteFooter } from "./layout";
+import { ICON_MIME, ICON_PATH, slimHeader, siteFooter } from "./layout";
 
 const STYLE = `
   @font-face { font-family: "Unbounded"; src: url(/fonts/unbounded.woff2) format("woff2"); font-weight: 600; font-display: swap; }
@@ -58,7 +58,7 @@ const STYLE = `
   .top { position: sticky; top: 0; z-index: 5; background: var(--page); }
   .top .w { display: flex; align-items: center; gap: 0.25rem; min-height: 3.5rem; }
   .wordmark { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-right: auto; font-size: 1.125rem; text-decoration: none; }
-  .wordmark i { flex: none; width: 1.5rem; height: 1.25rem; border-radius: 0.3rem; border: 0.18rem solid var(--wood); background: var(--ink); }
+  .wordmark img { flex: none; width: 2rem; height: 2rem; object-fit: contain; border-radius: 0.35rem; }
   .top nav { display: flex; align-items: center; gap: 0.25rem; }
   .top nav a:not(.button) { display: flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; text-decoration: none; border-radius: 999px; }
   .top nav a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.35em; }
@@ -279,7 +279,7 @@ export function page(title: string, body: string, script = "", status = 200, { h
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(title)}</title>
 ${head || '<meta name="robots" content="noindex">'}
-<link rel="icon" type="image/svg+xml" href="${ICON_PATH}">
+<link rel="icon" type="${ICON_MIME}" href="${ICON_PATH}">
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <style>${STYLE}${style}</style>

@@ -15,7 +15,7 @@ const out = join(root, "dist", "site");
 const vite = await createServer({ root, configFile: false, appType: "custom", logLevel: "warn", server: { middlewareMode: true, hmr: false, watch: null } });
 try {
   const pages = (await vite.ssrLoadModule("/src/site/pages.ts")) as typeof import("../src/site/pages.ts");
-  const { iconResponse, MCP_URL, SITE_URL } = (await vite.ssrLoadModule("/src/auth/layout.ts")) as typeof import("../src/auth/layout.ts");
+  const { iconResponse, ICON_PATH, LEGACY_ICON_PATH, MCP_URL, SITE_URL } = (await vite.ssrLoadModule("/src/auth/layout.ts")) as typeof import("../src/auth/layout.ts");
   const { fontResponse, FONT_PATHS } = (await vite.ssrLoadModule("/src/auth/fonts.ts")) as typeof import("../src/auth/fonts.ts");
 
   // Pages serves docs.html at /docs, and 404.html for an unknown address.
@@ -26,7 +26,7 @@ try {
     "terms.html": pages.termsPage(),
     "support.html": pages.supportPage(),
     "404.html": pages.notFoundPage(),
-    "icon.svg": iconResponse(),
+    [ICON_PATH.slice(1)]: iconResponse(),
     ...Object.fromEntries(FONT_PATHS.map((path) => [path.slice(1), fontResponse(path)])),
     // The picture a link to Slate shows in WhatsApp and other apps.
     "share.png": new Response(await readFile(join(root, "src", "site", "share.png"))),
@@ -49,7 +49,7 @@ try {
   }
   await writeFile(join(out, "_headers"), `/*\n  Content-Security-Policy: ${policy}\n  X-Content-Type-Options: nosniff\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
   // The plans had a page of their own until 29 December 2026. Old links still work.
-  await writeFile(join(out, "_redirects"), "/plans /#plans 301\n");
+  await writeFile(join(out, "_redirects"), `/plans /#plans 301\n${LEGACY_ICON_PATH} ${ICON_PATH} 302\n`);
   console.log(`${Object.keys(files).length} files written to dist/site.`);
 } finally {
   await vite.close();

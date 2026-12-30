@@ -2,6 +2,8 @@
 // website (src/site/pages.ts, on Cloudflare Pages) and the sign-in and consent
 // pages (on this Worker).
 
+import { BRAND_ICON_WEBP } from "./brand-icon";
+
 // Where the website is published (scripts/build-site.ts). Sign-in pages link here.
 export const SITE_URL = "https://getslate.pages.dev";
 
@@ -11,17 +13,17 @@ export const MCP_URL = "https://slate.marjan-ahmed.workers.dev/mcp";
 // Where students, and the Claude and ChatGPT directory reviewers, can write.
 export const CONTACT_EMAIL = "hafizmohd.marjan@gmail.com";
 
-export const ICON_PATH = "/icon.svg";
-
-// A school slate, the thing the name comes from: also the directory listing icon.
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#d5ff5c"/><rect x="9" y="13" width="46" height="38" rx="7" fill="#c98a4d"/><rect x="15" y="19" width="34" height="26" rx="3" fill="#1d2024"/><path d="M21 28h20M21 36h11" stroke="#f4f5f1" stroke-width="3.5" stroke-linecap="round"/><path d="M38 36l3 3 6-7" fill="none" stroke="#ff9ecb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const ICON_PATH = "/icon.webp";
+export const LEGACY_ICON_PATH = "/icon.svg";
+export const ICON_MIME = "image/webp";
 
 export function iconResponse(): Response {
-  return new Response(ICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+  const bytes = Uint8Array.from(atob(BRAND_ICON_WEBP), (c) => c.charCodeAt(0));
+  return new Response(bytes, { headers: { "content-type": ICON_MIME, "cache-control": "public, max-age=86400" } });
 }
 
 const SKIP = `<a class="skip" href="#main">Skip to the page</a>`;
-const WORDMARK = `<i aria-hidden="true"></i>Slate`;
+const WORDMARK = `<img src="${ICON_PATH}" alt="" width="32" height="32">Slate`;
 
 export function siteHeader(): string {
   return `${SKIP}
