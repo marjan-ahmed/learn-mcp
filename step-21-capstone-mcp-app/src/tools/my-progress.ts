@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
 import { practiceStates, PracticeStateSchema } from "../practice";
-import { filterInputs, MAX_SLOS, sloLine, sloProgress, SloProgressSchema } from "../progress";
+import { ElsewhereSchema, filterInputs, MAX_SLOS, progressElsewhere, sloLine, sloProgress, SloProgressSchema } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
 import { PROGRESS_URI } from "../ui/widgets";
@@ -16,6 +16,7 @@ const outputSchema = z.object({
   slos: z.array(SloProgressSchema).describe("One line per SLO attempted, weakest first."),
   more: z.boolean().describe("True when there are more SLOs than shown; a subject or topic filter narrows them."),
   practice: z.array(PracticeStateSchema).describe("Practice states from short tests, weak first. The questions are unchecked, so these are kept apart from the marks."),
+  elsewhere: z.array(ElsewhereSchema).describe("Marks or short tests saved in another part or subject, which the grade and subject inputs open."),
 });
 
 export function registerMyProgress(server: McpServer): void {
@@ -26,7 +27,7 @@ export function registerMyProgress(server: McpServer): void {
       title: "My progress",
       description:
         "Shows progress in practice, as in \"how am I doing\", \"show my progress\" or \"where am I weak\". Shows marks only, not the questions or what the student wrote. " +
-        "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak.",
+        "Shows the signed-in person's own marks for each SLO (Student Learning Outcome), weakest first. Marks are practice estimates, not AKU-EB grades. Short test results are listed apart, as practice and not marks: learning, passed or weak. Opens on the part they study now; an earlier part opens by its grade.",
       inputSchema: z.strictObject(filterInputs),
       outputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -35,7 +36,7 @@ export function registerMyProgress(server: McpServer): void {
     async (filter) => {
       const tenant = getTenant();
       try {
-        const { rows, practice } = await forTenant(tenant, async (client) => ({ rows: await sloProgress(client, tenant, filter), practice: await practiceStates(client, tenant, filter) }));
+        const { rows, practice, elsewhere } = await forTenant(tenant, async (client) => ({ rows: await sloProgress(client, tenant, filter), practice: await practiceStates(client, tenant, filter), elsewhere: await progressElsewhere(client, tenant, filter) }));
         const slos = rows.slice(0, MAX_SLOS);
         const more = rows.length > MAX_SLOS;
         const text = slos.length === 0
@@ -44,7 +45,10 @@ export function registerMyProgress(server: McpServer): void {
         const states = practice.length
           ? `\n\nShort tests, practice and not marks (the questions are unchecked, so never add these to the marks above or call them a score):\n${practice.slice(0, 20).map((p) => `- ${p.subject} SLO ${p.slo} (topic ${p.topic}): ${p.state}${p.weak_results > 1 ? `, weak ${p.weak_results} times` : ""}`).join("\n")}${practice.length > 20 ? `\n(${practice.length - 20} more in the structured result.)` : ""}`
           : "";
-        return { content: [{ type: "text", text: `${text}${states}\n\n${ANSWERS_NOTE}` }], structuredContent: { note: ANSWERS_NOTE, slos, more, practice } };
+        const other = elsewhere.length
+          ? `\n\nAlso saved: ${elsewhere.map((e) => `${e.slos} SLO(s) in ${e.subject}, ${e.part} (grade ${e.grade})`).join("; ")}. Tell the student, and call my_progress with that subject and grade if they want them.`
+          : "";
+        return { content: [{ type: "text", text: `${text}${states}${other}\n\n${ANSWERS_NOTE}` }], structuredContent: { note: ANSWERS_NOTE, slos, more, practice, elsewhere } };
       } catch (err) {
         return databaseUnavailable("my_progress", err);
       }

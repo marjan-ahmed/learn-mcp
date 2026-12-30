@@ -101,7 +101,7 @@ describe("a client with elicitation (input_required + requestState)", () => {
     const reply = await call(TOOL, {}, { elicitation: true });
     const form = reply.result.inputRequests[CONFIRM_INPUT_KEY];
     expect(form.params.mode).toBe("form");
-    expect(form.params.message).toContain("permanently deletes all your saved practice attempts");
+    expect(form.params.message).toContain("permanently deletes everything Slate saved about your studies");
     expect(Object.keys(form.params.requestedSchema.properties)).toEqual(["confirm_text"]);
     expect(await saved()).toBe(1);
   });
@@ -205,5 +205,14 @@ describe("short codes", () => {
     expect(normaliseCode(' "k7qm - 4xpr" ')).toBe("K7QM4XPR");
     expect(normaliseCode("K7QM-4XP")).toBeNull(); // too short
     expect(normaliseCode("K7QM-4XP0")).toBeNull(); // 0 is not in the alphabet
+  });
+});
+
+// Nobody should confirm less than they lose (src/tools/delete-my-data.ts).
+describe("what delete_my_data says before it deletes", () => {
+  it("names everything it removes, and that it is all or nothing", async () => {
+    await freshLimit();
+    const text = JSON.stringify((await call(TOOL, {})).result);
+    for (const part of ["attempts and marks", "answers you wrote", "short test results", "drawings", "part, subjects and exam date", "can't be deleted on its own", "plan and payments stay"]) expect(text).toContain(part);
   });
 });

@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { z } from "zod";
+import { partName } from "./class-lock";
 import type { Self } from "./db/tenant";
 
 // Progress is worked out from the attempts table, never stored, so it can't
@@ -41,6 +42,25 @@ export type SloProgress = z.infer<typeof SloProgressSchema>;
 
 export const MAX_SLOS = 100;
 
+export const ElsewhereSchema = z.object({ subject: z.string(), grade: z.number(), part: z.string(), slos: z.number().describe("SLOs with marks or a short test result.") });
+export type Elsewhere = z.infer<typeof ElsewhereSchema>;
+
+// Marks and short tests outside the part and subject asked for, so an empty list is
+// never taken for "nothing saved" after a student moves up or drops a subject.
+export async function progressElsewhere(client: Client, who: Self, f: Filter): Promise<Elsewhere[]> {
+  if (f.grade === undefined && f.subject === undefined) return [];
+  const { rows } = await client.query<Omit<Elsewhere, "part">>(
+    `SELECT su.slug AS subject, t.grade::int, count(*)::int AS slos
+       FROM (SELECT slo_id FROM progress WHERE org_id = $1 AND user_id = $2
+             UNION SELECT slo_id FROM practice_states WHERE org_id = $1 AND user_id = $2) mine
+       JOIN slos USING (slo_id) JOIN subtopics USING (subtopic_id) JOIN topics t USING (topic_id) JOIN subjects su USING (subject_id)
+      WHERE NOT (($3::text IS NULL OR su.slug = $3) AND ($4::int IS NULL OR t.grade = $4))
+      GROUP BY su.slug, t.grade ORDER BY t.grade, su.slug`,
+    [who.orgId, who.userId, f.subject ?? null, f.grade ?? null],
+  );
+  return rows.map((r) => ({ ...r, part: partName(r.grade) }));
+}
+
 const FILTER = "($3::text IS NULL OR subject = $3) AND ($4::int IS NULL OR grade = $4) AND ($5::text IS NULL OR topic::text = $5)";
 
 // One person's marks by SLO, weakest first, from the progress view.
@@ -59,5 +79,5 @@ export async function sloProgress(client: Client, who: Self, filter: Filter): Pr
 }
 
 export function sloLine(p: SloProgress): string {
-  return `- ${p.subject} class ${p.grade}, SLO ${p.slo} (topic ${p.topic}): ${p.marks_awarded}/${p.marks_total} marks (${p.percent}%) over ${p.attempts} attempt${p.attempts === 1 ? "" : "s"}`;
+  return `- ${p.subject}, ${partName(p.grade)}, SLO ${p.slo} (topic ${p.topic}): ${p.marks_awarded}/${p.marks_total} marks (${p.percent}%) over ${p.attempts} attempt${p.attempts === 1 ? "" : "s"}`;
 }

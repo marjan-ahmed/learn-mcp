@@ -4,6 +4,7 @@ import type { Client } from "pg";
 import { z } from "zod";
 import { slosOf } from "../content";
 import { forTenant, type Self } from "../db/tenant";
+import { readProfile } from "../profile";
 import { practiceStates, readyForSpecimen } from "../practice";
 import { filterInputs, sloProgress } from "../progress";
 import { daysUntil, revisionPlan } from "../revision";
@@ -22,6 +23,7 @@ const outputSchema = z.object({
       slos: z.array(z.object({ slo: z.string(), text: z.string(), command_word: z.string(), why: z.string() })),
     }),
   ),
+  exam_date: z.string().nullable().describe("The exam day the plan runs to, YYYY-MM-DD. Null for a four-week plan with no date."),
   spare_weeks: z.number().describe("Weeks left free at the end, before the exam."),
   topics_without_content: z.array(z.number()).describe("Topics in the board's paper that Slate has no SLOs for yet, so the plan leaves them out."),
   specimen_topics: z.array(z.number()).describe("Three or more topics the person has practised, enough for a specimen exam on them. Empty when there are fewer."),
@@ -89,7 +91,7 @@ export function registerRevisionPlan(server: McpServer): void {
         level: levelInput,
         grade: filterInputs.grade,
         topic: filterInputs.topic,
-        exam_date: z.iso.date().optional().describe("The exam day as YYYY-MM-DD. Without it the plan covers four weeks."),
+        exam_date: z.iso.date().optional().describe("The exam day as YYYY-MM-DD. Without it the saved exam date counts, or four weeks when none is saved or it has passed."),
       }),
       outputSchema,
       annotations: READ_HINTS,
@@ -98,10 +100,16 @@ export function registerRevisionPlan(server: McpServer): void {
     async ({ subject, level, grade, topic, exam_date }) => {
       const tenant = getTenant();
       const now = new Date();
-      const days = exam_date ? daysUntil(exam_date, now) : DEFAULT_WEEKS * 7;
-      if (days < 1) return toolError("That exam date has passed. Send a later exam_date, or leave it out.");
+      if (exam_date && daysUntil(exam_date, now) < 1) return toolError("That exam date has passed. Send a later exam_date, or leave it out.");
       try {
-        const { steps: slos, absent } = await forTenant(tenant, (c) => revisionSteps(c, tenant, subject, level ?? null, grade ?? null, topic ?? null));
+        const { steps: slos, absent, saved } = await forTenant(tenant, async (c) => ({
+          ...(await revisionSteps(c, tenant, subject, level ?? null, grade ?? null, topic ?? null)),
+          // The same date today counts down to.
+          saved: exam_date ? null : ((await readProfile(c, tenant))?.exam_date ?? null),
+        }));
+        const passed = saved !== null && daysUntil(saved, now) < 1;
+        const until = exam_date ?? (passed ? null : saved);
+        const days = until ? daysUntil(until, now) : DEFAULT_WEEKS * 7;
         if (slos.length === 0) return toolError(`Slate has no examined SLOs for that in ${subject}. Call find_slo to see what there is.`);
         const total = Math.ceil(days / 7);
         const weeks = revisionPlan(slos, total, now);
@@ -109,14 +117,16 @@ export function registerRevisionPlan(server: McpServer): void {
         const paced = weeks[0]!.periods !== null;
         const specimen = readyForSpecimen(slos.filter((s) => s.attempts > 0 || s.weak_results !== undefined));
         const text = [
-          `Revision plan over ${total} week(s).`,
+          `Revision plan over ${total} week(s)${until ? `, up to the exam on ${until}${exam_date ? "" : ", the saved date"}` : ""}.`,
+          passed ? `The saved exam date, ${saved}, has passed, so this is a four-week plan. Ask for the new date.` : "",
+          !until && !passed ? "No exam date is saved, so this is a four-week plan. Ask when the exam is." : "",
           absent.length ? `Slate has no content yet for topics ${absent.join(", ")}, which are also in the board's paper. This plan leaves them out: tell the student to plan those from their textbook too.` : "",
           spare ? `The last ${spare} week(s) are free, for mock papers and going over weak SLOs.` : "",
           specimen.length ? `The student has practised topics ${specimen.join(", ")}. Suggest a specimen exam on those as a next step, and call mock_paper with those topics only if they say yes.` : "",
           paced ? "" : "No pacing guide is loaded for this, so the SLOs are shared out evenly.",
           ...weeks.map((w) => `\nWeek ${w.week}, from ${w.starts}${w.periods === null ? "" : ` (about ${w.periods} class periods)`}\n${w.slos.map((s) => `- ${s.slo} [${s.command_word}] ${s.text} (${s.why})`).join("\n")}`),
         ].filter(Boolean).join("\n");
-        return { content: [{ type: "text", text }], structuredContent: { weeks, spare_weeks: spare, topics_without_content: absent, specimen_topics: specimen, paced } };
+        return { content: [{ type: "text", text }], structuredContent: { weeks, exam_date: until, spare_weeks: spare, topics_without_content: absent, specimen_topics: specimen, paced } };
       } catch (err) {
         return databaseUnavailable("revision_plan", err);
       }

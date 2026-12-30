@@ -12,7 +12,7 @@ import { isSloList, SloList } from "./SloList";
 type Slo = { grade: number; subject: string; topic: string; slo: string; attempts: number; marks_awarded: number; marks_total: number; percent: number };
 type Practice = { subject: string; grade: number; topic: number; slo: string; state: "learning" | "passed" | "weak"; weak_results: number };
 // practice is missing in a result made before short tests were kept.
-type Data = { slos: Slo[]; more: boolean; practice?: Practice[] };
+type Data = { slos: Slo[]; more: boolean; practice?: Practice[]; elsewhere?: { subject: string; grade: number; slos: number }[] };
 
 type Week = { week: number; starts: string; periods: number | null; slos: { slo: string; text: string; command_word: string; why: string }[] };
 type Plan = { weeks: Week[]; paced: boolean; spare_weeks?: number; topics_without_content?: number[] };
@@ -79,6 +79,11 @@ export function Progress() {
             ]}
           />
         </section>
+      )}
+      {data.elsewhere && data.elsewhere.length > 0 && (
+        <Notice kind="note" inline>
+          Also saved: {data.elsewhere.map((e) => `${plain(e.subject)}, ${part(e.grade)}`).join("; ")}. Ask for that part to see it.
+        </Notice>
       )}
       {data.more && (
         <Notice kind="note" inline>

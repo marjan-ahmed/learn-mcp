@@ -45,6 +45,31 @@ export async function slosOf(client: Client, s: SloScope): Promise<SloRow[]> {
   return rows;
 }
 
+// Which of these SLOs an idea's words fit, best first. English word forms count as
+// one ("cracked", "cracking"). An SLO needs at least half the words, in its own
+// text, its depth note, its subtopic or its topic; its own text counts most.
+export async function slosAbout(client: Client, ids: number[], idea: string): Promise<number[]> {
+  const { rows } = await client.query<{ slo_id: number }>(
+    `WITH words AS (SELECT tsvector_to_array(to_tsvector('english', $2)) AS w),
+     texts AS (
+       SELECT o.slo_id, array_position($1::int[], o.slo_id) AS place,
+              tsvector_to_array(to_tsvector('english', concat_ws(' ', o.text, o.official_text))) AS own,
+              tsvector_to_array(to_tsvector('english', concat_ws(' ', o.text, o.official_text, o.depth_note, st.title, t.title))) AS around
+         FROM slos o JOIN subtopics st USING (subtopic_id) JOIN topics t USING (topic_id)
+        WHERE o.slo_id = ANY ($1::int[])
+     ),
+     scored AS (
+       SELECT slo_id, place, cardinality(w) AS asked,
+              (SELECT count(*) FROM unnest(w) x WHERE x = ANY (around)) AS near,
+              (SELECT count(*) FROM unnest(w) x WHERE x = ANY (own)) AS exact
+         FROM texts, words
+     )
+     SELECT slo_id FROM scored WHERE near > 0 AND near * 2 >= asked ORDER BY near DESC, exact DESC, place`,
+    [ids, idea],
+  );
+  return rows.map((r) => r.slo_id);
+}
+
 export async function subjectList(client: Client): Promise<{ subject: string; level: string; name: string }[]> {
   const { rows } = await client.query<{ subject: string; level: string; name: string }>(
     "SELECT slug AS subject, level_code AS level, name FROM subjects ORDER BY level_code, slug",

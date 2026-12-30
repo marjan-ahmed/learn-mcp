@@ -37,6 +37,10 @@ const STUDY_TOOLS = new Set([
   "today",
 ]);
 
+// The student's own saved answers and marks. They stay theirs after a change of part or
+// subject, so these open on the part they study now but give an older one when asked.
+const OWN_RECORDS = new Set(["my_mistakes", "my_progress"]);
+
 export const partName = (grade: number) => CLASSES.find((c) => c.grade === grade)?.name ?? `Class ${grade}`;
 export const levelOf = (grade: number) => (grade <= 10 ? "ssc" : "hssc");
 
@@ -124,6 +128,11 @@ export async function classLock(tool: string, input: unknown): Promise<Lock> {
         const books = asks ? await withBooks(c, null) : [];
         return { refused: asks && !books.includes(asks) ? noBook(asks, books) : null, args: input };
       }
+      if (OWN_RECORDS.has(tool)) {
+        // Named nothing: the part they study now, and their subject if they study one.
+        const only = tool === "my_progress" && !args.subject && args.grade === undefined && profile.subjects.length === 1 ? { subject: profile.subjects[0] } : {};
+        return { refused: null, args: { ...args, grade: args.grade ?? profile.grade, ...only } };
+      }
       const books = await withBooks(c, profile.grade);
       const open = profile.subjects.filter((s) => books.includes(s));
       const no = (asked: string): Lock => ({ refused: refusal(profile, asked, open), args: input });
@@ -146,10 +155,8 @@ export async function classLock(tool: string, input: unknown): Promise<Lock> {
 
       if (asks && !open.includes(asks)) return { refused: noBook(`${partName(profile.grade)} ${asks}`, open), args: input };
 
-      // Left out, the tool looks only in their own part, and their subject if they study one.
-      const own: Record<string, unknown> = { ...args, grade: profile.grade };
-      if (tool === "my_progress" && !own.subject && profile.subjects.length === 1) own.subject = profile.subjects[0];
-      return { refused: null, args: byId || DRAWING_TOOLS.has(tool) ? input : own };
+      // Left out, the tool looks only in their own part.
+      return { refused: null, args: byId || DRAWING_TOOLS.has(tool) ? input : { ...args, grade: profile.grade } };
     });
   } catch (err) {
     // The profile can't be read, so don't guess: refuse.

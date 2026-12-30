@@ -66,7 +66,10 @@ export const MAX_RECORDS = 20;
 
 export type RecordFilter = { subject?: string; grade?: number; slo?: string; only_lost: boolean };
 
-// This person's records, newest first. only_lost leaves out full marks.
+// only_lost leaves out full marks. An answer nobody has marked yet stays in.
+const LOST = "(marks_awarded IS NULL OR marks_awarded < marks_total)";
+
+// This person's records, newest first.
 export async function listRecords(c: Client, who: Self, f: RecordFilter): Promise<SavedRecord[]> {
   const { rows } = await c.query<Omit<SavedRecord, "part">>(
     `SELECT to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS recorded_at, source, subject, grade::int, slo, question_type,
@@ -74,13 +77,39 @@ export async function listRecords(c: Client, who: Self, f: RecordFilter): Promis
        FROM answer_records
       WHERE org_id = $1 AND user_id = $2 AND expires_at >= now()
         AND ($3::text IS NULL OR subject = $3) AND ($4::int IS NULL OR grade = $4) AND ($5::text IS NULL OR slo = $5)
-        AND (NOT $6::boolean OR marks_awarded IS NULL OR marks_awarded < marks_total)
+        AND (NOT $6::boolean OR ${LOST})
       ORDER BY recorded_at DESC
       LIMIT ${MAX_RECORDS + 1}`,
     [who.orgId, who.userId, f.subject ?? null, f.grade ?? null, f.slo ?? null, f.only_lost],
   );
   // Given only "grade 10", ChatGPT called it "HSSC Part I", so the name goes with it.
   return rows.map((r) => ({ ...r, part: partName(r.grade) }));
+}
+
+export const OtherRecordsSchema = z.object({
+  full_marks: z.number().describe("Saved answers that fit the request but earned full marks, so they were left out."),
+  other_parts: z.array(z.object({ grade: z.number(), part: z.string(), answers: z.number() })).describe("Saved answers from another part, which the grade input opens."),
+});
+export type OtherRecords = z.infer<typeof OtherRecordsSchema>;
+
+// What the filter left out, so "nothing here" is never taken for "nothing saved".
+export async function otherRecords(c: Client, who: Self, f: RecordFilter): Promise<OtherRecords> {
+  const { rows } = await c.query<{ grade: number; lost: number; full: number }>(
+    `SELECT grade::int, count(*) FILTER (WHERE ${LOST})::int AS lost, count(*) FILTER (WHERE NOT ${LOST})::int AS full
+       FROM answer_records
+      WHERE org_id = $1 AND user_id = $2 AND expires_at >= now()
+        AND ($3::text IS NULL OR subject = $3) AND ($4::text IS NULL OR slo = $4)
+      GROUP BY grade ORDER BY grade`,
+    [who.orgId, who.userId, f.subject ?? null, f.slo ?? null],
+  );
+  const mine = (g: number) => f.grade === undefined || g === f.grade;
+  return {
+    full_marks: f.only_lost ? rows.filter((r) => mine(r.grade)).reduce((n, r) => n + r.full, 0) : 0,
+    other_parts: rows
+      .filter((r) => !mine(r.grade))
+      .map((r) => ({ grade: r.grade, part: partName(r.grade), answers: f.only_lost ? r.lost : r.lost + r.full }))
+      .filter((r) => r.answers > 0),
+  };
 }
 
 export function recordLines(r: SavedRecord): string {
