@@ -82,6 +82,7 @@ ${connect(mcpUrl)}
 <tr><td><code>show_test</code></td><td>Checks the questions your AI app wrote against the book and opens them as a timed test. No teacher has checked them.</td><td>No</td></tr>
 <tr><td><code>save_practice</code></td><td>Used by the test card, not by your AI app. Keeps whether each syllabus point in a short test is learning, passed or weak. This is practice, not marks.</td><td>Saves the state, not your answers</td></tr>
 <tr><td><code>my_progress</code></td><td>Shows your saved marks by syllabus point, and your short test results apart, as practice.</td><td>No</td></tr>
+<tr><td><code>my_mistakes</code></td><td>Shows the answers you got wrong in the last 12 months, with the right answer and why.</td><td>No</td></tr>
 <tr><td><code>revision_plan</code></td><td>Makes a week-by-week plan up to your exam.</td><td>No</td></tr>
 <tr><td><code>today</code></td><td>Shows what to do next: days to your exam, weak syllabus points and calls left.</td><td>No</td></tr>
 <tr><td><code>get_my_profile</code>, <code>set_my_profile</code></td><td>Shows or changes your part and subjects.</td><td>Only when you change them</td></tr>
