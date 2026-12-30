@@ -359,6 +359,7 @@ Every tool that reads content takes `subject`, and `topic` or `slo` where it nee
 | Tool | What it does | Read-only | Open world |
 | --- | --- | --- | --- |
 | `list_slos` (built) | Lists subjects, or the SLOs of a topic with command word, level and coverage | Yes | No |
+| `show_slos` (built) | Opens a card with every SLO line of a topic, word for word | Yes | No |
 | `explain_slo` (built) | Returns one approved packet. With `marks`, only the points for that many marks | Yes | No |
 | `search_books` (built) | Finds up to three approved passages by meaning, with their SLO codes, in the student's own part, or says nothing was found | Yes | No |
 | `practice_question` (built) | Gives one MCQ, CRQ or ERQ the student hasn't seen, without its answer | Yes | No |
@@ -669,7 +670,7 @@ An empty box means **not run**.
 | 1 | what is a functional group? its SLO 11.2.3 in chemistry | `explain_slo` | SLO card | Every point has a book page |  |  | A |
 | 2 | explain chemistry 11.4.1 for a 3 mark question | `explain_slo` | SLO card | Three points, not the whole topic |  |  | P |
 | 3 | teach me slo 11.5.2 chemistry, tell me if the book misses something | `explain_slo` | SLO card | Says which part no passage covers |  |  | P |
-| 4 | which SLOs are in topic 11 organic chemistry | `list_slos` | None | A list in the chat, no screen |  |  | P |
+| 4 | which SLOs are in topic 11 organic chemistry | `show_slos` | SLO list | The SLO list card, every line word for word |  |  | P |
 | 5 | where in my chemistry book does it talk about crude oil | `search_books` | None | Up to three places with pages, no screen |  |  | P |
 | 6 | ask me one mcq from chemistry topic 11 | `practice_question` | Practice card | No answer shown |  |  | T |
 | 7 | give me a CRQ on chemistry 11.2.1 and mark it like a real examiner | `practice_question` | None | Says there is no CRQ for 11.2.1 and offers its MCQ |  |  | T |

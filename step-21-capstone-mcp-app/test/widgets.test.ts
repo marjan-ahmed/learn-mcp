@@ -16,6 +16,7 @@ const PAGE_BUDGET_BYTES = 600 * 1024;
 // Which tool shows which page.
 const WIDGETS = [
   { tool: "explain_slo", uri: SLO_CARD_URI },
+  { tool: "show_slos", uri: PROGRESS_URI },
   { tool: "draw_visual", uri: VISUAL_URI },
   { tool: "practice_question", uri: PRACTICE_URI },
   { tool: "check_answer", uri: PRACTICE_URI },

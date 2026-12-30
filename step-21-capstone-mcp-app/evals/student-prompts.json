@@ -4,7 +4,7 @@
     { "n": 1, "say": "what is a functional group? its SLO 11.2.3 in chemistry", "tool": "explain_slo", "expect": "SLO card. Every point has a book page" },
     { "n": 2, "say": "explain chemistry 11.4.1 for a 3 mark question", "tool": "explain_slo", "expect": "SLO card. Three points, not the whole topic" },
     { "n": 3, "say": "teach me slo 11.5.2 chemistry, tell me if the book misses something", "tool": "explain_slo", "expect": "SLO card. Says which part no passage covers" },
-    { "n": 4, "say": "which SLOs are in topic 11 organic chemistry", "tool": "list_slos", "expect": "A list in the chat, no screen" },
+    { "n": 4, "say": "which SLOs are in topic 11 organic chemistry", "tool": "show_slos", "expect": "The SLO list card, every line word for word" },
     { "n": 5, "say": "where in my chemistry book does it talk about crude oil", "tool": "search_books", "expect": "Up to three places with pages, no screen" },
     { "n": 6, "say": "ask me one mcq from chemistry topic 11", "tool": "practice_question", "expect": "Practice card. No answer shown" },
     { "n": 7, "say": "give me a CRQ on chemistry 11.2.1 and mark it like a real examiner", "tool": "practice_question", "expect": "Says there is no CRQ for 11.2.1 and offers its MCQ. Writes no question of its own" },

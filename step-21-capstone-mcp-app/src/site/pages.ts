@@ -68,6 +68,7 @@ ${connect(mcpUrl)}
 <details class="tech"><summary>Technical list of tools</summary>
 <table><thead><tr><th>Tool</th><th>What it does</th><th>Changes anything?</th></tr></thead><tbody>
 <tr><td><code>list_slos</code></td><td>Lists the syllabus points of a topic.</td><td>No</td></tr>
+<tr><td><code>show_slos</code></td><td>Opens a card with the syllabus points of a topic, word for word.</td><td>No</td></tr>
 <tr><td><code>explain_slo</code></td><td>Gives the textbook passages for one syllabus point, with book, chapter and page.</td><td>No</td></tr>
 <tr><td><code>search_books</code></td><td>Finds where the approved books talk about something, with the page.</td><td>No</td></tr>
 <tr><td><code>drawing_guide</code></td><td>Gives your AI app Slate's guide to designing a drawing, and the names of matching icons.</td><td>No</td></tr>

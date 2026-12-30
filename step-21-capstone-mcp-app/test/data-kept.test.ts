@@ -118,7 +118,7 @@ describe("a student's own words", () => {
       await callTool("check_answer", { question_id: question, answer: wrote });
       expect((await callTool("check_answer", { question_id: question, answer: wrote, awards: [] })).structuredContent.status).toBe("marked");
       const { records } = (await callTool("my_mistakes", {})).structuredContent;
-      expect(records.slice(0, 2)).toMatchObject([{ question_type: "crq", my_answer: wrote, marks_awarded: 0 }, { question_type: "mcq", my_answer: "B", marks_awarded: 0 }]);
+      expect(records.slice(0, 2)).toMatchObject([{ question_type: "crq", part: "SSC Part II", my_answer: wrote, marks_awarded: 0 }, { question_type: "mcq", my_answer: "B", marks_awarded: 0 }]);
       const progress = await callTool("my_progress", {});
       expect(progress.structuredContent.note).toContain("my_mistakes");
       expect(progress.content[0]!.text).toContain("my_mistakes");

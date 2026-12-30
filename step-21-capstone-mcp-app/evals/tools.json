@@ -31,6 +31,18 @@
     "page": null
   },
   {
+    "name": "show_slos",
+    "title": "Show SLOs",
+    "description": "For \"list the SLOs\", \"show me the SLOs of this topic\" or \"what is in the syllabus\". Opens a card with every SLO (Student Learning Outcome) line of a topic, word for word, and how often past papers asked it, with the years. A count of the past, never a prediction.",
+    "inputs": [
+      "subject",
+      "level",
+      "grade",
+      "topic"
+    ],
+    "page": "ui://slate/progress.html"
+  },
+  {
     "name": "explain_slo",
     "title": "Explain an SLO",
     "description": "Teaches one syllabus point: for a student who wants to learn, understand, see or revise an SLO (Student Learning Outcome), given its number. Shows its command word, its depth, drawings of the structures it covers, and the textbook passages approved for it, with book, chapter and page. An SLO with no approved passage comes back as not_covered, with the nearest source AKU-EB lists.",

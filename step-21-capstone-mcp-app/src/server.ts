@@ -28,6 +28,7 @@ import { registerDrawSlo } from "./tools/draw-slo";
 import { registerDrawVisual } from "./tools/draw-visual";
 import { registerDrawingGuide } from "./tools/drawing-guide";
 import { registerExplainSlo } from "./tools/explain-slo";
+import { registerShowSlos } from "./tools/show-slos";
 import { registerMyMistakes } from "./tools/my-mistakes";
 import { registerMyProgress } from "./tools/my-progress";
 import { registerPlanTools } from "./tools/plan";
@@ -116,6 +117,7 @@ export function createServer(): McpServer {
   // person's own records.
   registerProfileTools(server);
   registerListSlos(server);
+  registerShowSlos(server);
   registerExplainSlo(server);
   registerSearchBooks(server);
   registerDrawingGuide(server);

@@ -15,6 +15,7 @@ import { safeDbErrorFields, toolError, type ToolError } from "./tools/errors";
 
 const STUDY_TOOLS = new Set([
   "list_slos",
+  "show_slos",
   "explain_slo",
   "drawing_guide",
   "draw_visual",

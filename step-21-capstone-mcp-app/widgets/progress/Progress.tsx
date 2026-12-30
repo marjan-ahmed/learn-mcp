@@ -3,9 +3,10 @@ import { formatDate } from "../shared/format";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
 import { useSlateApp } from "../shared/use-slate-app";
+import { isSloList, SloList } from "./SloList";
 
 // The caller's own marks by SLO, weakest first (my_progress), or what to revise
-// each week (revision_plan). It only draws the tool's result: it calls nothing
+// each week (revision_plan), or a topic's SLOs (show_slos). It only draws the tool's result: it calls nothing
 // and holds no ID.
 
 type Slo = { grade: number; subject: string; topic: string; slo: string; attempts: number; marks_awarded: number; marks_total: number; percent: number };
@@ -27,10 +28,11 @@ export function Progress() {
 
   if (connectError) return <Notice kind="error">{connectError.message}</Notice>;
   if (cancelled) return <Notice kind="note">The progress check was cancelled.</Notice>;
-  if (!result) return <Notice kind="loading">Reading your progress…</Notice>;
+  if (!result) return <Notice kind="loading">Reading…</Notice>;
   if (result.isError) return <Notice kind="error">{textOf(result)}</Notice>;
   const data = result.structuredContent;
   if (isPlan(data)) return <RevisionPlan plan={data} locale={hostContext?.locale} />;
+  if (isSloList(data)) return <SloList data={data} />;
   if (!isData(data)) return <Notice kind="error">Your progress couldn't be read.</Notice>;
 
   return (

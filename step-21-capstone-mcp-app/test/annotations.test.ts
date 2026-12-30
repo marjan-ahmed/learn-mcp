@@ -47,6 +47,7 @@ describe("tool annotations", () => {
       get_my_profile: READ,
       set_my_profile: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       list_slos: READ,
+      show_slos: READ,
       search_books: READ,
       drawing_guide: READ,
       draw_visual: READ,

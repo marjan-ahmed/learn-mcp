@@ -12,6 +12,7 @@
     { "say": "OK I understand chemistry 9.1.2 now. Check me on it with a short test.", "tool": "mock_paper" },
     { "say": "How am I doing so far? Where am I losing marks?", "tool": "my_progress", "live": true },
     { "say": "Which parts of chemistry am I weakest at?", "tool": "my_progress" },
+    { "say": "List the SLOs for Chemistry Topic 12", "tool": "show_slos", "live": true },
     { "say": "show my mistakes", "tool": "my_mistakes", "live": true },
     { "say": "What did I get wrong last time in chemistry?", "tool": "my_mistakes" },
     { "say": "Let me review my answers.", "tool": "my_mistakes" },

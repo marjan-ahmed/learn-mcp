@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { z } from "zod";
+import { partName } from "./class-lock";
 import type { Self } from "./db/tenant";
 
 // What a student wrote and how it went, kept for 12 months so they can find their
@@ -49,6 +50,7 @@ export const RecordSchema = z.object({
   source: z.enum(["practice", "test"]),
   subject: z.string(),
   grade: z.number(),
+  part: z.string().describe("Such as SSC Part II."),
   slo: z.string(),
   question_type: z.enum(["mcq", "crq", "erq"]),
   stem: z.string(),
@@ -66,7 +68,7 @@ export type RecordFilter = { subject?: string; grade?: number; slo?: string; onl
 
 // This person's records, newest first. only_lost leaves out full marks.
 export async function listRecords(c: Client, who: Self, f: RecordFilter): Promise<SavedRecord[]> {
-  const { rows } = await c.query<SavedRecord>(
+  const { rows } = await c.query<Omit<SavedRecord, "part">>(
     `SELECT to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS recorded_at, source, subject, grade::int, slo, question_type,
             stem, my_answer, right_answer, feedback, marks_awarded::int, marks_total::int
        FROM answer_records
@@ -77,13 +79,14 @@ export async function listRecords(c: Client, who: Self, f: RecordFilter): Promis
       LIMIT ${MAX_RECORDS + 1}`,
     [who.orgId, who.userId, f.subject ?? null, f.grade ?? null, f.slo ?? null, f.only_lost],
   );
-  return rows;
+  // Given only "grade 10", ChatGPT called it "HSSC Part I", so the name goes with it.
+  return rows.map((r) => ({ ...r, part: partName(r.grade) }));
 }
 
 export function recordLines(r: SavedRecord): string {
   const marks = r.marks_awarded === null ? `not marked yet, out of ${r.marks_total}` : `${r.marks_awarded}/${r.marks_total}`;
   return [
-    `- ${r.subject} SLO ${r.slo}, ${r.question_type.toUpperCase()}, ${marks} (${r.recorded_at.slice(0, 10)}, ${r.source === "test" ? "a test" : "practice"})`,
+    `- ${r.subject}, ${r.part}, SLO ${r.slo}, ${r.question_type.toUpperCase()}, ${marks} (${r.recorded_at.slice(0, 10)}, ${r.source === "test" ? "a test" : "practice"})`,
     `  Question: ${r.stem}`,
     `  You wrote: ${r.my_answer || "(left blank)"}`,
     r.right_answer ? `  Right answer: ${r.right_answer}` : "",

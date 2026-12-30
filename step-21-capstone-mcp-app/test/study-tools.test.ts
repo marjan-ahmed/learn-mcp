@@ -96,6 +96,11 @@ describe("finding content", () => {
     expect(result.structuredContent.slos).toMatchObject([{ slo: "1.1.1", command_word: "define", coverage: "not_covered", practice_questions: 2 }]);
     // Some apps pass on only one half of the result, so the rule is in both.
     for (const half of [result.structuredContent.how_to_show, result.content[0]!.text]) expect(half).toContain("Copy each SLO line exactly, word for word.");
+    // The card holds the same lines, so nothing is left for the assistant to reword.
+    const card = (await callTool("show_slos", { subject: SUBJECT })).structuredContent;
+    expect(card.slos.map((s: { slo: string; text: string }) => [s.slo, s.text])).toEqual(result.structuredContent.slos.map((s: { slo: string; text: string }) => [s.slo, s.text]));
+    expect(card).toMatchObject({ part: "HSSC Part I", total: 1, wording: "slate_short" });
+    expect(card.how_to_show).toContain("all 1 SLO lines");
   });
 
   it("cites book, chapter, page and SLO from approved passages only, and abstains on something else", async () => {

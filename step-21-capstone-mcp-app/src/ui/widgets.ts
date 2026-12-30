@@ -75,7 +75,7 @@ const WIDGETS: Widget[] = [
   },
   {
     name: "Progress",
-    description: "For looking back or planning ahead: the signed-in person's own marks for each SLO, weakest first, or their week-by-week revision plan.",
+    description: "For looking back or planning ahead: the signed-in person's own marks for each SLO, weakest first, their week-by-week revision plan, or the syllabus lines of a topic.",
     uri: PROGRESS_URI,
     html: progressHtml,
   },
