@@ -461,6 +461,8 @@ describe("practice and marking", () => {
       expect(wrong.content[0]!.text).toContain("gives A, but the key says B");
       expect(wrong.content[0]!.text).toContain("small round blue thing used to test software");
       expect((await callTool("practice_question", { subject: SUBJECT, slo: "1.1.2", question: good })).isError).toBe(true);
+      const practiceCalls = (await withOwner((c) => c.query("SELECT coalesce(sum(calls), 0)::int AS n FROM usage_counters WHERE user_id = $1 AND kind = 'day'", [student.userId]))).rows[0].n;
+      expect(practiceCalls).toBeGreaterThan(0);
       // The count comes from the database, and only for an idea this SLO has.
       expect(shown.structuredContent.questions[0].asked).toBeNull();
       expect((await show({ ...good, idea: "What shape it is" })).structuredContent.questions[0].asked).toEqual({
@@ -482,8 +484,9 @@ describe("practice and marking", () => {
       const { rowCount } = await withOwner((c) => c.query("SELECT 1 FROM attempts WHERE user_id = $1", [student.userId]));
       expect(rowCount).toBe(0);
       // A corrected test isn't a second call.
-      const calls = await withOwner((c) => c.query("SELECT 1 FROM usage_counters WHERE user_id = $1 AND kind = 'day'", [student.userId]));
-      expect(calls.rowCount).toBe(0);
+      // practice_question counts as one call; show_test, as the second half of a test, doesn't.
+      const used = async () => (await withOwner((c) => c.query("SELECT coalesce(sum(calls), 0)::int AS n FROM usage_counters WHERE user_id = $1 AND kind = 'day'", [student.userId]))).rows[0].n;
+      expect(await used()).toBe(practiceCalls);
       // A chapter the Free plan doesn't open can't be tested through this door.
       await withOwner((c) => c.query("UPDATE topics SET free = false FROM subjects su WHERE su.subject_id = topics.subject_id AND su.slug = $1", [SUBJECT]));
       expect((await show(good)).isError).toBe(true);

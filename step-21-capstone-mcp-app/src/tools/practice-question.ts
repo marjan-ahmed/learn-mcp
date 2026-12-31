@@ -27,7 +27,7 @@ import { openTest, testOutput, writtenQuestion } from "./show-test";
 const outputSchema = z.object({
   mode: z.enum(["written", "write", "stored"]).describe("written: the question you sent, open on the card with its key sealed. write: a plan to write one question from. stored: one of Slate's stored questions."),
   test: testOutput.optional().describe("For written: the question as the card shows it. The key is sealed and opens only after the student answers."),
-  plan: z.unknown().optional().describe("For write: the plan, the same shape as mock_paper's."),
+  plan: z.unknown().optional().describe("For write: the plan, the same shape as a test's plan."),
   ready: z
     .object({ subject: z.string(), level: z.string().optional(), grade: z.number().optional(), topic: z.string().optional(), slo: z.string().optional(), type: z.enum(["mcq", "crq", "erq"]) })
     .optional()
@@ -48,7 +48,7 @@ export function registerPracticeQuestion(server: McpServer): void {
         "The formula, AKU-EB's way: one SLO, one idea the board repeats, a new real-life setting (never a textbook example as it stands), a one- or two-line stem, any twist as one word in capitals (NOT, EXCEPT, MOST), and four options alike in length, each wrong one a slip a student really makes. " +
         "Difficulty: an MCQ alone is understand or apply, never recall. Understand: explain or pick the reason, and the right option is never a copied line of the book. Apply: a new case or new numbers, two steps of thought. " +
         "Solve it in working, give the letter as correct, then solve it again from the stem and options alone and give that letter as blind. A written question has its parts and one mark point a mark. " +
-        "If you don't know the SLO's number, find it with find_slo first. Without question, this returns a plan to write from, with the book passages.",
+        "If you don't know the SLO's number, find it first. Without question, this returns a plan to write from, with the book passages.",
       inputSchema: z.strictObject({
         subject: subjectInput,
         level: levelInput,

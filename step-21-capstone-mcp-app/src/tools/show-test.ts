@@ -208,7 +208,7 @@ export function registerShowTest(server: McpServer): void {
     {
       title: "Show the test",
       description:
-        "Opens a timed test on a card, from questions newly written to a plan from mock_paper with the specimen-formula skill, each sent with its key. " +
+        "Opens a timed test on a card, from questions newly written to a test's plan with the specimen-formula skill, each sent with its key. " +
         "Checks that every question is whole, is on an SLO Slate covers, rests on words that are in the book, isn't answered by copying the book unless it is recall, and was solved to the same letter twice, and leaves out one that isn't. " +
         "Slate seals the keys: they never come back to the chat, and the card opens them only after the student answers. The card marks the MCQs. A short test's MCQ results are kept as practice (learning, passed or weak for each SLO), never as marks.",
       inputSchema,
