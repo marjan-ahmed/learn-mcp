@@ -80,6 +80,7 @@ ${connect(mcpUrl)}
 <tr><td><code>check_answer</code></td><td>Marks your answer point by point. The mark is an estimate, not a grade.</td><td>Saves the mark and your answer, for 12 months</td></tr>
 <tr><td><code>mock_paper</code></td><td>Plans a specimen exam in the board's pattern, a short test on one topic, or two questions on one SLO, for your AI app to write new questions from.</td><td>No</td></tr>
 <tr><td><code>show_test</code></td><td>Checks the questions your AI app wrote against the book and opens them as a timed test. No teacher has checked them.</td><td>No</td></tr>
+<tr><td><code>reveal_answers</code></td><td>Used by the test card, not by your AI app. Opens the sealed answers of a question your AI app wrote, only after you finish it, so the answer never shows in the chat first.</td><td>Reads nothing new; the answers travel sealed</td></tr>
 <tr><td><code>save_practice</code></td><td>Used by the test card, not by your AI app. Keeps whether each syllabus point in a short test is learning, passed or weak. This is practice, not marks.</td><td>Saves the state, not your answers</td></tr>
 <tr><td><code>my_progress</code></td><td>Shows your saved marks by syllabus point, and your short test results apart, as practice.</td><td>No</td></tr>
 <tr><td><code>my_mistakes</code></td><td>Shows the answers you got wrong in the last 12 months, with the right answer and why.</td><td>No</td></tr>

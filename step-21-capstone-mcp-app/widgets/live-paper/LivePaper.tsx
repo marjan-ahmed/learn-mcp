@@ -5,8 +5,9 @@ import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
 import { useSlateApp } from "../shared/use-slate-app";
 
-// A test the assistant wrote for this student (show_test). The card marks the
-// MCQs itself, because nothing about these questions is stored. Written answers
+// A test or practice question the assistant wrote for this student (show_test,
+// practice_question). Its key arrives sealed: the card opens it with reveal_answers
+// only once the student has finished, then marks the MCQs itself. Written answers
 // go to the chat. Answers live only in this page.
 
 type Question = {
@@ -16,19 +17,21 @@ type Question = {
   slo: string;
   slo_text: string;
   stem: string;
-  options: { label: string; text: string; why_wrong: string | null }[];
+  // why_wrong, correct, working, points and quote arrive only when the sealed key
+  // is opened (or straight away, in a test made before keys were sealed).
+  options: { label: string; text: string; why_wrong?: string | null }[];
   parts: { part: string; marks: number; text: string }[];
-  correct: string | null;
-  working: string | null;
-  points: string[];
-  quote: string;
+  correct?: string | null;
+  working?: string | null;
+  points?: string[];
+  quote?: string;
   // Missing in a test made before this was counted.
   asked?: { line: string } | null;
 };
 // A test made before results were kept has no test_id.
-type Test = { test_id?: string; subject?: string; grade?: number; kind: "practice" | "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
+export type Test = { test_id?: string; sealed?: string; subject?: string; grade?: number; kind: "practice" | "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
 
-const isTest = (d: unknown): d is Test => typeof d === "object" && d !== null && Array.isArray((d as Test).questions) && typeof (d as Test).title === "string";
+export const isTest = (d: unknown): d is Test => typeof d === "object" && d !== null && Array.isArray((d as Test).questions) && typeof (d as Test).title === "string";
 
 export function LivePaper() {
   const { app, connectError, input, writing, result, cancelled } = useSlateApp("Slate test");
@@ -65,14 +68,34 @@ function Writing({ args, all }: { args: Record<string, unknown> | undefined; all
   );
 }
 
-function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) {
+type Opened = { correct: string | null; working: string | null; why_wrong: (string | null)[]; points: string[]; quote: string };
+const isOpened = (d: unknown): d is { questions: Opened[] } => typeof d === "object" && d !== null && Array.isArray((d as { questions?: unknown }).questions);
+
+// The test with its opened key put back on each question.
+function withKeys(test: Test, keys: Opened[]): Test {
+  return {
+    ...test,
+    questions: test.questions.map((q, i) => {
+      const k = keys[i];
+      if (!k) return q;
+      return { ...q, correct: k.correct, working: k.working, points: k.points, quote: k.quote, options: q.options.map((o, n) => ({ ...o, why_wrong: k.why_wrong[n] ?? null })) };
+    }),
+  };
+}
+
+export function Sitting({ app, test: asked }: { app: Parameters<typeof say>[0]; test: Test }) {
   const [phase, setPhase] = useState<"ready" | "running" | "over">("ready");
   const [ends, setEnds] = useState(0);
-  const [left, setLeft] = useState(test.minutes * 60);
+  const [left, setLeft] = useState(asked.minutes * 60);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [sent, setSent] = useState<"no" | "sent" | "copy">("no");
   const [kept, setKept] = useState<"no" | "kept" | "failed">("no");
   const [wrote, setWrote] = useState<"no" | "kept" | "failed">("no");
+  // The key, once the student has finished. A test made before keys were sealed
+  // has it already.
+  const [opened, setOpened] = useState<Test | null>(asked.sealed ? null : asked);
+  const [openFailed, setOpenFailed] = useState(false);
+  const test = opened ?? asked;
 
   const mcqs = test.questions.filter((q) => q.type === "mcq");
   const written = test.questions.filter((q) => q.type !== "mcq");
@@ -99,10 +122,23 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
     return mine.length ? [{ slo, right: mine.filter((q) => answers[q.number] === q.correct).length, answered: mine.length }] : [];
   });
   const over = phase === "over";
-  const asked = useRef(false);
+  const opening = useRef(false);
   useEffect(() => {
-    if (!over || asked.current || test.kind === "specimen" || !test.test_id || results.length === 0) return;
-    asked.current = true;
+    if (!over || opened || opening.current) return;
+    opening.current = true;
+    if (!asked.sealed || !asked.test_id) return setOpenFailed(true);
+    callForResult(app, "reveal_answers", { test_id: asked.test_id, sealed: asked.sealed })
+      .then((r) => {
+        if (r.isError || !isOpened(r.structuredContent)) throw new Error("not opened");
+        setOpened(withKeys(asked, r.structuredContent.questions));
+      })
+      .catch(() => setOpenFailed(true));
+  });
+
+  const saving = useRef(false);
+  useEffect(() => {
+    if (!over || !opened || saving.current || test.kind === "specimen" || !test.test_id || results.length === 0) return;
+    saving.current = true;
     callForResult(app, "save_practice", { test_id: test.test_id, subject: test.subject, grade: test.grade, results })
       .then((r) => setKept(r.isError ? "failed" : "kept"))
       .catch(() => setKept("failed"));
@@ -113,7 +149,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
   // the card never gives the assistant a reason to talk about a key early.
   const told = useRef(false);
   useEffect(() => {
-    if (!over || told.current) return;
+    if (!over || !opened || told.current) return;
     told.current = true;
     const lines = test.questions.map((q) => {
       const mine = answers[q.number] ?? "";
@@ -131,7 +167,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
   // mistakes later (my_mistakes). Blank questions are left out.
   const wroteAsked = useRef(false);
   useEffect(() => {
-    if (!over || wroteAsked.current || !test.test_id || !test.subject || !test.grade) return;
+    if (!over || !opened || wroteAsked.current || !test.test_id || !test.subject || !test.grade) return;
     wroteAsked.current = true;
     const items = test.questions.map((q) => {
       const mine = answers[q.number] ?? "";
@@ -146,7 +182,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
         marks: mcq ? 1 : q.marks,
         stem: `${q.stem}${options}`.slice(0, 1500),
         answer: mcq ? (chosen ? `${chosen.label}. ${chosen.text}` : "") : mine,
-        right_answer: (mcq ? (key ? `${key.label}. ${key.text}` : null) : q.points.join("; ") || null)?.slice(0, 1500) ?? null,
+        right_answer: (mcq ? (key ? `${key.label}. ${key.text}` : null) : (q.points ?? []).join("; ") || null)?.slice(0, 1500) ?? null,
         explanation: (mcq ? (chosen && chosen !== key ? chosen.why_wrong : q.working) : null)?.slice(0, 1500) ?? null,
         marks_awarded: mcq ? (mine === q.correct ? 1 : 0) : null,
       };
@@ -223,6 +259,35 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
     );
   }
 
+  if (!opened) {
+    const mine = test.questions.map((q) => `Question ${q.number}: ${q.type === "mcq" ? answers[q.number] || "left blank" : (answers[q.number] ?? "").trim() || "left blank"}`).join("\n");
+    const plea = `I've finished "${plain(test.title, 200)}" but the card couldn't open the answers. Please mark mine:\n\n${mine}`;
+    return (
+      <Panel title="Your result" scope="A practice estimate, not a grade. It never counts as marks.">
+        {openFailed ? (
+          <>
+            <Notice kind="note" inline>
+              The answers couldn't be opened here. Send your answers to the chat to have them marked.
+            </Notice>
+            <FormActions>
+              <button type="button" className="sr-button sr-button--solid" disabled={sent === "sent"} onClick={async () => setSent((await say(app, plea)) ? "sent" : "copy")}>
+                Send my answers
+              </button>
+            </FormActions>
+            {sent === "copy" && (
+              <div className="sr-field" role="status">
+                <label htmlFor="copy">This app can't send it from here. Copy this into the chat:</label>
+                <textarea id="copy" readOnly value={plea} />
+              </div>
+            )}
+          </>
+        ) : (
+          <Notice kind="loading">Marking your answers…</Notice>
+        )}
+      </Panel>
+    );
+  }
+
   const request = `I've finished the test "${plain(test.title, 200)}". MCQs: ${right} out of ${mcqs.length}.${tried.length ? ` Please mark my written answers, one at a time, against your mark points.\n\n${tried.map((q) => `Question ${q.number} (${q.marks} marks), my answer word for word:\n${answers[q.number]!.trim()}`).join("\n\n")}` : ""}`;
   return (
     <Panel title="Your result" scope="A practice estimate, not a grade. It never counts as marks.">
@@ -283,7 +348,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
             {key && !chosen && <p>You left this one blank.</p>}
             {chosen && chosen !== key && (
               <p>
-                You chose {chosen.label}. <Formula text={chosen.why_wrong} max={300} />
+                You chose {chosen.label}. <Formula text={chosen.why_wrong ?? null} max={300} />
               </p>
             )}
             {q.working && (
@@ -291,11 +356,11 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
                 <Formula text={q.working} max={600} />
               </p>
             )}
-            {!key && isAnswered(mine) && q.points.length > 0 && (
+            {!key && isAnswered(mine) && (q.points ?? []).length > 0 && (
               <details className="sr-figures">
                 <summary>Mark points</summary>
                 <ul>
-                  {q.points.map((p, i) => (
+                  {(q.points ?? []).map((p, i) => (
                     <li key={i}>
                       <Formula text={p} max={300} />
                     </li>
@@ -308,7 +373,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
                 This idea: {plain(q.asked.line, 300)}. Counted from past papers, not a forecast.
               </p>
             )}
-            <p className="sr-quiet">From the book: “<Formula text={q.quote.replace(/\*\*/g, "")} max={400} />”</p>
+            {q.quote && <p className="sr-quiet">From the book: “<Formula text={q.quote.replace(/\*\*/g, "")} max={400} />”</p>}
           </section>
         );
       })}

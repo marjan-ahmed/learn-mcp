@@ -18,6 +18,7 @@ import { registerMockPaper } from "./tools/mock-paper";
 import { registerPracticeQuestion } from "./tools/practice-question";
 import { registerRevisionPlan } from "./tools/revision-plan";
 import { registerSaveAnswers } from "./tools/save-answers";
+import { registerRevealAnswers } from "./tools/reveal-answers";
 import { registerSavePractice } from "./tools/save-practice";
 import { registerShowTest } from "./tools/show-test";
 import { registerStoredPaper } from "./tools/stored-paper";
@@ -130,6 +131,7 @@ export function createServer(): McpServer {
   registerMockPaper(server);
   registerShowTest(server);
   registerSavePractice(server);
+  registerRevealAnswers(server);
   registerSaveAnswers(server);
   // Papers from stored questions, the board's own among them. Off until AKU-EB
   // allows its questions to be shown (cloudflare.config.ts).
