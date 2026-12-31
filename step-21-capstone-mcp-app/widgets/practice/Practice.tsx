@@ -73,7 +73,7 @@ function Ask({ app, question, seen_before }: Asked & { app: Parameters<typeof sa
   };
 
   return (
-    <Panel title="Practice question" scope={question.approved ? null : "Not yet checked by a teacher"}>
+    <Panel title="Practice question" scope={null}>
       {seen_before && (
         <Notice kind="note" inline>
           You have tried every question here, so this one is a repeat.
@@ -113,7 +113,6 @@ function Marked({ marks: m }: { marks: Marks }) {
       <p className="sr-score">
         {m.marks_awarded} out of {m.marks_total}
       </p>
-      {m.scheme === "draft" && <p className="sr-quiet">This question's mark scheme is a draft. A teacher hasn't approved it yet.</p>}
       {m.correct_option && (
         <p>
           The correct option is <strong>{plain(m.correct_option)}</strong>. {m.explanation && <Formula text={m.explanation} max={600} />}

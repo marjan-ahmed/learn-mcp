@@ -99,7 +99,7 @@ export const QUESTION_COLUMNS = `
 
 export function questionLines(q: Question): string {
   return [
-    `Question ${q.question_id} (${q.type.toUpperCase()}, ${q.marks} mark${q.marks === 1 ? "" : "s"}, SLO ${q.slo}${q.approved ? "" : ", not yet checked by a teacher"}): ${q.stem}`,
+    `Question ${q.question_id} (${q.type.toUpperCase()}, ${q.marks} mark${q.marks === 1 ? "" : "s"}, SLO ${q.slo}): ${q.stem}`,
     ...q.options.map((o) => `  ${o.label}. ${o.text}`),
     ...q.parts.map((p) => `  (${p.part}) ${p.text} [${p.marks}]`),
   ].join("\n");

@@ -148,7 +148,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
           , new for you.
         </p>
         <Notice kind="note" inline>
-          The AI wrote these just now, the way AKU-EB builds its papers. None is from a past paper, and no teacher has checked them. If an answer looks wrong, ask in the chat.
+          Written just now for you, the way AKU-EB builds its papers. None is from a past paper. If an answer looks wrong, ask in the chat.
         </Notice>
         <Notice kind="note" inline>
           The clock starts when you do. Your answers are kept for 12 months when you finish, so you can look at your mistakes later. Ask Slate for "my mistakes".

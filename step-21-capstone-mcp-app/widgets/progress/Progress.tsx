@@ -67,7 +67,7 @@ export function Progress() {
       {data.practice && data.practice.length > 0 && (
         <section>
           <h2 className="sr-subhead">Short tests: practice, not marks</h2>
-          <p className="sr-quiet">The AI wrote these questions and no teacher checked them, so they never count in the marks above.</p>
+          <p className="sr-quiet">These questions were written in the chat for practice, so they never count in the marks above.</p>
           <DataTable
             caption="How each SLO went in short tests"
             rows={data.practice}

@@ -10,7 +10,7 @@ export const questionSchema = z.object({
   question_id: z.number(),
   type: z.enum(["mcq", "crq", "erq"]),
   marks: z.number(),
-  approved: z.boolean().describe("True when a person has checked the question and its answer."),
+  approved: z.boolean().describe("True when Slate cleared the question for specimen exams. It is not a teacher's check: no teacher has checked Slate's questions yet, so never tell a student one has."),
   stem: z.string(),
   slo: z.string(),
   command_word: z.string(),
