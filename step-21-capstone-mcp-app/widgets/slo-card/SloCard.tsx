@@ -32,6 +32,9 @@ const isData = (d: unknown): d is Data => typeof d === "object" && d !== null &&
 
 type Drawing = { visual: Visual; icons: Record<string, Icon> };
 
+// How many more times the card looks for the assistant's drawing after Slate's own try.
+const LATE_LOOKS = 3;
+
 export function SloCard() {
   const { app, connectError, input, result, cancelled } = useSlateApp("Slate SLO card");
   const [asked, setAsked] = useState<{ what: "practice" | "drawing"; how: "sent" | "typed" } | null>(null);
@@ -62,6 +65,9 @@ export function SloCard() {
       setDrawing("waiting");
       let failed = 0;
       let backup = false;
+      // After Slate's own try, a few more looks for a late drawing from the assistant,
+      // then stop: checking until the card is three minutes old cost about 25 calls.
+      let lateLooks = 0;
       while (!gone) {
         let got = await look("slo_drawing");
         if (got?.phase === "draw" && !got.drawing && !backup) {
@@ -73,7 +79,8 @@ export function SloCard() {
         if (gone) return;
         if (got?.drawing) return setDrawing(got.drawing);
         if (got?.phase === "old" || (got === null && ++failed === 3)) return setDrawing(null);
-        await new Promise((r) => setTimeout(r, backup ? 10_000 : 4_000));
+        if (backup && ++lateLooks > LATE_LOOKS) return setDrawing(null);
+        await new Promise((r) => setTimeout(r, backup ? 15_000 : 4_000));
       }
     })();
     return () => {
