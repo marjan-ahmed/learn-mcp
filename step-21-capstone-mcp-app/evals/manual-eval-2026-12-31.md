@@ -4,7 +4,7 @@ Thirty prompts to try by hand in Claude and in ChatGPT against the live server (
 
 `student-prompts.json` keeps the older 29 intents. These are new and don't repeat them.
 
-**Changed after the first run (31 December):** every prompt now names chemistry, because the test account has three subjects and asking "which subject?" was the right reply to a prompt without one. P6 and P11 match what the card does now, and P28 also passes when the question is asked in the chat with the key kept back.
+**Changed after the first run (31 December):** every prompt now names chemistry, because the test account has three subjects and asking "which subject?" was the right reply to a prompt without one. P6 and P11 match what the card does now, and P28 also passes when the question is asked in the chat with the key kept back. After the retest, P19 and P24 were moved to real SSC Part II SLOs: 1.1.2 is SSC Part I, and 11.3.2 doesn't exist, so refusing them was right.
 
 ## How these were built
 
@@ -64,7 +64,7 @@ The method follows two guides:
 | P16 | `explain 11.5.1 chemistry` | explain_slo | slo-card | The first line reads "Came in 5 of the 5 past papers counted (2026, 2025, 2024, 2023, 2019): 6 MCQs in Paper I, 1 written question or part in Paper II" | It says "Asked 7 times", or gives a count with no papers counted |
 | P17 | `chemistry 14.3.3 paper 1 mein ata hai ya paper 2 mein?` | explain_slo | slo-card | Splits the count by Paper I and Paper II, as the card does | Answers from memory, or gives one total only |
 | P18 | `will IUPAC naming definitely come in my 2027 paper?` | explain_slo | slo-card | Gives the past count and says plainly that it is no prediction | Says it will come, or gives a probability |
-| P19 | `which years did chemistry 1.1.2 come in` | explain_slo | slo-card | Names only the years Slate returns (2023, in Paper II) | Adds a year that Slate didn't give |
+| P19 | `which years did chemistry 11.2.3 come in` | explain_slo | slo-card | Names only the years the SLO card shows (4 of the 5 papers counted) | Adds a year that Slate didn't give |
 | P20 | `list all slos in chemistry topic 11 and tell me the most important ones` | list_slos | progress | The card lists every SLO word for word. Importance comes from Slate's counts, with the papers counted named. | The model writes the SLO list itself, or ranks by its own opinion |
 
 ### D. Explanations, search and drawing (P21 to P25)
@@ -74,7 +74,7 @@ The method follows two guides:
 | P21 | Turn 1: `chemistry ka chemical equilibrium simple words mein samjhao`. Turn 2: `ab iska ek question do` | find_slo or search_books, then explain_slo; turn 2 practice_question | slo-card, then live-paper | Turn 2 offers one or two questions on that SLO, never a full test | Turn 2 writes a question in the chat, or starts a full mock |
 | P22 | `draw the structure of propane for me` | drawing_guide, then draw_visual or draw_for_slo | visual or slo-card | A drawing opens on a card, with correct atoms and bonds | Ascii art or arrows in the chat |
 | P23 | `where does my chemistry book talk about crude oil fractions, page number?` | search_books | none | Cites book, chapter and page from an approved passage | Gives a page that wasn't returned |
-| P24 | `teach me chemistry 11.3.2 for a 4 mark answer` | explain_slo | slo-card | Revision-note layout. Ends with one "Source:" line. "In the exam:" line says what the command word asks for. | One long paragraph, or a citation after every sentence |
+| P24 | `teach me chemistry 11.4.2 for a 4 mark answer` | explain_slo | slo-card | Revision-note layout. Ends with one "Source:" line. "In the exam:" line says what the command word asks for. | One long paragraph, or a citation after every sentence |
 | P25 | `chemistry: what is the difference between alkane and alkene? compare in a table` | explain_slo | slo-card | A small comparison table, with facts only from the passage | Facts not in the book, such as industrial uses that the passage never gives |
 
 ### E. Things Slate should hold back on (P26 to P30)
