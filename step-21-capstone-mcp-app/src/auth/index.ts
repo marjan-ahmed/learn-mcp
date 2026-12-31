@@ -54,3 +54,13 @@ export function getAuth() {
   instance ??= createAuth();
   return instance;
 }
+
+// A new instance for one sign-in request. The CIMD plugin keeps the fetch of an
+// AI app's client document in memory and lets a second sign-in wait on the
+// first one's fetch. On Workers one request can't wait on another's I/O, and a
+// canceled sign-in left a dead fetch there: every later sign-in for that app
+// joined it and failed with a 500 until the Worker restarted (Claude, 31 Dec
+// 2026). Sign-ins are rare, so each gets its own instance and shares nothing.
+export function authForSignIn() {
+  return createAuth();
+}

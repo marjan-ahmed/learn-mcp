@@ -2,7 +2,7 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import type { JWTPayload } from "jose";
-import { getAuth, googleEnabled } from "./auth";
+import { authForSignIn, getAuth, googleEnabled } from "./auth";
 import { consentPage, signInPage } from "./auth/pages";
 import { ICON_PATH, LEGACY_ICON_PATH, SITE_URL, iconResponse } from "./auth/layout";
 import { fontResponse } from "./auth/fonts";
@@ -120,7 +120,9 @@ export default {
     //   /.well-known/oauth-protected-resource/mcp  (which auth server guards /mcp)
     //   /.well-known/oauth-authorization-server/api/auth  (that server's endpoints)
     if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
-      return getAuth().handler(request);
+      // /api/auth/oauth2/* fetches client documents (authForSignIn says why it's
+      // a new instance); discovery documents and the rest can share one.
+      return (pathname.startsWith("/api/auth/oauth2/") ? authForSignIn() : getAuth()).handler(request);
     }
 
     // The website is on Cloudflare Pages. Its old addresses here lead to it.

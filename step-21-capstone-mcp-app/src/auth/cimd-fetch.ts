@@ -52,7 +52,17 @@ export const fetchClientMetadataResource: ClientMetadataResourceFetch = async (i
 
   // redirect: "manual" returns a 3xx response instead of following it, even
   // if the caller or the Request asked to follow.
-  const response = await fetch(input, { ...init, redirect: "manual" });
+  let response: Response;
+  try {
+    response = await fetch(input, { ...init, redirect: "manual" });
+  } catch (err) {
+    // Logged because Better Auth turns any failure here into a bare 500 at sign-in.
+    console.warn(`cimd fetch ${url.origin}${url.pathname} failed: ${err instanceof Error ? err.message : String(err)}`);
+    throw err;
+  }
+  if (!response.ok && response.status !== 304) {
+    console.warn(`cimd fetch ${url.origin}${url.pathname}: ${response.status} ${response.headers.get("content-type") ?? ""} cf-mitigated=${response.headers.get("cf-mitigated") ?? "-"}`);
+  }
 
   if (REDIRECT_STATUSES.has(response.status)) {
     // Drop the body unread and the Location header, so nothing downstream
