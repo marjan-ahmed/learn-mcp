@@ -100,7 +100,8 @@ describe("the website", () => {
     const bytes = new Uint8Array(await res.arrayBuffer());
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("RIFF");
     expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe("WEBP");
-    const legacy = await get(LEGACY_ICON_PATH);
+    // Followed, the redirect would read as the icon's own 200.
+    const legacy = await exports.default.fetch(new Request(new URL(LEGACY_ICON_PATH, env.BETTER_AUTH_URL), { redirect: "manual" }));
     expect(legacy.status).toBe(302);
     expect(new URL(legacy.headers.get("location")!).pathname).toBe(ICON_PATH);
   });
