@@ -124,14 +124,16 @@
   {
     "name": "practice_question",
     "title": "Get a practice question",
-    "description": "Asks one question at a time: for a student who asks for an MCQ, a CRQ, a quiz, or practice on a topic or SLO. Shows an MCQ, short CRQ or long ERQ the signed-in person hasn't answered yet, with a place to answer. It comes without the answer, which stays hidden until the person's own answer is marked.",
+    "description": "Asks one question at a time: for a student who asks for an MCQ, a CRQ, a quiz, or practice on a topic or SLO. Write the question yourself, new, on the specimen-formula skill, and send it with its key as question, with slo, in this one call: Slate checks it, seals the key and opens it on a card. The key never comes back to the chat, and the card opens it only after the student answers. The formula, AKU-EB's way: one SLO, one idea the board repeats, a new real-life setting (never a textbook example as it stands), a one- or two-line stem, any twist as one word in capitals (NOT, EXCEPT, MOST), and four options alike in length, each wrong one a slip a student really makes. Difficulty: an MCQ alone is understand or apply, never recall. Understand: explain or pick the reason, and the right option is never a copied line of the book. Apply: a new case or new numbers, two steps of thought. Solve it in working, give the letter as correct, then solve it again from the stem and options alone and give that letter as blind. A written question has its parts and one mark point a mark. If you don't know the SLO's number, find it first. Without question, this returns a plan to write from, with the book passages.",
     "inputs": [
       "subject",
       "level",
       "grade",
       "topic",
       "slo",
-      "type"
+      "type",
+      "bank",
+      "question"
     ],
     "page": "ui://slate/practice.html"
   },
@@ -168,7 +170,7 @@
   {
     "name": "show_test",
     "title": "Show the test",
-    "description": "Opens a timed test on a card, from questions newly written to a test plan. Checks that every question is whole, is on an SLO Slate covers and rests on words that are in the book, and leaves out one that isn't. The student answers on the card, which marks the MCQs. A short test's MCQ results are kept as practice (learning, passed or weak for each SLO), never as marks.",
+    "description": "Opens a timed test on a card, from questions newly written to a test's plan with the specimen-formula skill, each sent with its key. Checks that every question is whole, is on an SLO Slate covers, rests on words that are in the book, isn't answered by copying the book unless it is recall, and was solved to the same letter twice, and leaves out one that isn't. Slate seals the keys: they never come back to the chat, and the card opens them only after the student answers. The card marks the MCQs. A short test's MCQ results are kept as practice (learning, passed or weak for each SLO), never as marks.",
     "inputs": [
       "subject",
       "level",
