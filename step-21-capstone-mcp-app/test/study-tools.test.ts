@@ -390,8 +390,23 @@ describe("practice and marking", () => {
     expect(short.structuredContent.questions).toHaveLength(2);
     expect(short.structuredContent.questions[0].idea).toEqual({ title: "What shape it is", trap: "Calls it square", years: [2023, 2024] });
     expect(short.content[0]!.text).toContain("send them to show_test");
+    // The plan carries the specimen-formula skill and sets how hard each question is.
+    expect(short.structuredContent.skill).toBe("specimen-formula");
+    expect(short.structuredContent.formula).toContain("**apply**");
+    expect(short.structuredContent.questions.map((q: { demand: string }) => q.demand).sort()).toEqual(["apply", "understand"]);
+    expect(short.content[0]!.text).toContain("solve it again from the stem and options alone");
+    expect(short.content[0]!.text).not.toContain("no second pass");
     // No stored question reaches the assistant as an example.
     expect(JSON.stringify(short)).not.toMatch(/Which is a widget|Describe a widget/);
+
+    // Practice is written fresh too, on the same plan: one question, never recall.
+    const practice = await callTool("practice_question", { subject: SUBJECT, slo: "1.1.1", type: "mcq" });
+    expect(practice.structuredContent).toMatchObject({ mode: "write", plan: { kind: "practice", skill: "specimen-formula", marks: 1, questions: [{ type: "mcq", slo: "1.1.1" }] } });
+    expect(practice.structuredContent.plan.questions[0].demand).not.toBe("recall");
+    expect(practice.content[0]!.text).toContain("Follow the specimen-formula skill");
+    expect(JSON.stringify(practice)).not.toMatch(/Which is a widget|Describe a widget|question_id/);
+    // The stored bank is still there for an app with no show_test.
+    expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq", bank: true })).structuredContent).toMatchObject({ mode: "stored", question: { question_id: mcq } });
 
     const exam = (await callTool("mock_paper", { subject: SUBJECT })).structuredContent;
     expect(exam).toMatchObject({ kind: "specimen", part: 1, parts: 1, marks: 3, minutes: 10 });
@@ -404,7 +419,7 @@ describe("practice and marking", () => {
     const student = await createTestUser();
     await as(student);
     const good = {
-      slo: "1.1.1", type: "mcq", marks: 1, quote: "small round blue thing", stem: "A widget is BEST described as", working: "The book calls it round and blue.", correct: "B",
+      slo: "1.1.1", type: "mcq", demand: "understand", marks: 1, quote: "small round blue thing", stem: "A widget is BEST described as", working: "The book calls it round and blue.", correct: "B", blind: "B",
       options: [{ text: "square and blue", why_wrong: "The shape is wrong." }, { text: "round and blue" }, { text: "round and red", why_wrong: "The colour is wrong." }, { text: "square and red", why_wrong: "Both are wrong." }],
     };
     const show = (question: object) => callTool("show_test", { subject: SUBJECT, kind: "short", minutes: 5, questions: [question] });
@@ -413,7 +428,18 @@ describe("practice and marking", () => {
       expect(shown.structuredContent).toMatchObject({ title: "Short test, SLO 1.1.1", marks: 1, questions: [{ number: 1, correct: "B", slo_text: "What a widget is." }] });
       // The count comes from the database, and only for an idea this SLO has.
       expect(shown.structuredContent.questions[0].asked).toBeNull();
-      expect((await show({ ...good, idea: "What shape it is" })).structuredContent.questions[0].asked).toEqual({ years: 2, papers: 2 });
+      expect((await show({ ...good, idea: "What shape it is" })).structuredContent.questions[0].asked).toEqual({
+        times: 2, years: [2024, 2023], paper1: 2, paper2: 0, papers: 2, line: "Came in 2 of the 2 past papers counted (2024, 2023): 2 MCQs in Paper I",
+      });
+      // Solved twice to different letters, or with no demand: not shown.
+      expect((await show({ ...good, blind: "A" })).content[0]!.text).toContain("gives A, but the key says B");
+      const { demand: _, ...noDemand } = good;
+      expect((await show(noDemand)).isError).toBe(true);
+      // A lone recall question is too easy to be practice.
+      expect((await show({ ...good, demand: "recall" })).content[0]!.text).toContain("recall");
+      // One question, on the practice card.
+      const one = await callTool("show_test", { subject: SUBJECT, kind: "practice", minutes: 1, questions: [good] });
+      expect(one.structuredContent).toMatchObject({ kind: "practice", title: "Practice question, SLO 1.1.1", questions: [{ demand: "understand" }] });
       expect((await show({ ...good, idea: "Came in 5 of 5 past papers" })).structuredContent.questions[0].asked).toBeNull();
       expect((await show({ ...good, asked: { years: 5, papers: 5 } })).isError).toBe(true);
       expect((await show({ ...good, quote: "widgets are made of green cheese" })).content[0]!.text).toContain("not in the passages");
@@ -478,7 +504,7 @@ describe("one student never sees another's records", () => {
   it("keeps progress, seen questions and the plan separate", async () => {
     await as(ben);
     expect((await callTool("my_progress", { subject: SUBJECT })).structuredContent.slos).toEqual([]);
-    expect((await callTool("practice_question", { subject: SUBJECT })).structuredContent.seen_before).toBe(false);
+    expect((await callTool("practice_question", { subject: SUBJECT, bank: true })).structuredContent.seen_before).toBe(false);
     const plan = (await callTool("revision_plan", { subject: SUBJECT })).structuredContent;
     expect(plan).toMatchObject({ spare_weeks: 3, topics_without_content: [], paced: true, weeks: [{ periods: 5, slos: [{ slo: "1.1.1", why: "not practised yet" }] }] });
     await as(ann);

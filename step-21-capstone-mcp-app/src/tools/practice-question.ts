@@ -7,14 +7,25 @@ import { filterInputs } from "../progress";
 import { readScope, scopeAppTool } from "../scope";
 import { getTenant } from "../tenant";
 import { PRACTICE_URI } from "../ui/widgets";
+import { UNTRUSTED_META_KEY } from "../untrusted";
 import { databaseUnavailable, toolError } from "./errors";
 import { levelInput, questionSchema, READ_HINTS, subjectInput } from "./inputs";
+import { build, briefText } from "./mock-paper";
 
-// The board's own questions are kept for specimen exams, where they are named as
-// the board's once marked, so none is given here.
+// Practice questions are written fresh by the assistant, every time, with the
+// specimen-formula skill: Slate plans one question (SLO, idea, usual mistake, how
+// hard), the assistant writes it, and show_test checks it and opens it. That keeps
+// practice at the board's level, not at whatever the model finds easy.
+//
+// Slate's stored questions are the fallback: where there are no book passages to
+// write from, or when the app can't show a written test (bank true). The board's own
+// questions are kept for specimen exams, where they are named as the board's once
+// marked, so none is given here.
 const outputSchema = z.object({
-  question: questionSchema,
-  seen_before: z.boolean().describe("True when every matching question has been tried, so this one is a repeat."),
+  mode: z.enum(["write", "stored"]).describe("write: a plan for the assistant to write one question from, with the specimen-formula skill. stored: one of Slate's stored questions."),
+  plan: z.unknown().optional().describe("For write: the plan, the same shape as mock_paper's."),
+  question: questionSchema.optional().describe("For stored: the question."),
+  seen_before: z.boolean().optional().describe("For stored: true when every matching question has been tried, so this one is a repeat."),
 });
 
 export function registerPracticeQuestion(server: McpServer): void {
@@ -25,23 +36,32 @@ export function registerPracticeQuestion(server: McpServer): void {
       title: "Get a practice question",
       description:
         "Asks one question at a time: for a student who asks for an MCQ, a CRQ, a quiz, or practice on a topic or SLO. " +
-        "Shows an MCQ, short CRQ or long ERQ the signed-in person hasn't answered yet, with a place to answer. " +
-        "It comes without the answer, which stays hidden until the person's own answer is marked.",
+        "Returns a plan for one new question, which you write yourself with the specimen-formula skill it carries, at the difficulty it sets, and send to show_test, which checks it and opens it with a place to answer. " +
+        "The answer stays hidden until the student has tried.",
       inputSchema: z.strictObject({
         subject: subjectInput,
         level: levelInput,
         grade: filterInputs.grade,
         topic: filterInputs.topic,
         slo: z.string().trim().regex(/^[A-Za-z0-9.-]{1,20}$/).optional().describe("Only this SLO number."),
-        type: z.enum(["mcq", "crq", "erq"]).optional().describe("Only this kind of question."),
+        type: z.enum(["mcq", "crq", "erq"]).optional().describe("Only this kind of question. Left out, an MCQ."),
+        bank: z.boolean().optional().describe("True only when this app has no show_test tool: one of Slate's stored questions instead of a new one."),
       }),
       outputSchema,
       annotations: { ...READ_HINTS, idempotentHint: true },
       _meta: { ui: { resourceUri: PRACTICE_URI } },
     },
-    async ({ subject, level, grade, topic, slo, type }) => {
+    async ({ subject, level, grade, topic, slo, type, bank }) => {
       const tenant = getTenant();
+      if (slo && topic) return toolError("Send an slo or a topic, not both.");
       try {
+        if (!bank) {
+          const brief = await forTenant(tenant, (c) => build(c, { subject, level, grade, topic, slo, practice: type ?? "mcq" }));
+          if (typeof brief !== "string") {
+            return { content: [{ type: "text", text: briefText(brief) }], structuredContent: { mode: "write" as const, plan: brief }, _meta: { [UNTRUSTED_META_KEY]: ["plan.passages[].text"] } };
+          }
+          // No passages to write from: a stored question, if there is one.
+        }
         const { rows, others } = await forTenant(tenant, async (c) => {
           const { rows } = await c.query<Question & { tried: number }>(
               `SELECT ${QUESTION_COLUMNS},
@@ -83,7 +103,7 @@ export function registerPracticeQuestion(server: McpServer): void {
         }
         const { tried, ...question } = found;
         const text = `${tried ? "All matching questions have been tried; this is one again.\n" : ""}${questionLines(question)}\n\nAsk for the person's answer, then call check_answer with question_id ${question.question_id}.`;
-        return { content: [{ type: "text", text }], structuredContent: { question, seen_before: tried > 0 } };
+        return { content: [{ type: "text", text }], structuredContent: { mode: "stored" as const, question, seen_before: tried > 0 } };
       } catch (err) {
         return databaseUnavailable("practice_question", err);
       }

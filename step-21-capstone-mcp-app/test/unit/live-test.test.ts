@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedBefore, plan, ready, SHORT_SLO, SHORT_TOPIC, type Slo, type Written } from "../../src/live-test";
+import { askedBefore, copiedAnswer, demands, leastApply, mostRecall, plan, PRACTICE, ready, SHORT_SLO, SHORT_TOPIC, type Slo, type Written } from "../../src/live-test";
 
 const slo = (code: string, level = "understand", asked = 0): Slo => ({
   code, text: code, command_word: "explain", level,
@@ -7,10 +7,10 @@ const slo = (code: string, level = "understand", asked = 0): Slo => ({
 });
 const book = new Map([["1.1.1", ["Heat is given out\nin an exothermic reaction, so ΔH is negative. Kc = [NH₃]²"]]]);
 const mcq: Written = {
-  slo: "1.1.1", type: "mcq", marks: 1, stem: "In a hand warmer, ΔH is", quote: "given out in an exothermic", working: "Heat leaves, so it is negative.", correct: "A",
+  slo: "1.1.1", type: "mcq", demand: "understand", marks: 1, stem: "In a hand warmer, ΔH is", quote: "given out in an exothermic", working: "Heat leaves, so it is negative.", correct: "A", blind: "A",
   options: [{ text: "negative" }, { text: "positive", why_wrong: "Opposite sign." }, { text: "zero", why_wrong: "Heat moves." }, { text: "doubled", why_wrong: "No basis." }],
 };
-const crq: Written = { slo: "1.1.1", type: "crq", marks: 2, stem: "Explain.", quote: "so ΔH is negative", points: ["heat is given out", "ΔH is negative"] };
+const crq: Written = { slo: "1.1.1", type: "crq", demand: "understand", marks: 2, stem: "Explain.", quote: "so ΔH is negative", points: ["heat is given out", "ΔH is negative"] };
 
 describe("plan", () => {
   it("asks two questions on one SLO, never a full test", () => {
@@ -47,10 +47,93 @@ describe("plan", () => {
   });
 });
 
+describe("demands: how hard each question is", () => {
+  it("keeps the board's mix: at most one MCQ in four is recall, at least one in five applies", () => {
+    expect([1, 2, 4, 5, 8, 10, 40].map(mostRecall)).toEqual([0, 0, 1, 1, 2, 2, 10]);
+    expect([1, 2, 4, 5, 6, 10, 40].map(leastApply)).toEqual([0, 1, 1, 1, 2, 2, 8]);
+    const levels = ["remember", "remember", "understand", "apply", "understand", "apply", "remember", "understand"];
+    const topic = levels.map((l, i) => slo(String.fromCharCode(97 + i), l));
+    for (let n = 0; n < 200; n++) {
+      const eight = plan([{ type: "mcq", marks: 1, count: 8 }], topic, 5);
+      const count = (d: string) => eight.filter((s) => s.demand === d).length;
+      expect(count("recall")).toBeLessThanOrEqual(2);
+      expect(count("apply")).toBeGreaterThanOrEqual(2);
+      // Recall only where the SLO asks to remember.
+      for (const s of eight.filter((x) => x.demand === "recall")) expect(topic.find((t) => t.code === s.slo)!.level).toBe("remember");
+    }
+  });
+
+  it("never plans a lone practice question as recall, and applies where the SLO is about using an idea", () => {
+    expect(plan(PRACTICE.mcq, [slo("a", "remember")], 5)[0]!.demand).toBe("understand");
+    expect(plan(PRACTICE.mcq, [slo("a", "understand")], 5)[0]!.demand).toBe("apply");
+    expect(plan(PRACTICE.crq, [slo("a", "apply")], 5)[0]!.demand).toBe("apply");
+    expect(plan(PRACTICE.crq, [slo("a", "understand")], 5)[0]!.demand).toBe("understand");
+    expect(demands([], [])).toEqual([]);
+  });
+
+  it("gives every question of a short test a demand, with an apply MCQ in it", () => {
+    const seven = ["a", "b", "c", "d", "e", "f", "g"].map((c) => slo(c));
+    const slots = plan(SHORT_TOPIC, seven, 5);
+    expect(slots.every((s) => ["recall", "understand", "apply"].includes(s.demand))).toBe(true);
+    expect(slots.some((s) => s.type === "mcq" && s.demand === "apply")).toBe(true);
+    expect(plan(SHORT_SLO, [slo("a")], 5).filter((s) => s.demand === "apply")).toHaveLength(1);
+  });
+});
+
+describe("the key, solved twice, and answers copied from the book", () => {
+  const longBook = new Map([["1.1.1", ["When the temperature rises the equilibrium shifts towards the endothermic side. Heat is given out in an exothermic reaction."]]]);
+  const copied: Written = {
+    ...mcq,
+    stem: "Raising the temperature of an equilibrium mixture MAINLY",
+    quote: "the equilibrium shifts towards the endothermic side",
+    options: [
+      { text: "shifts towards the endothermic side" },
+      { text: "shifts towards the exothermic side", why_wrong: "Opposite direction." },
+      { text: "leaves the yield unchanged", why_wrong: "Ignores heat." },
+      { text: "stops the forward reaction completely", why_wrong: "Equilibrium is dynamic." },
+    ],
+  };
+
+  it("leaves out an MCQ solved blind to a different letter, or not solved blind at all", () => {
+    expect(ready([{ ...mcq, blind: "B" }], book).left.join()).toContain("gives B, but the key says A");
+    expect(ready([{ ...mcq, blind: undefined }], book).left.join()).toContain("solve it a second time");
+  });
+
+  it("calls an understand or apply question copied from the book recall", () => {
+    expect(copiedAnswer(copied, longBook.get("1.1.1")!)).toBe("shifts towards the endothermic side");
+    expect(ready([copied], longBook).left.join()).toContain("only tests recall");
+    expect(ready([{ ...copied, demand: "apply" }], longBook).left.join()).toContain("only tests recall");
+    // Short answers such as "negative" are in any passage, so they are not compared.
+    expect(copiedAnswer(mcq, book.get("1.1.1")!)).toBeNull();
+    // Worked out, not copied: a new setting whose answer the book doesn't print.
+    const applied = { ...copied, demand: "apply" as const, options: [{ text: "more ammonia breaks down into nitrogen" }, ...copied.options!.slice(1)] };
+    expect(ready([applied], longBook).left).toEqual([]);
+  });
+
+  it("allows no more recall than the board does, and none in a lone practice question", () => {
+    expect(ready([{ ...copied, demand: "recall" }], longBook).left.join()).toContain("may have no recall questions");
+    const four = [1, 2, 3, 4].map((n) => ({ ...mcq, stem: `Question ${n}`, demand: "recall" as const }));
+    const out = ready(four, book);
+    expect(out.questions).toHaveLength(1);
+    expect(out.left).toHaveLength(3);
+  });
+
+  it("moves the blind letter with the key when it spreads the options", () => {
+    const five = [1, 2, 3, 4, 5].map((n) => ({ ...mcq, stem: `Question ${n}` }));
+    for (const q of ready(five, book).questions) expect(q.blind).toBe(q.correct);
+  });
+});
+
 describe("askedBefore", () => {
-  const ideas = [{ title: "Kc: writing the expression", years: 5 }, { title: "Never asked", years: 0 }];
-  it("counts only an idea the SLO really has", () => {
-    expect(askedBefore("kc, writing the expression", ideas, 5)).toEqual({ years: 5, papers: 5 });
+  const ideas = [
+    { title: "Kc: writing the expression", years: [2019, 2023, 2024, 2025, 2026], paper1: 6, paper2: 1 },
+    { title: "Never asked", years: [], paper1: 0, paper2: 0 },
+  ];
+  it("counts only an idea the SLO really has, split by paper, out of the papers counted", () => {
+    expect(askedBefore("kc, writing the expression", ideas, 5)).toEqual({
+      times: 7, years: [2026, 2025, 2024, 2023, 2019], paper1: 6, paper2: 1, papers: 5,
+      line: "Came in 5 of the 5 past papers counted (2026, 2025, 2024, 2023, 2019): 6 MCQs in Paper I, 1 written question or part in Paper II",
+    });
     for (const named of [undefined, "Never asked", "Something the AI made up", "–"]) expect(askedBefore(named, ideas, 5)).toBeNull();
   });
 });

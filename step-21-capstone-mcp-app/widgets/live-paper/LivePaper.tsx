@@ -23,10 +23,10 @@ type Question = {
   points: string[];
   quote: string;
   // Missing in a test made before this was counted.
-  asked?: { years: number; papers: number } | null;
+  asked?: { line: string } | null;
 };
 // A test made before results were kept has no test_id.
-type Test = { test_id?: string; subject?: string; grade?: number; kind: "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
+type Test = { test_id?: string; subject?: string; grade?: number; kind: "practice" | "short" | "specimen"; title: string; minutes: number; marks: number; part: number; parts: number; questions: Question[] };
 
 const isTest = (d: unknown): d is Test => typeof d === "object" && d !== null && Array.isArray((d as Test).questions) && typeof (d as Test).title === "string";
 
@@ -101,7 +101,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
   const over = phase === "over";
   const asked = useRef(false);
   useEffect(() => {
-    if (!over || asked.current || test.kind !== "short" || !test.test_id || results.length === 0) return;
+    if (!over || asked.current || test.kind === "specimen" || !test.test_id || results.length === 0) return;
     asked.current = true;
     callForResult(app, "save_practice", { test_id: test.test_id, subject: test.subject, grade: test.grade, results })
       .then((r) => setKept(r.isError ? "failed" : "kept"))
@@ -286,7 +286,7 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
             )}
             {q.asked && (
               <p className="sr-quiet">
-                This idea came in {q.asked.years} of {q.asked.papers} past papers.
+                This idea: {plain(q.asked.line, 300)}. Counted from past papers, not a forecast.
               </p>
             )}
             <p className="sr-quiet">From the book: “<Formula text={q.quote.replace(/\*\*/g, "")} max={400} />”</p>

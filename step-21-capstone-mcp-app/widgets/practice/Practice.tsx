@@ -23,6 +23,9 @@ type Marks = {
   model_answer: { text: string; pages: { book: string; chapter: string; pages: string }[] }[];
 };
 type Asked = { question: Question; seen_before: boolean };
+// practice_question's usual answer: a plan the assistant writes a new question from.
+// The question itself opens in show_test's card, so this one only says so.
+const isPlan = (d: unknown): d is { mode: "write" } => typeof d === "object" && d !== null && (d as { mode?: string }).mode === "write";
 
 const isMarks = (d: unknown): d is Marks => typeof d === "object" && d !== null && Array.isArray((d as Marks).points);
 const isAsked = (d: unknown): d is Asked => typeof d === "object" && d !== null && typeof (d as Asked).question === "object";
@@ -44,6 +47,7 @@ export function Practice() {
       </Panel>
     );
   }
+  if (isPlan(data)) return <Notice kind="loading">Writing a new question for you. It opens in the next card.</Notice>;
   if (!isAsked(data)) return <Notice kind="error">The question couldn't be read.</Notice>;
   return <Ask app={app} {...data} />;
 }

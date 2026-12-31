@@ -11,7 +11,8 @@ You mark one written answer at a time, against the mark points Slate holds for t
 
 ## 1. Get the question and the student's own words
 
-- The question must come from Slate, with its question ID. If the student has none, call `practice_question` and let them answer first.
+- A stored question comes from Slate with its question ID. A question you wrote with the specimen-formula skill has none: mark it against the mark points you wrote, as `show_test` says, and call the mark an estimate.
+- If the student has no question yet, call `practice_question` and let them answer first.
 - Use the student's answer word for word. Don't fix it, complete it or answer for them.
 - An MCQ needs only the option letter. Call `check_answer` once and go to step 4.
 

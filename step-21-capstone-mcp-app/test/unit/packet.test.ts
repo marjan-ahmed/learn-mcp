@@ -30,8 +30,8 @@ describe("answerRule", () => {
   });
 
   it("gives the count and its years for the first line, as the past only, and says nothing without a record", () => {
-    const rule = answerRule({ ...row, asked: { times: 4, years: [2026, 2025, 2023] } });
-    expect(rule).toContain('"Asked 4 times: 2026, 2025, 2023."');
+    const rule = answerRule({ ...row, asked: { times: 4, years: [2026, 2025, 2023], paper1: 3, paper2: 1, papers: 5 } });
+    expect(rule).toContain('"Came in 3 of the 5 past papers counted (2026, 2025, 2023): 3 MCQs in Paper I, 1 written question or part in Paper II."');
     expect(rule).toContain("never a prediction");
     expect(answerRule(row)).not.toContain("past papers");
   });
@@ -44,7 +44,10 @@ describe("answerRule", () => {
     expect(answerRule(row)).not.toContain("one or two questions");
     const rule = answerRule({ ...row, can_test: true });
     expect(rule).toContain("one or two questions on this SLO, never a full test");
-    expect(rule).toContain("call mock_paper with slo 1.1.1, which plans two questions");
+    // Practice is written fresh with the specimen-formula skill, and offered once.
+    expect(rule).toContain("call practice_question with slo 1.1.1 and the kind they want");
+    expect(rule).toContain("specimen-formula skill");
+    expect(rule.match(/practice_question/g)).toHaveLength(1);
     expect(rule).not.toContain("short test");
     expect(answerRule({ ...row, can_test: true, questions: ["MCQ (1)"] })).toContain("call practice_question with slo 1.1.1");
     expect(answerRule({ ...row, can_test: true, coverage: "not_covered", body: null })).not.toContain("one or two questions");

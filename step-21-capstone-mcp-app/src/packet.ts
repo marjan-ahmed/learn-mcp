@@ -95,7 +95,7 @@ const LAYOUT =
 // student's profile, and after one the test isn't offered.
 function offerTest(row: PacketRow, skipped: boolean): string {
   if (!row.can_test) return "";
-  const how = row.questions.length ? `practice_question with slo ${row.code}, one at a time` : `mock_paper with slo ${row.code}, which plans two questions`;
+  const how = `practice_question with slo ${row.code} and the kind they want (MCQ, CRQ or ERQ), one question at a time. It plans a new question for you to write with the specimen-formula skill`;
   const one = `End by offering one or two questions on this SLO, never a full test. If the student wants them, call ${how}. If they say no or move on, don't ask again for this SLO.`;
   if (row.ends_topic === null) return one;
   const last = ` This is the last SLO of topic ${row.ends_topic}. If the student has done the others, the topic is finished:`;
@@ -113,16 +113,20 @@ const NEXT_QUESTION = "When the student asks another study question in this chat
 // the SLO. With no record nothing is said, because "never asked" would be a guess.
 function askedRule(row: PacketRow): string {
   if (!row.asked) return "";
-  return `In the first line of the explanation, say how often past papers have tested this SLO's idea, in these words: "${askedLine(row.asked).replace(/^a/, "A")}." It is a count of past papers, never a prediction: don't say it will come, is likely or is due. `;
+  return `In the first line of the explanation, say how often past papers have tested this SLO's idea, in exactly these words: "${askedLine(row.asked).replace(/^c/, "C")}." It is a count of past papers, never a prediction: don't say it will come, is likely or is due. `;
 }
 
 export function answerRule(row: PacketRow, skipped = false): string {
-  const practice = row.questions.length
-    ? `To practise this SLO, Slate has: ${row.questions.join(", ")}. Get one with practice_question. If the student asks for a kind that isn't listed, say Slate doesn't have it and offer one that is.`
-    : "Slate has no practice question for this SLO yet. If the student asks for one, say so.";
   const status = packetStatus(row);
+  // A new question needs book passages to be written from; the offer below says how.
+  // Without passages, only stored questions can be given.
+  const practice = row.can_test && status !== "not_covered"
+    ? ""
+    : row.questions.length
+      ? `To practise this SLO, Slate has: ${row.questions.join(", ")}. Get one with practice_question.`
+      : "Slate has no practice question for this SLO yet. If the student asks for one, say so.";
   const offer = status === "not_covered" ? "" : offerTest(row, skipped);
-  return `${status === "not_covered" && wantsDrawing(row) ? DRAW_WITHOUT_PAGES : ""}${RULES[status]} ${askedRule(row)}${status === "not_covered" ? "" : `${drawRule(row)} ${LAYOUT} ${NO_EXTRAS} `}${practice}${offer && ` ${offer}`} ${NEXT_QUESTION}`;
+  return `${status === "not_covered" && wantsDrawing(row) ? DRAW_WITHOUT_PAGES : ""}${RULES[status]} ${askedRule(row)}${status === "not_covered" ? "" : `${drawRule(row)} ${LAYOUT} ${NO_EXTRAS} `}${[practice, offer].filter(Boolean).join(" ")} ${NEXT_QUESTION}`;
 }
 
 // Two rows only when SSC and HSSC both have the number and no level was given.
