@@ -16,6 +16,18 @@ export async function say(app: App | null, text: string): Promise<boolean> {
   }
 }
 
+// Tells the assistant what happened on a card, without a message in the chat: what
+// the student chose, once they have answered. False when this app can't.
+export async function tellModel(app: App | null, text: string): Promise<boolean> {
+  if (!app?.getHostCapabilities()?.updateModelContext) return false;
+  try {
+    await app.updateModelContext({ content: [{ type: "text", text }] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The whole result, for a card that also reads what is beside the answer.
 export async function callForResult(app: App | null, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   if (!app?.getHostCapabilities()?.serverTools) throw new Error("This app can't call Slate from a card.");

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FormActions, Formula, isAnswered, Notice, Panel, QuestionFields } from "../shared/components";
-import { callForResult, say } from "../shared/host";
+import { callForResult, tellModel, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
 import { useSlateApp } from "../shared/use-slate-app";
@@ -106,6 +106,25 @@ function Sitting({ app, test }: { app: Parameters<typeof say>[0]; test: Test }) 
     callForResult(app, "save_practice", { test_id: test.test_id, subject: test.subject, grade: test.grade, results })
       .then((r) => setKept(r.isError ? "failed" : "kept"))
       .catch(() => setKept("failed"));
+  });
+
+  // Once the student has finished, the assistant hears what they chose, so "why was I
+  // wrong?" is answered about this question. Nothing goes before they finish, so
+  // the card never gives the assistant a reason to talk about a key early.
+  const told = useRef(false);
+  useEffect(() => {
+    if (!over || told.current) return;
+    told.current = true;
+    const lines = test.questions.map((q) => {
+      const mine = answers[q.number] ?? "";
+      if (q.type !== "mcq") return `Q${q.number} (SLO ${q.slo}, ${q.type.toUpperCase()}): ${mine.trim() ? `wrote: ${mine.trim().slice(0, 600)}` : "left blank"}`;
+      const chosen = q.options.find((o) => o.label === mine);
+      const key = q.options.find((o) => o.label === q.correct);
+      if (!chosen) return `Q${q.number} (SLO ${q.slo}, MCQ): left blank. Right answer ${q.correct}.`;
+      if (chosen === key) return `Q${q.number} (SLO ${q.slo}, MCQ): chose ${chosen.label}, right.`;
+      return `Q${q.number} (SLO ${q.slo}, MCQ): chose ${chosen.label} (${chosen.text.slice(0, 200)}), wrong. Right answer ${q.correct}${key ? ` (${key.text.slice(0, 200)})` : ""}. Why ${chosen.label} is wrong: ${chosen.why_wrong ?? "not given"}.`;
+    });
+    void tellModel(app, `The student finished "${test.title}" on the card. Their answers:\n${lines.join("\n")}\nUse these when they ask why an answer was wrong. Don't repeat the whole list unless asked.`);
   });
 
   // What the student wrote is kept for 12 months, for any test, so they can look at their
