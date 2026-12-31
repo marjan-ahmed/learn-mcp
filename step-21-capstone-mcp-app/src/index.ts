@@ -127,7 +127,7 @@ export default {
     if (request.method === "GET") {
       if (WEBSITE_PATHS.has(pathname)) return Response.redirect(`${SITE_URL}${pathname}`, 302);
       if (pathname === ICON_PATH) return iconResponse();
-      if (pathname === LEGACY_ICON_PATH) return Response.redirect(new URL(ICON_PATH, request.url), 302);
+      if (pathname === LEGACY_ICON_PATH) return Response.redirect(new URL(ICON_PATH, request.url).toString(), 302);
       if (pathname.startsWith("/fonts/")) return fontResponse(pathname);
     }
 
