@@ -29,13 +29,12 @@ describe("the website", () => {
     for (const tool of ["today", "get_my_plan", "upgrade_plan", "redeem_seat_code", "check_answer", "mock_paper"]) expect(html).toContain(`<code>${tool}</code>`);
   });
 
-  it("lists the most asked ideas with their counts, and never as what will come", async () => {
-    const html = await homePage().text();
-    const section = html.slice(html.indexOf('id="most-asked"'), html.indexOf('id="plans"'));
-    expect(section.match(/<details/g)).toHaveLength(8);
-    expect(section.match(/Asked (once|\d+ times): 20\d\d/g)).toHaveLength(24);
-    expect(section).toContain("It can't tell you what comes next");
-    expect(section).not.toMatch(/guess|predict|likely|expected|important question|sure to|will come|must do|chance/i);
+  // Counts of past papers stay inside the app, beside the SLO they count. AKU-EB
+  // hasn't agreed to their use, so the marketing pages never sell with them.
+  it("sells with no count of past papers", async () => {
+    const html = (await homePage().text()).replace(/<style>[\s\S]*?<\/style>/, "");
+    expect(html).not.toContain('id="most-asked"');
+    expect(html).not.toMatch(/most asked|asked (once|\d+ times)|came in \d+ of|past papers counted|\d+ of (the )?\d+ (past )?papers/i);
   });
 
   it("says payments are in test mode where it gives a price", async () => {

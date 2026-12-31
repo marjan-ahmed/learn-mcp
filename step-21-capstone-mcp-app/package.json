@@ -36,7 +36,6 @@
     "eval:limits": "node --env-file-if-exists=.env.ingest scripts/limit-eval.ts",
     "build:site": "node scripts/build-site.ts",
     "build:demo": "node scripts/build-demo.ts",
-    "site:asked": "node scripts/most-asked.ts",
     "smoke": "node scripts/smoke.ts",
     "eval:set": "node scripts/retrieval-eval.ts",
     "eval:answers": "node --env-file-if-exists=.env.migrations --env-file-if-exists=.env.ingest scripts/retrieval-eval.ts --part answers",

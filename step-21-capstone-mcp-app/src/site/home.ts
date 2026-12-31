@@ -2,7 +2,6 @@ import { siteFooter, siteHeader } from "../auth/layout";
 import { page } from "../auth/page-shell";
 import { connect, COPY_SCRIPT } from "./connect";
 import { demo, DEMO_STYLE } from "./demo";
-import { MOST_ASKED_STYLE, mostAsked } from "./most-asked";
 import { PLAN_STYLE } from "./plan-cards";
 import { COUNT_SCRIPT, COUNTER, PLANS_FAQ, PLANS_STYLE, plansSection } from "./plans";
 import { homeData, seoHead } from "./seo";
@@ -14,7 +13,7 @@ import { homeData, seoHead } from "./seo";
 const TITLE = "AKU-EB SLOs explained from your book, then practice | Slate";
 const DESCRIPTION = "Ask about an AKU-EB syllabus point in Claude or ChatGPT. Slate explains it from the textbook, names the page, then you try and see what you missed.";
 
-const STYLE = `${PLAN_STYLE}${MOST_ASKED_STYLE}${DEMO_STYLE}${PLANS_STYLE}
+const STYLE = `${PLAN_STYLE}${DEMO_STYLE}${PLANS_STYLE}
   .made { margin-top: 1.25rem; }
   .band { padding-block: 4.5rem; }
   .band h2 + * { margin-top: 1.5rem; }
@@ -183,8 +182,6 @@ const MAIN = `<main id="main">
   </div>
   <fieldset class="seg"><legend class="sr">See each step</legend><div>${radio("try", "t-write", "Write")}${radio("try", "t-check", "Check", " checked")}${radio("try", "t-wipe", "Wipe")}</div></fieldset>
 </div></section>
-
-${mostAsked()}
 
 <section class="band" id="demo"><div class="w">
   <h2>One syllabus point, the way Slate teaches it</h2>
