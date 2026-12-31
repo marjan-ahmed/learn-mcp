@@ -212,6 +212,10 @@ describe("finding content", () => {
     // "Topic 1" misread as a class: the topic is in their own part, so it opens.
     expect((await callTool("find_slo", { subject: SUBJECT, topic: "1", grade: 12 })).structuredContent.slos).toHaveLength(1);
     await refused("find_slo", { subject: SUBJECT, grade: 12 });
+    // "SLO 1.1.1" misread as the wrong level: it is in their own part, so it opens too,
+    // and the wrong level is dropped. With nothing named in their part, it is still refused.
+    expect((await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1", level: "ssc" })).isError).toBeFalsy();
+    await refused("find_slo", { subject: SUBJECT, level: "ssc" });
     expect((await callTool("search_books", search)).structuredContent.status).toBe("found");
     expect((await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" })).isError).toBeFalsy();
     expect((await callTool("practice_question", { subject: SUBJECT, type: "mcq" })).structuredContent.question.question_id).toBe(mcq);

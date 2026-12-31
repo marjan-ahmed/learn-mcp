@@ -141,9 +141,11 @@ export async function classLock(tool: string, input: unknown): Promise<Lock> {
       // Not chosen, and no part of Slate has its book: adding it would change nothing.
       if (asks && !profile.subjects.includes(asks) && !(await withBooks(c, null)).includes(asks)) return { refused: noBook(asks, open), args: input };
       if (typeof args.subject === "string" && !profile.subjects.includes(args.subject)) return no(`${args.subject} is not one of their subjects`);
-      if (typeof args.level === "string" && args.level !== levelOf(profile.grade)) return no(`that is ${args.level.toUpperCase()}`);
-
       const found = await holders(c, args);
+      // An assistant reads "SLO 11.4.1" or "topic 11" as Class 11, so HSSC. When what
+      // it names is in the student's own part, the level was the slip: drop it.
+      const levelSlip = typeof args.level === "string" && args.level !== levelOf(profile.grade) && found.some(mine);
+      if (typeof args.level === "string" && args.level !== levelOf(profile.grade) && !levelSlip) return no(`that is ${args.level.toUpperCase()}`);
       // An assistant reads "topic 9" as Class 9. When the topic or SLO is in the
       // student's own part and not in the one it named, the number was the slip.
       // show_test names its SLOs inside the questions, and looks only in their part.
@@ -156,7 +158,8 @@ export async function classLock(tool: string, input: unknown): Promise<Lock> {
       if (asks && !open.includes(asks)) return { refused: noBook(`${partName(profile.grade)} ${asks}`, open), args: input };
 
       // Left out, the tool looks only in their own part.
-      return { refused: null, args: byId || DRAWING_TOOLS.has(tool) ? input : { ...args, grade: profile.grade } };
+      const own = levelSlip ? { ...args, level: undefined } : args;
+      return { refused: null, args: byId || DRAWING_TOOLS.has(tool) ? own : { ...own, grade: profile.grade } };
     });
   } catch (err) {
     // The profile can't be read, so don't guess: refuse.
