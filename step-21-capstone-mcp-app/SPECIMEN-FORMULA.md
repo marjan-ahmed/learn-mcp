@@ -87,7 +87,7 @@ The e-marking notes name two habits again and again: listing effects when the qu
 
 ## How Slate uses it
 
-On the live server the AI in the student's chat writes every question itself, from this formula, the SLO's usual mistakes and the book passages. Slate checks the questions before the student sees them (`src/live-test.ts`). None is AKU-EB's.
+On the live server the AI in the student's chat writes every question itself, practice questions as well as tests, from the SLO's usual mistakes, the book passages and the **specimen-formula skill** (`src/skills/specimen-formula/`), which is this file turned into instructions for the writer. Slate's plan sets each question's demand from the mix above (recall, understand or apply), and Slate checks the questions before the student sees them (`src/live-test.ts`): an understand or apply answer copied from the book is refused, and each MCQ must be solved to the same letter twice. None is AKU-EB's. When this file changes, change the skill with it.
 
 The rest of this section describes the stored exams, which are off on the live server.
 

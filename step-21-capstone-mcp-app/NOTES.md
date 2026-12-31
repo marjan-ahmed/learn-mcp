@@ -6,7 +6,7 @@
 
 **The client.** Slate is a tutor connector for AKU-EB students. Each student signs up and studies alone. No tutor manages them. Students start from the SLO list (Student Learning Outcomes), ask a chatbot, and then have to cut its answer down into exam points themselves. Their complaint is depth, not marking. So the core of Slate is one thing: **the approved points for one SLO, at the depth its command word asks for, with book, chapter and page.** Everything else supports that.
 
-**Scope now:** SSC-II (Class X) Chemistry, the eight topics 9 to 16, 2025 syllabus. All 153 SLOs are loaded. Only Topic 11 (17 SLOs) has practice questions, 24 of them. **End goal:** every AKU-EB subject from SSC-I to HSSC-II (Classes 9 to 12).
+**Scope now:** SSC-II (Class X) Chemistry, the eight topics 9 to 16, 2025 syllabus. All 153 SLOs are loaded, and 121 have approved book passages. Practice questions are written fresh by the assistant with the specimen-formula skill for any SLO with passages; the stored bank (186 of Slate's own questions and 134 of AKU-EB's) is the fallback. SSC Part I (Class IX) Chemistry is live too. **End goal:** every AKU-EB subject from SSC-I to HSSC-II (Classes 9 to 12).
 
 Slate is not affiliated with or endorsed by AKU-EB, and its pages and listings must say so.
 
@@ -222,21 +222,30 @@ The guide also lists *Complete Chemistry* (Gallagher and Ingram, Oxford, fourth 
 - The repo is public. PDFs, OCR text and book passages stay git-ignored, and SLOs are written in our own words with their code and page.
 - Slate's own questions are our own wording: `npm run check:specimen` stops one that shares eight words in a row with a past paper. AKU-EB's own questions are kept word for word, named by paper and number, and shown only where permission is recorded (see Specimen exams below).
 - `search_books` returns the location and at most 25 words from the page.
-- Practice questions live in `content/<level>/<subject>/questions/`, which is git-ignored so the answer keys are not public. Load them with `--step questions`. The first 24 were written by Claude and no teacher has checked them. Each starts as `proposed`; `--step approve-questions` lists them with their answers and records who approved which. Only approved questions go into a mock paper, and changing a question or its answer sends it back to `proposed`. An unapproved question can still be practised, marked "not yet checked by a teacher".
+- Stored practice questions live in `content/<level>/<subject>/questions/`, which is git-ignored so the answer keys are not public. Load them with `--step questions`. There are 186 of Slate's own and 134 of AKU-EB's for Class X; Claude wrote and sorted them and no teacher has checked them. Since 31 December 2026 they are the fallback: `practice_question` plans a new question for the assistant to write, and gives a stored one only where Slate has no passages to write from, or when the app has no `show_test` (`bank: true`). Each starts as `proposed`; `--step approve-questions` lists them with their answers and records who approved which. Only approved questions go into a mock paper, and changing a question or its answer sends it back to `proposed`. An unapproved question can still be practised, marked "not yet checked by a teacher".
 - Each source row has an on/off switch.
 
-### Tests the AI writes itself (live)
+### Questions the AI writes itself: practice, short tests and specimen exams
 
-A short test or a specimen exam is written new each time, by the AI in the student's chat. Slate stores none of it.
+A practice question, a short test or a specimen exam is written new each time, by the AI in the student's chat. Slate stores none of it. Slate's harness around the writer (`src/live-test.ts`) plans each question, sets how hard it is and checks it before the student sees it.
 
-1. `mock_paper` plans it: which SLOs, how many MCQs and written questions, the idea and usual mistake for each, the board's formula and the book passages. It holds no AKU-EB question.
-2. The AI writes the questions and sends them to `show_test`.
-3. `show_test` checks them (`problems` in `src/live-test.ts`) and opens the timed card, or sends back a list of mistakes to correct.
+1. `practice_question` (one question) or `mock_paper` (a test) plans it: which SLOs, how many MCQs and written questions, the idea, the usual mistake and the **demand** (recall, understand or apply) for each, the book passages, and the **specimen-formula skill**. It holds no AKU-EB question.
+2. The AI writes the questions with the skill, solves each MCQ twice, and sends them to `show_test`.
+3. `show_test` checks them (`ready` in `src/live-test.ts`) and opens the card, or sends back a list of mistakes to correct.
+
+**The specimen-formula skill** (`src/skills/specimen-formula/`) is how every question is written: the formula, the six slips wrong options come from, what recall, understand and apply look like, the shapes of written questions and where their marks go, and the second solve. It is distilled from `SPECIMEN-FORMULA.md` and quotes no board question. Apps that read skills get it from `skills/list`; the plan carries the same text for apps that don't (ChatGPT), so both write from one formula. It replaced the five lines that `mock_paper` used to send.
+
+**Why questions felt easy, and what changed (31 December 2026 audit).** The plan had no difficulty at all, the model was told to write in one pass with "no second pass", and the only check was that a quote was in the book, which rewards questions whose answer is a line of the book. Now:
+
+- **Slate sets the demand.** The board's papers have about 7 to 10 recall MCQs in 40 and 6 to 10 that apply. So at most one MCQ in four is recall, at least one in five applies (one at least in any test of two or more), and recall goes only to SLOs whose level is remember. A lone practice MCQ is never recall: apply, or understand for a remember-level SLO. A written question applies where the SLO's level is apply, analyse or evaluate, and otherwise asks to understand.
+- **Copied answers are refused.** An understand or apply MCQ whose right option (four words or more) is a line of the passages is sent back as recall in disguise.
+- **More recall than the board is refused.** Recall questions beyond the cap are left out, and a lone practice question can't be recall.
+- **The key is solved twice.** Each MCQ carries `blind`, the letter the writer reaches from the stem and options alone. A question whose two letters differ is left out.
 
 - **What the check can see:** the SLO is covered, the quoted words really are in that SLO's passages, an MCQ has four different options with one key, a reason for each wrong one and its working, marks add up, and the right letter isn't given away by its place or length.
-- **What it can't see:** whether the key is right. The card says an AI wrote the questions and no teacher checked them.
+- **What it can't see:** whether the key is really right. The blind solve is by the same model, so it catches slips, not a wrong idea held twice, and the apply check proves only that the answer isn't copied, not that the question is clever. The card says the questions were written just now on AKU-EB's pattern and that none is from a past paper. Since 31 December 2026 no card says "not checked by a teacher" (the owner's decision), and nothing says a teacher checked anything either: no teacher has. `test/unit/teacher-claims.test.ts` fails on any line that claims a teacher checked something, and on a "not checked by a teacher" label in a widget.
 - **A specimen exam comes one topic at a time** (part 1 of 8 is topic 9), so the student isn't left waiting for 48 questions.
-- **The usual ideas come first.** Ideas that came in more than half of the past papers go into the plan before chance fills the rest, the most repeated first. After marking, the card says in how many papers a question's idea came. Slate counts that from `exam_idea_papers`, and says nothing when the assistant names no idea or one the SLO doesn't have.
+- **The usual ideas come first.** Ideas that came in more than half of the past papers go into the plan before chance fills the rest, the most repeated first. After marking, the card says in how many of the papers counted a question's idea came, and how often in Paper I and Paper II, in the same words as every other card. Slate counts that from `exam_idea_papers`, and says nothing when the assistant names no idea or one the SLO doesn't have.
 - **Marks aren't saved.** The marks in `my_progress` count stored questions only.
 - **A practice state is saved.** When a short test ends, its card calls `save_practice`, a tool the assistant can't see, with how many multiple choice answers were right on each SLO. `src/practice.ts` turns that into learning, passed or weak: under half right is weak, four fifths or more is good, and passing takes two questions or a second good result. Blank and written answers don't count. The result comes from the card in the student's own browser, so a student could fake it, but only for themself, and it never becomes a mark.
 - **What the state does.** `my_progress` lists it under "practice, not marks". Two weak results with no good one since put an SLO first in `revision_plan`. When three topics have three SLOs each that were tried, the plan suggests a specimen exam on them.
@@ -248,10 +257,11 @@ A short test or a specimen exam is written new each time, by the AI in the stude
 
 `src/asked.ts` counts the rows of `exam_idea_papers` behind an SLO. Nobody types a count.
 
-- **What one time is.** One printed question. An idea asked twice in a year counts twice, so a count can be higher than its years. A question that sits under two ideas of one SLO counts once: this changes only 14.3.3, from 10 to 8.
+- **What one time is.** One printed question or one part of one. An idea asked twice in a year counts twice, so a count can be higher than its years. A question that sits under two ideas of one SLO counts once: this changes only 14.3.3, from 10 to 8.
 - **No record, nothing shown.** Never a zero, because "not in the papers we have" isn't "never asked". We have 2019 and 2023 to 2026.
-- **The website** can't read the database, so `npm run site:asked` builds `src/site/most-asked.json` from the trends file the database is loaded from, and a unit test fails when they differ. On 29 December 2026, 22 of its 24 ideas were compared with a list read from the live rows, and their counts and years agreed. The other two tied for third place and weren't on that list. Three ideas a topic are shown. Equal counts go to the idea asked in more years, then by name, so in some topics an idea asked just as often is left out.
-- **The words.** Always "asked", with the years, and a line that it can't tell what comes next.
+- **Not on the website.** Until 31 December 2026 the home page listed the most asked ideas with their counts. AKU-EB refused examination-question use on 30 December and hasn't answered about counts, so the section, its JSON and `npm run site:asked` are gone, and `test/site.test.ts` fails if a count comes back to the marketing pages. The counts stay in the app, beside the SLO they count. On 29 December 2026, 22 of its 24 ideas were compared with a list read from the live rows, and their counts and years agreed. The other two tied for third place and weren't on that list. Three ideas a topic are shown. Equal counts go to the idea asked in more years, then by name, so in some topics an idea asked just as often is left out.
+- **The words, one way everywhere** (`askedLine` in `src/asked.ts`): "Came in 5 of the 5 past papers counted (2026, 2025, 2024, 2023, 2019): 6 MCQs in Paper I, 1 written question or part in Paper II" (SLO 11.5.1). It used to say "Asked 7 times" on the SLO card and "came in 5 of 5 papers" on the test card, two numbers for one idea, and 7 read like seven papers. Now the papers come first, out of how many were counted, and the questions are split by paper, so a Paper II part isn't mistaken for a paper. On 31 December 2026 the trends file was recounted: 66 ideas, 241 entries (188 in Paper I, 53 in Paper II); 11.5.1 and 14.3.3 match the cards.
+- **What the count rests on.** Claude sorted every past question into an idea; no teacher has checked that sorting, and the 2026 paper came without a key. The arithmetic is checked by tests; the sorting can only be checked by a person with the papers.
 
 ### Specimen exams from stored questions (off on the live server)
 
@@ -402,8 +412,8 @@ The result gives each point won or lost with the rule that decided it, the total
 - **Full structures are strict.** The answer must contain one of the written forms the scheme lists, so a correct form nobody listed loses the mark. Add it to `accept`.
 - **Shift and effect** count together: a prediction with only one of them earns neither.
 - **An answer that asks for marks** gains nothing. Words aimed at the marker are cut out before any quote is checked, so no point can rest on them.
-- **Draft schemes.** A scheme belongs to its question, so it is a draft until I approve the question, and any change makes it a draft again. A draft can still be practised and marked, and both the card and the text say so. Mock papers use approved questions only.
-- **Who approved them.** I asked Claude to review and approve all 24 topic 11 questions (2026-12-26). No teacher has checked them.
+- **Draft schemes.** A scheme belongs to its question, so it is a draft until I approve the question, and any change makes it a draft again. A draft can still be practised and marked, and the text tells the assistant so. Mock papers use approved questions only.
+- **Who approved them.** I asked Claude to review and approve all 24 topic 11 questions (2026-12-26). No teacher has checked them. `approved` means cleared for specimen exams, not a teacher's check, and its description says so.
 
 A server-side model would be more consistent, but it would add a cost per answer and send students' answers to another service.
 
@@ -594,7 +604,8 @@ This leaves out my own time, tax, and any payment for book permissions. The chat
 
 ### Known limits
 
-- **Only Topic 11 is loaded** (SSC Part II Chemistry, Organic Chemistry). It is also the free chapter, so today paying buys more calls a day and nothing else. Load a second chapter before selling.
+- **Chemistry only.** SSC Part II has all eight topics (9 to 16) and SSC Part I is live too; 32 of Part II's 153 SLOs have no approved passage yet, so they get no written-fresh practice. Topic 11 is the free chapter, so paying opens the other chapters and more calls a day. No other subject is loaded.
+- **No teacher has checked anything.** Not the questions, keys, mark points, SLO wording or the sorting of past questions into ideas. Cards no longer say so (the owner's decision, 31 December 2026), so this file is where it is recorded; nothing may claim a teacher's check until one is done.
 - **Scores are estimates.** The marking rules, mark points and questions were written and approved by Claude for me, and no teacher has checked them.
 - **Book permissions are needed before selling.** Slate stores and quotes short passages from published textbooks. Written permission from each publisher has to come first.
 - **Payments are sandbox only,** and nobody has made a real sandbox payment yet.
@@ -614,7 +625,7 @@ Use a connected account with some marks saved, a second account on Free, and the
 | 1:50 | The second account asks for its progress | "Another student sees nothing of mine. The database enforces that, not the chatbot." |
 | 2:10 | "What plan am I on?", then "I want to upgrade" | "The price comes from the server. Payment happens outside the chat." |
 | 2:25 | The payment page: card and Raast | "JazzCash and Easypaisa work through Raast. The plan changes only after Safepay confirms the payment." |
-| 2:45 | The chat again | "Rs 499 a month. Today it is one chapter in test mode. Next come more chapters, a teacher's review and book permissions." |
+| 2:45 | The chat again | "Rs 499 a month, in test mode. Chemistry is in today. Next come more subjects, a teacher's review and book permissions." |
 
 ## 11. Safety and tests
 
