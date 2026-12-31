@@ -1,4 +1,5 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import { askedLine } from "../asked";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db/tenant";
@@ -57,9 +58,16 @@ const outputSchema = z.object({
     .nullable()
     .describe("Filled only for not_covered: the first source AKU-EB lists for this part of the syllabus."),
   asked: z
-    .object({ times: z.number(), years: z.array(z.number()) })
+    .object({
+      times: z.number().describe("Printed questions or parts, once each, across all the papers counted."),
+      years: z.array(z.number()).describe("The years it came, newest first."),
+      paper1: z.number().describe("How many were MCQs in Paper I."),
+      paper2: z.number().describe("How many were written questions or their parts in Paper II."),
+      papers: z.number().describe("How many past papers were counted for this subject and class."),
+      line: z.string().describe("The count as the student reads it, the same words on every card."),
+    })
     .nullable()
-    .describe("How many times past papers asked the exam ideas of this SLO, and in which years, newest first. Null when there is no record. A count of the past, never a prediction."),
+    .describe("How often past papers asked the exam ideas of this SLO: in how many of the papers counted, which years, and how often in Paper I and Paper II. Null when there is no record. A count of the past, never a prediction."),
   practice_questions: z.array(z.string()).describe("The kinds of practice question Slate has for this SLO, with how many. Empty when it has none."),
   opened_at: z.iso.datetime().nullable().describe("For the card: when it opened, if a drawing is on its way. Null when none is needed."),
   answer_rule: z.string(),
@@ -113,7 +121,7 @@ export function registerExplainSlo(server: McpServer): void {
         structures: row.structures,
         known_errors: row.errors,
         nearest_source: status === "not_covered" ? row.nearest : null,
-        asked: row.asked,
+        asked: row.asked && { ...row.asked, line: askedLine(row.asked).replace(/^c/, "C") },
         practice_questions: row.questions,
         opened_at: wantsDrawing(row) ? new Date().toISOString() : null,
         answer_rule: answerRule(row, skipped),

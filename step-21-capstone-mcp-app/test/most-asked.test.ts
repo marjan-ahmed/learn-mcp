@@ -49,15 +49,15 @@ describe("find_slo", () => {
   it("counts each past question once, gives the years newest first, and shows nothing where there is no record", async () => {
     const { structuredContent, content } = await callTool("find_slo", { subject: SUBJECT });
     const [first, second, third] = structuredContent.slos;
-    expect(first.asked).toEqual({ times: 4, years: [2026, 2024, 2023] });
-    expect(second.asked).toEqual({ times: 1, years: [2023] });
+    expect(first.asked).toEqual({ times: 4, years: [2026, 2024, 2023], paper1: 2, paper2: 2, papers: 3 });
+    expect(second.asked).toEqual({ times: 1, years: [2023], paper1: 0, paper2: 1, papers: 3 });
     expect(third).not.toHaveProperty("asked");
     expect(structuredContent.papers_counted).toEqual([2026, 2024, 2023]);
 
     const lines = content[0]!.text!.split("\n");
-    expect(lines.find((l) => l.startsWith("- 1.1.1"))).toContain("asked 4 times: 2026, 2024, 2023");
-    expect(lines.find((l) => l.startsWith("- 1.1.2"))).toContain("asked once: 2023");
-    expect(lines.find((l) => l.startsWith("- 1.1.3"))).not.toContain("asked");
+    expect(lines.find((l) => l.startsWith("- 1.1.1"))).toContain("came in 3 of the 3 past papers counted (2026, 2024, 2023): 2 MCQs in Paper I, 2 written questions or parts in Paper II");
+    expect(lines.find((l) => l.startsWith("- 1.1.2"))).toContain("came in 1 of the 3 past papers counted (2023): 1 written question or part in Paper II");
+    expect(lines.find((l) => l.startsWith("- 1.1.3"))).not.toContain("past papers counted");
     expect(content[0]!.text).toContain("never a prediction");
     // The usual mistake is for marking, and no paper's question number is given.
     expect(JSON.stringify(structuredContent)).not.toMatch(/square|question"/);
@@ -67,11 +67,12 @@ describe("find_slo", () => {
 describe("explain_slo", () => {
   it("gives the same count for the first line, and null where there is no record", async () => {
     const asked = await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.1" });
-    expect(asked.structuredContent.asked).toEqual({ times: 4, years: [2026, 2024, 2023] });
-    expect(asked.content[0]!.text).toContain('"Asked 4 times: 2026, 2024, 2023."');
+    const line = "Came in 3 of the 3 past papers counted (2026, 2024, 2023): 2 MCQs in Paper I, 2 written questions or parts in Paper II";
+    expect(asked.structuredContent.asked).toEqual({ ...{ times: 4, years: [2026, 2024, 2023], paper1: 2, paper2: 2, papers: 3 }, line });
+    expect(asked.content[0]!.text).toContain(`"${line}."`);
     expect(asked.content[0]!.text).toContain("never a prediction");
     const none = await callTool("explain_slo", { subject: SUBJECT, slo: "1.1.3" });
     expect(none.structuredContent.asked).toBeNull();
-    expect(none.content[0]!.text).not.toMatch(/asked \d|asked once/i);
+    expect(none.content[0]!.text).not.toMatch(/past papers counted|asked \d|asked once/i);
   });
 });

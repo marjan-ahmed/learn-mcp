@@ -33,9 +33,9 @@ const outputSchema = z.object({
       coverage: z.enum(["full", "partial", "not_covered"]),
       practice_questions: z.number(),
       asked: z
-        .object({ times: z.number(), years: z.array(z.number()) })
+        .object({ times: z.number(), years: z.array(z.number()), paper1: z.number(), paper2: z.number(), papers: z.number() })
         .optional()
-        .describe("How many times past papers asked the exam ideas of this SLO, and in which years, newest first. Absent when there is no record. A count of the past, never a prediction."),
+        .describe("How often past papers asked the exam ideas of this SLO: the years (newest first), how many printed questions or parts in all, how many in Paper I and Paper II, and how many papers were counted. Absent when there is no record. A count of the past, never a prediction."),
     }),
   ),
   idea_found: z.boolean().nullable().describe("True when slos holds the matches for the idea, best first. False when no SLO has its words, so slos holds them all. Null when no idea was given."),
@@ -107,7 +107,7 @@ export function registerFindSlo(server: McpServer): void {
           .map((s) => `- ${s.slo} [${s.command_word}] ${s.text}${s.wording === "slate_short" && s.depth_note ? ` Depth: ${s.depth_note}` : ""} (book coverage: ${s.coverage}${s.examined ? "" : ", not examined"}; ${s.practice_questions} questions${s.asked ? `; ${askedLine(s.asked)}` : ""})`)
           .join("\n")}${
           papers.length
-            ? `\n\n"Asked" counts the questions on each SLO's exam ideas in the ${papers.join(", ")} papers, the only ones Slate has looked at. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
+            ? `\n\nEach count says in how many of the ${papers.length} past papers Slate has (${papers.join(", ")}) the SLO's exam ideas came, and how often in Paper I and Paper II. Use those words: a count of questions is not a count of papers. It is a count of past papers, never a prediction: don't tell the student what will come. An SLO with no count has no record, so say nothing about how often it was asked.`
             : ""
         }`;
         return { content: [{ type: "text", text }], structuredContent: { how_to_show: wordingRule, subjects: [], slos, idea_found: idea ? found : null, not_shown: notShown, papers_counted: papers } };
