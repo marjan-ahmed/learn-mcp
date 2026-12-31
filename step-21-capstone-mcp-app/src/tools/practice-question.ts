@@ -24,6 +24,10 @@ import { build, briefText } from "./mock-paper";
 const outputSchema = z.object({
   mode: z.enum(["write", "stored"]).describe("write: a plan for the assistant to write one question from, with the specimen-formula skill. stored: one of Slate's stored questions."),
   plan: z.unknown().optional().describe("For write: the plan, the same shape as mock_paper's."),
+  ready: z
+    .object({ subject: z.string(), level: z.string().optional(), grade: z.number().optional(), topic: z.string().optional(), slo: z.string().optional(), type: z.enum(["mcq", "crq", "erq"]) })
+    .optional()
+    .describe("For write: what the card asks for with bank true when the new question doesn't arrive, so the student is never left waiting."),
   question: questionSchema.optional().describe("For stored: the question."),
   seen_before: z.boolean().optional().describe("For stored: true when every matching question has been tried, so this one is a repeat."),
 });
@@ -58,7 +62,7 @@ export function registerPracticeQuestion(server: McpServer): void {
         if (!bank) {
           const brief = await forTenant(tenant, (c) => build(c, { subject, level, grade, topic, slo, practice: type ?? "mcq" }));
           if (typeof brief !== "string") {
-            return { content: [{ type: "text", text: briefText(brief) }], structuredContent: { mode: "write" as const, plan: brief }, _meta: { [UNTRUSTED_META_KEY]: ["plan.passages[].text"] } };
+            return { content: [{ type: "text", text: briefText(brief) }], structuredContent: { mode: "write" as const, plan: brief, ready: { subject, level, grade, topic, slo, type: type ?? "mcq" } }, _meta: { [UNTRUSTED_META_KEY]: ["plan.passages[].text"] } };
           }
           // No passages to write from: a stored question, if there is one.
         }

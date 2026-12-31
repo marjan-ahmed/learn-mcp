@@ -402,6 +402,8 @@ describe("practice and marking", () => {
     // Practice is written fresh too, on the same plan: one question, never recall.
     const practice = await callTool("practice_question", { subject: SUBJECT, slo: "1.1.1", type: "mcq" });
     expect(practice.structuredContent).toMatchObject({ mode: "write", plan: { kind: "practice", skill: "specimen-formula", marks: 1, questions: [{ type: "mcq", slo: "1.1.1" }] } });
+    // What the card asks for when the new question never arrives.
+    expect(practice.structuredContent.ready).toEqual({ subject: SUBJECT, slo: "1.1.1", type: "mcq" });
     expect(practice.structuredContent.plan.questions[0].demand).not.toBe("recall");
     expect(practice.content[0]!.text).toContain("Follow the specimen-formula skill");
     expect(JSON.stringify(practice)).not.toMatch(/Which is a widget|Describe a widget|question_id/);

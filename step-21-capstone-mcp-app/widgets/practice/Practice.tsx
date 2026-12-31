@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormActions, FormAlert, Formula, isAnswered, Notice, Panel, QuestionFields, type Question } from "../shared/components";
 import { callTool, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
@@ -25,7 +25,8 @@ type Marks = {
 type Asked = { question: Question; seen_before: boolean };
 // practice_question's usual answer: a plan the assistant writes a new question from.
 // The question itself opens in show_test's card, so this one only says so.
-const isPlan = (d: unknown): d is { mode: "write" } => typeof d === "object" && d !== null && (d as { mode?: string }).mode === "write";
+type Ready = { subject: string; level?: string; grade?: number; topic?: string; slo?: string; type: "mcq" | "crq" | "erq" };
+const isPlan = (d: unknown): d is { mode: "write"; ready?: Ready } => typeof d === "object" && d !== null && (d as { mode?: string }).mode === "write";
 
 const isMarks = (d: unknown): d is Marks => typeof d === "object" && d !== null && Array.isArray((d as Marks).points);
 const isAsked = (d: unknown): d is Asked => typeof d === "object" && d !== null && typeof (d as Asked).question === "object";
@@ -47,9 +48,48 @@ export function Practice() {
       </Panel>
     );
   }
-  if (isPlan(data)) return <Notice kind="loading">Writing a new question for you. It opens in the next card.</Notice>;
+  if (isPlan(data)) return <Waiting app={app} ready={data.ready} />;
   if (!isAsked(data)) return <Notice kind="error">The question couldn't be read.</Notice>;
   return <Ask app={app} {...data} />;
+}
+
+// The assistant is writing a new question, which opens in its own card. If it writes
+// it in the chat instead, or never sends it, this card must not spin for ever: after
+// a short wait it offers one of Slate's ready questions on the same SLO or topic.
+function Waiting({ app, ready }: { app: Parameters<typeof say>[0]; ready: Ready | undefined }) {
+  const [late, setLate] = useState(false);
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 20000);
+    return () => clearTimeout(t);
+  }, []);
+  if (asked) return <Ask app={app} {...asked} />;
+  const canAsk = Boolean(ready && app?.getHostCapabilities()?.serverTools);
+  const fetchReady = async () => {
+    setProblem("");
+    try {
+      setAsked(await callTool(app, "practice_question", { ...ready, bank: true }, isAsked));
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "No ready question came back. Ask in the chat instead.");
+    }
+  };
+  if (!late) return <Notice kind="loading">Writing a new question for you. It opens in a new card below.</Notice>;
+  return (
+    <Panel title="Practice question" scope={null}>
+      <p>The new question hasn't opened yet.</p>
+      {canAsk ? (
+        <FormActions>
+          <button type="button" className="sr-button sr-button--solid" onClick={fetchReady}>
+            Give me a ready question
+          </button>
+        </FormActions>
+      ) : (
+        <p className="sr-quiet">Ask in the chat: "show me the question".</p>
+      )}
+      {problem && <FormAlert>{problem}</FormAlert>}
+    </Panel>
+  );
 }
 
 function Ask({ app, question, seen_before }: Asked & { app: Parameters<typeof say>[0] }) {
