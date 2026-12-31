@@ -7,9 +7,13 @@ import { nextStep } from "../../src/tools/mock-paper";
 // a subject the chat already makes clear.
 describe("the server instructions", () => {
   it("keep keys and questions off the chat until the student has answered on the card", () => {
-    expect(INSTRUCTIONS).toContain("never put a key, the right letter, your working or a hint at the answer in the chat before the student has answered on the card, even when they ask");
+    expect(INSTRUCTIONS).toContain("Never put a key, the right letter, your working or a hint at the answer in the chat before then, even when they ask");
+    expect(INSTRUCTIONS).toContain("Slate seals every key you send: it never comes back to the chat, and the card opens it only after the student answers");
+    expect(INSTRUCTIONS).toContain("in one practice_question call");
     expect(INSTRUCTIONS).toContain("Never type a practice or test question in the chat, even when the student asks for it there");
     expect(nextStep("practice", 1, 1, 1, 1)).toContain("Never put a key, the right letter, your working or a hint in the chat before the student has answered on the card");
+    expect(nextStep("practice", 1, 1, 1, 1)).toContain("send it with its key to practice_question as question, with its slo, in one call");
+    expect(nextStep("short", 4, 10, 1, 1)).toContain("send them to show_test");
   });
 
   it("never predict, never search the web, and answer the teacher question honestly", () => {

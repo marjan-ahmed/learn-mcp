@@ -38,7 +38,7 @@ export function registerPrompts(server: McpServer): void {
         "",
         `1. ${which(a.subject)}`,
         "2. Call my_progress and tell me my three weakest SLOs. If I have no marks yet, say so and help me pick a topic from find_slo.",
-        "3. Call practice_question for the weakest one, write the question it plans and show it with show_test, wait for my answer, then mark it. Do the same for the next.",
+        "3. Write a practice question for the weakest one and send it with its key to practice_question in one call, wait for my answer on the card, then go over it. Do the same for the next.",
       ]),
   );
 

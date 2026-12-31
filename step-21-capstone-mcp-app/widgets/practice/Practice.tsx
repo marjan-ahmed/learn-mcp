@@ -4,6 +4,7 @@ import { callTool, say } from "../shared/host";
 import { textOf } from "../shared/tool-result";
 import { plain } from "../shared/untrusted";
 import { useSlateApp } from "../shared/use-slate-app";
+import { isTest, Sitting, type Test } from "../live-paper/LivePaper";
 
 // One practice question (practice_question) and its marks (check_answer). An MCQ
 // is marked right here. A written answer goes to the chat, where the assistant
@@ -26,6 +27,8 @@ type Asked = { question: Question; seen_before: boolean };
 // practice_question's usual answer: a plan the assistant writes a new question from.
 // The question itself opens in show_test's card, so this one only says so.
 type Ready = { subject: string; level?: string; grade?: number; topic?: string; slo?: string; type: "mcq" | "crq" | "erq" };
+// The question the assistant wrote and sent in one call, its key sealed.
+const isWritten = (d: unknown): d is { mode: "written"; test: Test } => typeof d === "object" && d !== null && (d as { mode?: string }).mode === "written" && isTest((d as { test?: unknown }).test);
 const isPlan = (d: unknown): d is { mode: "write"; ready?: Ready } => typeof d === "object" && d !== null && (d as { mode?: string }).mode === "write";
 
 const isMarks = (d: unknown): d is Marks => typeof d === "object" && d !== null && Array.isArray((d as Marks).points);
@@ -48,6 +51,7 @@ export function Practice() {
       </Panel>
     );
   }
+  if (isWritten(data)) return <Sitting app={app} test={data.test} />;
   if (isPlan(data)) return <Waiting app={app} ready={data.ready} />;
   if (!isAsked(data)) return <Notice kind="error">The question couldn't be read.</Notice>;
   return <Ask app={app} {...data} />;

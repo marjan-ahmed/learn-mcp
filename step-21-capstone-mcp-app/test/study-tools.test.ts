@@ -431,7 +431,36 @@ describe("practice and marking", () => {
     const show = (question: object) => callTool("show_test", { subject: SUBJECT, kind: "short", minutes: 5, questions: [question] });
     try {
       const shown = await show(good);
-      expect(shown.structuredContent).toMatchObject({ title: "Short test, SLO 1.1.1", marks: 1, questions: [{ number: 1, correct: "B", slo_text: "What a widget is." }] });
+      expect(shown.structuredContent).toMatchObject({ title: "Short test, SLO 1.1.1", marks: 1, questions: [{ number: 1, slo_text: "What a widget is." }] });
+      // The key never comes back to the chat: the letter, the working, why each option
+      // is wrong and the book line are sealed, and only the card opens them.
+      expect(typeof shown.structuredContent.sealed).toBe("string");
+      expect(JSON.stringify(shown)).not.toMatch(/"correct"|"working"|"why_wrong"|"quote"|The book calls it|The shape is wrong|small round blue/);
+      expect(shown.content[0]!.text).toContain("Slate has sealed the key");
+      const opened = await callTool("reveal_answers", { test_id: shown.structuredContent.test_id, sealed: shown.structuredContent.sealed });
+      expect(opened.structuredContent.questions[0]).toMatchObject({ number: 1, correct: "B", working: "The book calls it round and blue.", why_wrong: ["The shape is wrong.", null, "The colour is wrong.", "Both are wrong."] });
+      // Another test's id, or a changed seal, opens nothing.
+      expect((await callTool("reveal_answers", { test_id: crypto.randomUUID(), sealed: shown.structuredContent.sealed })).isError).toBe(true);
+      expect((await callTool("reveal_answers", { test_id: shown.structuredContent.test_id, sealed: `A${shown.structuredContent.sealed.slice(1)}x` })).isError).toBe(true);
+
+      // A practice question is one call: written, sent with its key, checked and opened.
+      const { quote: _q, ...noQuote } = good;
+      const practice = await callTool("practice_question", { subject: SUBJECT, slo: "1.1.1", question: noQuote });
+      expect(practice.structuredContent).toMatchObject({ mode: "written", test: { kind: "practice", title: "Practice question, SLO 1.1.1", questions: [{ demand: "understand", options: [{ label: "A" }, { label: "B" }, { label: "C" }, { label: "D" }] }] } });
+      expect(JSON.stringify(practice)).not.toMatch(/"correct"|"working"|"why_wrong"|The book calls it|The shape is wrong/);
+      // With no quote, Slate puts the nearest line of the book on the card.
+      const keys = await callTool("reveal_answers", { test_id: practice.structuredContent.test.test_id, sealed: practice.structuredContent.test.sealed });
+      expect(keys.structuredContent.questions[0]).toMatchObject({ correct: "B", quote: "A widget is a small round blue thing used to test software." });
+      // Only the student the question was written for can open it.
+      await as(ann);
+      expect((await callTool("reveal_answers", { test_id: practice.structuredContent.test.test_id, sealed: practice.structuredContent.test.sealed })).isError).toBe(true);
+      await as(student);
+      // A question with a mistake goes back with the plan, so the second try has the passages.
+      const wrong = await callTool("practice_question", { subject: SUBJECT, slo: "1.1.1", question: { ...good, blind: "A" } });
+      expect(wrong.isError).toBe(true);
+      expect(wrong.content[0]!.text).toContain("gives A, but the key says B");
+      expect(wrong.content[0]!.text).toContain("small round blue thing used to test software");
+      expect((await callTool("practice_question", { subject: SUBJECT, slo: "1.1.2", question: good })).isError).toBe(true);
       // The count comes from the database, and only for an idea this SLO has.
       expect(shown.structuredContent.questions[0].asked).toBeNull();
       expect((await show({ ...good, idea: "What shape it is" })).structuredContent.questions[0].asked).toEqual({

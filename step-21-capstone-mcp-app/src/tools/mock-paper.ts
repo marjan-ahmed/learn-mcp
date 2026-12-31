@@ -158,15 +158,17 @@ export async function build(c: Client, asked: PlanInput): Promise<Output | strin
 export function nextStep(kind: "practice" | "short" | "specimen", count: number, minutes: number, part: number, parts: number, choice = ""): string {
   const test = kind === "practice" ? "question" : "test";
   return [
-    `Follow the specimen-formula skill (in formula below) to write ${count === 1 ? "this question" : `these ${count} questions`} now, yourself, new for this student, and send ${count === 1 ? "it" : "them"} to show_test with kind ${kind}, minutes ${minutes}${parts > 1 ? `, part ${part} and parts ${parts}` : ""}. Don't show the ${test} in the chat, and don't ask the student first. Slate checks every question, sets the order of the options and leaves out one that doesn't work.`,
+    kind === "practice"
+      ? `Follow the specimen-formula skill (in formula below) to write this question now, yourself, new for this student, and send it with its key to practice_question as question, with its slo, in one call. Don't show the question in the chat, and don't ask the student first. Slate checks it, seals the key and opens the card.`
+      : `Follow the specimen-formula skill (in formula below) to write ${count === 1 ? "this question" : `these ${count} questions`} now, yourself, new for this student, and send ${count === 1 ? "it" : "them"} to show_test with kind ${kind}, minutes ${minutes}${parts > 1 ? `, part ${part} and parts ${parts}` : ""}. Don't show the ${test} in the chat, and don't ask the student first. Slate checks every question, seals the keys, sets the order of the options and leaves out one that doesn't work.`,
     "Write each question at the demand the plan gives it, never easier: an apply question puts the idea in a setting the passages don't show, and its right answer must not be a line of the book.",
     "Use only facts in the passages. In a calculation you may choose new numbers. Solve each MCQ in its working before you give its letter, then solve it again from the stem and options alone and send that letter as blind. If the two differ, fix the question.",
     "Where the plan names an idea, write the question on that idea and send its name as idea, copied exactly, with the demand from the plan.",
     "Never say a question is AKU-EB's or from a past paper: you wrote it, on the board's pattern. How often an idea was asked is a count, never a prediction.",
-    "Never put a key, the right letter, your working or a hint in the chat before the student has answered on the card, even if they ask for it, and never type the question in the chat: the card marks it and keeps their result.",
+    "Slate seals the key you send, so it never comes back to the chat. Never put a key, the right letter, your working or a hint in the chat before the student has answered on the card, even if they ask for it, and never type the question in the chat: the card marks it and keeps their result.",
     choice,
     part < parts ? `When the student has finished this part, offer the next: mock_paper with the same input and part ${part + 1}.` : "",
-    "If you can't see a show_test tool, search your tools for it first, because some apps load tools only when asked. If there is none, tell the student to refresh the Slate connector, and ask these questions in the chat one at a time instead, giving each answer only after they try.",
+    kind === "practice" ? "" : "If you can't see a show_test tool, search your tools for it first, because some apps load tools only when asked. If there is none, tell the student to refresh the Slate connector, and ask these questions in the chat one at a time instead, giving each answer only after they try.",
   ]
     .filter(Boolean)
     .join(" ");

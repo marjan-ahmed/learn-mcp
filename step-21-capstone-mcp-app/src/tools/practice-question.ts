@@ -11,18 +11,22 @@ import { UNTRUSTED_META_KEY } from "../untrusted";
 import { databaseUnavailable, toolError } from "./errors";
 import { levelInput, questionSchema, READ_HINTS, subjectInput } from "./inputs";
 import { build, briefText } from "./mock-paper";
+import { openTest, testOutput, writtenQuestion } from "./show-test";
 
 // Practice questions are written fresh by the assistant, every time, with the
-// specimen-formula skill: Slate plans one question (SLO, idea, usual mistake, how
-// hard), the assistant writes it, and show_test checks it and opens it. That keeps
-// practice at the board's level, not at whatever the model finds easy.
+// specimen-formula skill, and sent with their key in one call: Slate checks the
+// question (src/live-test.ts), seals the key (src/live-key.ts) and opens it on the
+// card in the same call. The key never comes back to the chat before the student
+// answers. Called without a question, it returns a plan to write from, which is
+// also what a refused question gets back, so the second try has the passages.
 //
 // Slate's stored questions are the fallback: where there are no book passages to
 // write from, or when the app can't show a written test (bank true). The board's own
 // questions are kept for specimen exams, where they are named as the board's once
 // marked, so none is given here.
 const outputSchema = z.object({
-  mode: z.enum(["write", "stored"]).describe("write: a plan for the assistant to write one question from, with the specimen-formula skill. stored: one of Slate's stored questions."),
+  mode: z.enum(["written", "write", "stored"]).describe("written: the question you sent, open on the card with its key sealed. write: a plan to write one question from. stored: one of Slate's stored questions."),
+  test: testOutput.optional().describe("For written: the question as the card shows it. The key is sealed and opens only after the student answers."),
   plan: z.unknown().optional().describe("For write: the plan, the same shape as mock_paper's."),
   ready: z
     .object({ subject: z.string(), level: z.string().optional(), grade: z.number().optional(), topic: z.string().optional(), slo: z.string().optional(), type: z.enum(["mcq", "crq", "erq"]) })
@@ -40,8 +44,11 @@ export function registerPracticeQuestion(server: McpServer): void {
       title: "Get a practice question",
       description:
         "Asks one question at a time: for a student who asks for an MCQ, a CRQ, a quiz, or practice on a topic or SLO. " +
-        "Returns a plan for one new question, which you write yourself with the specimen-formula skill it carries, at the difficulty it sets, and send to show_test, which checks it and opens it with a place to answer. " +
-        "The answer stays hidden until the student has tried.",
+        "Write the question yourself, new, on the specimen-formula skill, and send it with its key as question, with slo, in this one call: Slate checks it, seals the key and opens it on a card. The key never comes back to the chat, and the card opens it only after the student answers. " +
+        "The formula, AKU-EB's way: one SLO, one idea the board repeats, a new real-life setting (never a textbook example as it stands), a one- or two-line stem, any twist as one word in capitals (NOT, EXCEPT, MOST), and four options alike in length, each wrong one a slip a student really makes. " +
+        "Difficulty: an MCQ alone is understand or apply, never recall. Understand: explain or pick the reason, and the right option is never a copied line of the book. Apply: a new case or new numbers, two steps of thought. " +
+        "Solve it in working, give the letter as correct, then solve it again from the stem and options alone and give that letter as blind. A written question has its parts and one mark point a mark. " +
+        "If you don't know the SLO's number, find it with find_slo first. Without question, this returns a plan to write from, with the book passages.",
       inputSchema: z.strictObject({
         subject: subjectInput,
         level: levelInput,
@@ -49,15 +56,27 @@ export function registerPracticeQuestion(server: McpServer): void {
         topic: filterInputs.topic,
         slo: z.string().trim().regex(/^[A-Za-z0-9.-]{1,20}$/).optional().describe("Only this SLO number."),
         type: z.enum(["mcq", "crq", "erq"]).optional().describe("Only this kind of question. Left out, an MCQ."),
-        bank: z.boolean().optional().describe("True only when this app has no show_test tool: one of Slate's stored questions instead of a new one."),
+        bank: z.boolean().optional().describe("True only for one of Slate's stored questions instead of a new one: when the student asks for one, or the card asks for it."),
+        question: writtenQuestion.optional().describe("The question you wrote, with its key. Send it with slo, which must be the question's SLO."),
       }),
       outputSchema,
       annotations: { ...READ_HINTS, idempotentHint: true },
       _meta: { ui: { resourceUri: PRACTICE_URI } },
     },
-    async ({ subject, level, grade, topic, slo, type, bank }) => {
+    async ({ subject, level, grade, topic, slo, type, bank, question }) => {
       const tenant = getTenant();
       if (slo && topic) return toolError("Send an slo or a topic, not both.");
+      if (question && !bank) {
+        if (!slo || question.slo !== slo) return toolError("Send slo with the question, the same SLO as the question's own.");
+        const minutes = question.type === "mcq" ? 2 : Math.max(4, (question.points?.length ?? 2) * 2);
+        const plan = async () => {
+          const brief = await forTenant(tenant, (c) => build(c, { subject, level, grade, slo, practice: question.type }));
+          return typeof brief === "string" ? "" : `Here is the plan for this SLO, with its passages:\n${briefText(brief)}`;
+        };
+        const opened = await openTest({ subject, level, grade, kind: "practice", minutes, questions: [question] }, "practice_question", plan);
+        if (opened.isError) return opened;
+        return { ...opened, structuredContent: { mode: "written" as const, test: opened.structuredContent } };
+      }
       try {
         if (!bank) {
           const brief = await forTenant(tenant, (c) => build(c, { subject, level, grade, topic, slo, practice: type ?? "mcq" }));
