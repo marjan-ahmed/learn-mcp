@@ -117,7 +117,8 @@ export type Written = {
   demand: Demand;
   marks: number;
   stem: string;
-  quote: string;
+  // Left out in a practice question written in one call: Slate then picks the line.
+  quote?: string | undefined;
   options?: { text: string; why_wrong?: string | undefined }[] | undefined;
   working?: string | undefined;
   correct?: "A" | "B" | "C" | "D" | undefined;
@@ -161,6 +162,22 @@ export function fromBook(quote: string, passages: string[]): string | null {
 // question answered by copying the passage is recall in disguise, the reason
 // questions felt easy. Short options ("negative", "CH₄") are in any passage, so only
 // an option of four words or more is compared.
+// The line of the book a question is nearest to, when the writer gave no quote: the
+// one sharing most words of four letters or more with the stem, the right answer,
+// the working and the mark points. The student reads it after marking, so it is
+// always the book's own words.
+export function nearestLine(q: Written, passages: string[]): string {
+  const right = q.correct ? (q.options?.[LETTERS.indexOf(q.correct)]?.text ?? "") : "";
+  const want = new Set(wordsOf([q.stem, right, q.working ?? "", ...(q.points ?? [])].join(" ")).filter((w) => w.length >= 4));
+  const lines = passages.flatMap((p) => p.split(/(?<=[.?!])\s+|\n{2,}/)).filter((l) => bare(l).length >= 12);
+  let best = { score: -1, line: lines[0] ?? passages[0] ?? "" };
+  for (const line of lines) {
+    const score = new Set(wordsOf(line).filter((w) => want.has(w))).size;
+    if (score > best.score) best = { score, line };
+  }
+  return best.line.replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
 export function copiedAnswer(q: Written, book: string[]): string | null {
   if (q.type !== "mcq" || q.demand === "recall" || !q.correct) return null;
   const right = q.options?.[LETTERS.indexOf(q.correct)]?.text ?? "";
@@ -175,7 +192,7 @@ export function copiedAnswer(q: Written, book: string[]): string | null {
 // reached the same letter twice, once from the stem and options alone.
 function fault(q: Written, book: string[] | undefined): string | null {
   if (!book) return `Slate has no passages open for SLO ${q.slo}. Use an SLO from the plan.`;
-  if (!fromBook(q.quote, book)) return `the quote is not in the passages of SLO ${q.slo}. Copy a few words in a row from one passage.`;
+  if (q.quote !== undefined && !fromBook(q.quote, book)) return `the quote is not in the passages of SLO ${q.slo}. Copy a few words in a row from one passage.`;
   if (/https?:|www\./i.test(JSON.stringify(q))) return "take the web address out.";
   if (q.type === "mcq") {
     if (q.options?.length !== 4 || !q.correct) return "an MCQ needs four options and the letter of the right one.";
@@ -239,7 +256,7 @@ export function ready(questions: Written[], passages: Map<string, string[]>): { 
     stems.add(bare(q.stem));
     kept.push({
       ...q,
-      quote: fromBook(q.quote, book!)!,
+      quote: q.quote !== undefined ? fromBook(q.quote, book!)! : nearestLine(q, book!),
       marks: q.type === "mcq" ? 1 : q.points!.length,
       parts: q.parts?.map((p) => ({ ...p, text: p.text.replace(/^\(?(?:[a-h]|i{1,3}|iv|v|vi)\)\s*|^[a-h]\.\s+/i, "") })),
     });
