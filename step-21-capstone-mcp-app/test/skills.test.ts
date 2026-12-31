@@ -10,6 +10,7 @@ import { requireDatabase, withOwner } from "./neon";
 
 const URI = "skill://akueb-examiner/SKILL.md";
 const DRAWING = "skill://concept-drawings/SKILL.md";
+const FORMULA = "skill://specimen-formula/SKILL.md";
 const FOLDER = "skill://akueb-examiner/references/hssc-made-up-skill/";
 const remove = () => withOwner((c) => c.query("DELETE FROM subjects WHERE slug = 'made-up-skill'"));
 const read = async (uri: string) => rpc("resources/read", { uri }, uri);
@@ -31,7 +32,7 @@ describe("the examiner skill", () => {
     expect((await rpc("server/discover", {})).result.capabilities.extensions["io.modelcontextprotocol/skills"]).toBeDefined();
     const { result } = await rpc("skills/list", {});
     expect(result.cacheScope).toBe("private");
-    expect(result.skills.map((s: { uri: string }) => s.uri)).toEqual([URI, DRAWING]);
+    expect(result.skills.map((s: { uri: string }) => s.uri)).toEqual([URI, DRAWING, FORMULA]);
     const files = result.skills[0].resources.map((r: { uri: string }) => r.uri);
     expect(files).toEqual(expect.arrayContaining([URI, ...["marking-rules", "traps", "command-words", "slo-code-map"].map((f) => `${FOLDER}${f}.md`)]));
   });
@@ -59,6 +60,25 @@ describe("the examiner skill", () => {
     const tools = ((await rpc("tools/list", {})).result.tools as { name: string }[]).map((t) => t.name);
     for (const [, n] of text.matchAll(/`((?:draw|drawing)_[a-z]+)`/g)) expect(tools).toContain(n);
     expect((await read("skill://concept-drawings/missing.md")).error).toBeDefined();
+  });
+
+  it("serves the specimen-formula skill exactly as listed, names only tools that exist, and quotes no paper", async () => {
+    const { skill } = (await rpc("skills/get", { uri: FORMULA })).result;
+    const files = (skill.resources as { uri: string; digest: string }[]).map((r) => r.uri);
+    expect(files).toEqual(expect.arrayContaining([FORMULA, ...["formula", "wrong-options", "difficulty", "written-questions"].map((f) => `skill://specimen-formula/references/${f}.md`)]));
+    for (const file of skill.resources as { uri: string; digest: string }[]) {
+      const { text } = (await read(file.uri)).result.contents[0];
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      expect(`sha256:${Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("")}`, file.uri).toBe(file.digest);
+    }
+    const text: string = (await read(FORMULA)).result.contents[0].text;
+    const tools = ((await rpc("tools/list", {})).result.tools as { name: string }[]).map((t) => t.name);
+    const named = [...text.matchAll(/`((?:practice|mock|show|check|explain|find|list|search)_[a-z_]+)`/g)].map((m) => m[1]!);
+    expect(named).toEqual(expect.arrayContaining(["practice_question", "mock_paper", "show_test"]));
+    for (const n of named) expect(tools).toContain(n);
+    for (const level of ["recall", "understand", "apply"]) expect(text).toContain(`**${level}**`);
+    expect(text).toContain("blind");
+    expect((await read("skill://specimen-formula/missing.md")).error).toBeDefined();
   });
 
   it("refuses another skill or a file it doesn't have", async () => {

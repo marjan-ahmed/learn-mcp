@@ -5,9 +5,12 @@ import examiner from "./akueb-examiner/SKILL.md?raw";
 import drawingLicence from "./concept-drawings/LICENSE.md?raw";
 import drawing from "./concept-drawings/SKILL.md?raw";
 import { referenceFiles, type SubjectNotes } from "./references";
+import { SPECIMEN_FORMULA, specimenFormulaFiles } from "./specimen-formula";
 
 // Skills over MCP (the extension io.modelcontextprotocol/skills), as step 10
-// built it. Two skills. The drawing skill is plain text, the same for everyone; the
+// built it. Three skills. The specimen-formula skill (./specimen-formula.ts) is how
+// questions are written; mock_paper and practice_question carry it too. The drawing
+// skill is plain text, the same for everyone; the
 // tool drawing_guide returns it too, for apps that don't show skills. The other is
 // the examiner's marking procedure, which names no subject. Its reference files are written on each request from the subjects in Neon that
 // have marking rules. They are the same for everyone and hold no one's records.
@@ -44,16 +47,29 @@ const drawingEntry = (): Promise<Skill> => skillEntry(DRAWING, drawingFiles);
 
 const entry = async (): Promise<Skill> => skillEntry(NAME, await files());
 
+const FORMULA_URI = `skill://${SPECIMEN_FORMULA}/SKILL.md`;
+const formulaEntry = (): Promise<Skill> => skillEntry(SPECIMEN_FORMULA, specimenFormulaFiles);
+
+// A fixed skill of plain files: its text for one of its own addresses, or null.
+function fixedFile(uri: string, name: string, all: Record<string, string>): SkillReadResult | undefined | null {
+  const prefix = `skill://${name}/`;
+  if (!uri.startsWith(prefix)) return null;
+  const file = uri.slice(prefix.length);
+  return Object.hasOwn(all, file) ? { text: all[file]!, mimeType: "text/markdown" } : undefined;
+}
+
 const source: SkillSource = {
   async list() {
-    return { skills: await Promise.all([entry(), drawingEntry()]) };
+    return { skills: await Promise.all([entry(), drawingEntry(), formulaEntry()]) };
   },
   // An unknown address answers undefined, which the SDK turns into -32602.
   async get(uri) {
-    return uri === URI ? entry() : uri === DRAWING_URI ? drawingEntry() : undefined;
+    return uri === URI ? entry() : uri === DRAWING_URI ? drawingEntry() : uri === FORMULA_URI ? formulaEntry() : undefined;
   },
   // The exact text the digest in the listing was worked out from.
   async read(uri): Promise<SkillReadResult | undefined> {
+    const formulaFile = fixedFile(uri, SPECIMEN_FORMULA, specimenFormulaFiles);
+    if (formulaFile !== null) return formulaFile;
     const drawingName = uri.startsWith(`skill://${DRAWING}/`) ? uri.slice(`skill://${DRAWING}/`.length) : null;
     if (drawingName !== null) return Object.hasOwn(drawingFiles, drawingName) ? { text: drawingFiles[drawingName]!, mimeType: "text/markdown" } : undefined;
     const prefix = URI.slice(0, -"SKILL.md".length);
